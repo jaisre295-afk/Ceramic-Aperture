@@ -12,7 +12,8 @@
   });
 
   const TRANSITION_SPEED = 2.15; // Raw progress units per second (~0.93s full crossfade)
-  const AMBIENT_PARTICLE_COUNT = 58;
+  const AMBIENT_PARTICLE_COUNT = 68;
+  const FOG_BAND_COUNT = 5;
 
   function easeInOutCubic(t) {
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -20,6 +21,24 @@
 
   function damp(current, target, lambda, dt) {
     return current + (target - current) * (1 - Math.exp(-lambda * dt));
+  }
+
+  function createFogBands(count) {
+    const bands = [];
+    for (let i = 0; i < count; i += 1) {
+      bands.push({
+        x: Math.random(),
+        y: i < 3 ? 0.68 + i * 0.08 : 0.24 + (i - 3) * 0.16,
+        widthRatio: 0.42 + Math.random() * 0.28,
+        heightRatio: 0.11 + Math.random() * 0.08,
+        speedX: (i % 2 === 0 ? 1 : -1) * (0.008 + Math.random() * 0.01),
+        phase: Math.random() * Math.PI * 2,
+        alpha: i < 3 ? 0.075 + Math.random() * 0.04 : 0.045 + Math.random() * 0.03,
+        depth: 0.3 + (i / count) * 0.65,
+        warmTint: i === 1,
+      });
+    }
+    return bands;
   }
 
   function createAmbientParticles(count) {
@@ -91,6 +110,7 @@
         completedLevelIds: [],
       },
       particles: createAmbientParticles(AMBIENT_PARTICLE_COUNT),
+      fogBands: createFogBands(FOG_BAND_COUNT),
     };
   }
 
@@ -193,6 +213,15 @@
     }
   }
 
+  function updateFog(state, dt) {
+    for (let i = 0; i < state.fogBands.length; i += 1) {
+      const band = state.fogBands[i];
+      band.x += band.speedX * dt;
+      if (band.x > 1.35) band.x = -0.35;
+      if (band.x < -0.35) band.x = 1.35;
+    }
+  }
+
   function updateMenuAnimations(state, dt) {
     const isPlayHovered = state.scene === SCENES.MENU && state.ui.hoveredId === 'play';
     const isPlayPressed = state.scene === SCENES.MENU && state.ui.pressedId === 'play';
@@ -234,6 +263,7 @@
     state.time += clampedDt;
     updateTransition(state, clampedDt);
     updateParticles(state, clampedDt);
+    updateFog(state, clampedDt);
     updateMenuAnimations(state, clampedDt);
   }
 
