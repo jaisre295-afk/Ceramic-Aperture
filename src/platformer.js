@@ -174,6 +174,10 @@
     return solids;
   }
 
+  function getWorldScale(world, viewportHeight) {
+    return clamp(viewportHeight / world.worldHeight, 0.52, 1.35);
+  }
+
   function respawnAtCheckpoint(world) {
     const p = world.player;
     const Audio = CeramicAperture.Audio;
@@ -184,6 +188,7 @@
     p.vx = 0;
     p.vy = 0;
     p.grounded = false;
+    p.standingSolid = null;
     p.coyoteTimer = 0;
     p.jumpBufferTimer = 0;
     p.squashX = 0.8;
@@ -195,7 +200,7 @@
     if (Audio) Audio.playHazardRespawn();
   }
 
-  function resolvePlayerCollisions(world, solids, prevVy) {
+  function resolvePlayerCollisions(world, solids, prevVy, wasAirborne) {
     const p = world.player;
     const r = p.radius;
     let landedThisFrame = false;
@@ -220,16 +225,18 @@
           p.x += nx * overlap;
           p.y += ny * overlap;
 
-          if (ny < -0.55 && p.vy >= 0) {
-            if (!p.grounded && prevVy > 180) {
-              landedThisFrame = true;
+          if (Math.abs(ny) >= Math.abs(nx)) {
+            if (ny < -0.65 && p.vy >= 0) {
+              if (wasAirborne && prevVy > 210) {
+                landedThisFrame = true;
+              }
+              p.vy = 0;
+              p.grounded = true;
+              p.standingSolid = box;
+            } else if (ny > 0.65 && p.vy < 0) {
+              p.vy = 0;
             }
-            p.vy = 0;
-            p.grounded = true;
-            p.standingSolid = box;
-          } else if (ny > 0.55 && p.vy < 0) {
-            p.vy = 0;
-          } else if (Math.abs(nx) > 0.55) {
+          } else if (Math.abs(nx) > 0.65 && p.vx * nx < 0) {
             p.vx = 0;
           }
         } else {
@@ -431,7 +438,7 @@
   }
 
   function updateCamera(world, viewportWidth, viewportHeight, dt) {
-    const scale = clamp(viewportHeight / world.worldHeight, 0.55, 1.35);
+    const scale = getWorldScale(world, viewportHeight);
     const visibleWorldW = viewportWidth / scale;
     const maxCamX = Math.max(0, world.worldWidth - visibleWorldW);
     const targetCamX = clamp(
@@ -530,7 +537,9 @@
     const Audio = CeramicAperture.Audio;
 
     // Carry player with moving platform if standing on one
+    let platformDx = 0;
     if (p.grounded && p.standingSolid && p.standingSolid.dx !== undefined) {
+      platformDx = p.standingSolid.dx;
       p.x += p.standingSolid.dx;
       p.y += p.standingSolid.dy;
     }
@@ -568,15 +577,17 @@
     p.vy = Math.min(980, p.vy + GRAVITY * dt);
 
     const prevVy = p.vy;
+    const prevX = p.x;
+    const wasAirborne = !p.grounded && p.coyoteTimer <= 0.04;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.rollAngle += (p.vx * dt) / p.radius;
 
     p.grounded = false;
     p.standingSolid = null;
 
     const solids = getActiveSolids(world);
-    resolvePlayerCollisions(world, solids, prevVy);
+    resolvePlayerCollisions(world, solids, prevVy, wasAirborne);
+    p.rollAngle += (p.x - prevX - platformDx) / p.radius;
 
     // Recover squash & stretch smoothly
     const sqDamp = 1 - Math.exp(-12 * dt);
@@ -591,6 +602,7 @@
   }
 
   CeramicAperture.Platformer = {
+    getWorldScale,
     createWorld,
     openApertureTuner,
     closeApertureTuner,

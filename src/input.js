@@ -67,7 +67,14 @@
       }
       if (hitId === 'irisDial' || hitId === 'focusSlider') {
         canvas.style.cursor = 'grab';
-      } else if (hitId && !hitId.startsWith('locked_')) {
+      } else if (hitId && hitId.startsWith('level_')) {
+        const levelId = parseInt(hitId.slice(6), 10);
+        const unlocked = CeramicAperture.Levels.isLevelUnlocked(
+          levelId,
+          state.progression.highestUnlockedLevel
+        );
+        canvas.style.cursor = unlocked ? 'pointer' : 'not-allowed';
+      } else if (hitId) {
         canvas.style.cursor = 'pointer';
       } else {
         canvas.style.cursor = 'default';
@@ -150,10 +157,14 @@
           GameState.goToNextLevel(state);
         } else if (controlId === 'closeTuner') {
           if (Audio) Audio.playClick();
+          state.controls.left = false;
+          state.controls.right = false;
           Platformer.closeApertureTuner(state.platformer);
         } else if (controlId && controlId.startsWith('aperture_')) {
           const apId = controlId.slice(9);
           if (Platformer.openApertureTuner(state.platformer, apId)) {
+            state.controls.left = false;
+            state.controls.right = false;
             if (Audio) Audio.playClick();
           }
         }
@@ -289,6 +300,8 @@
         event.preventDefault();
         if (Audio) Audio.playClick();
         if (activeAp) {
+          state.controls.left = false;
+          state.controls.right = false;
           Platformer.closeApertureTuner(world);
         } else {
           GameState.returnToMenu(state);
@@ -307,9 +320,13 @@
         event.preventDefault();
         if (activeAp) {
           if (Audio) Audio.playClick();
+          state.controls.left = false;
+          state.controls.right = false;
           Platformer.closeApertureTuner(world);
         } else if (world.nearbyApertureId) {
           if (Audio) Audio.playClick();
+          state.controls.left = false;
+          state.controls.right = false;
           Platformer.openApertureTuner(world, world.nearbyApertureId);
         }
         return;

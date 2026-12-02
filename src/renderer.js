@@ -1905,7 +1905,9 @@
     const world = state.platformer;
     if (!world) return;
 
-    const worldScale = clamp(height / world.worldHeight, 0.52, 1.35);
+    const worldScale = CeramicAperture.Platformer
+      ? CeramicAperture.Platformer.getWorldScale(world, height)
+      : clamp(height / world.worldHeight, 0.52, 1.35);
     const offsetY = Math.max(0, (height - world.worldHeight * worldScale) * 0.5);
     const camX = world.camera.x;
 
@@ -1989,9 +1991,14 @@
     if (world.activeApertureId) {
       const activeAp = world.apertures.find((a) => a.id === world.activeApertureId);
       if (activeAp) {
-        renderIrisTunerOverlay(ctx, state, world, activeAp, width, height, scale, controls);
+        // Isolate modal controls so background HUD buttons cannot intercept clicks underneath
+        const modalControls = {};
+        renderIrisTunerOverlay(ctx, state, world, activeAp, width, height, scale, modalControls);
+        state.ui.controls = modalControls;
+        return;
       }
     } else if (world.levelComplete) {
+      const completeControls = {};
       ctx.save();
       ctx.fillStyle = 'rgba(4, 11, 14, 0.62)';
       ctx.fillRect(0, 0, width, height);
@@ -2037,11 +2044,11 @@
       if (hasNext) {
         const totalW = bW * 3 + bGap * 2;
         const startX = width * 0.5 - totalW * 0.5;
-        controls.nextLevel = { type: 'rect', x: startX, y: bY, width: bW, height: bH };
-        controls.retry = { type: 'rect', x: startX + bW + bGap, y: bY, width: bW, height: bH };
-        controls.levels = { type: 'rect', x: startX + (bW + bGap) * 2, y: bY, width: bW, height: bH };
+        completeControls.nextLevel = { type: 'rect', x: startX, y: bY, width: bW, height: bH };
+        completeControls.retry = { type: 'rect', x: startX + bW + bGap, y: bY, width: bW, height: bH };
+        completeControls.levels = { type: 'rect', x: startX + (bW + bGap) * 2, y: bY, width: bW, height: bH };
 
-        drawCeramicButton(ctx, controls.nextLevel, 'NEXT', {
+        drawCeramicButton(ctx, completeControls.nextLevel, 'NEXT', {
           hoverProgress: state.ui.nextHover,
           pressProgress: state.ui.nextPress,
           fontSize: Math.round(clamp(13 * scale, 11, 15)),
@@ -2049,7 +2056,7 @@
           time: state.time,
           letterSpacing: 1.4,
         });
-        drawCeramicButton(ctx, controls.retry, 'RETRY', {
+        drawCeramicButton(ctx, completeControls.retry, 'RETRY', {
           hoverProgress: state.ui.retryHover,
           pressProgress: state.ui.retryPress,
           fontSize: Math.round(clamp(13 * scale, 11, 15)),
@@ -2057,7 +2064,7 @@
           time: state.time,
           letterSpacing: 1.2,
         });
-        drawCeramicButton(ctx, controls.levels, 'LEVELS', {
+        drawCeramicButton(ctx, completeControls.levels, 'LEVELS', {
           hoverProgress: state.ui.levelsHover,
           pressProgress: state.ui.levelsPress,
           fontSize: Math.round(clamp(13 * scale, 11, 15)),
@@ -2068,10 +2075,10 @@
       } else {
         const totalW = bW * 2 + bGap;
         const startX = width * 0.5 - totalW * 0.5;
-        controls.retry = { type: 'rect', x: startX, y: bY, width: bW, height: bH };
-        controls.levels = { type: 'rect', x: startX + bW + bGap, y: bY, width: bW, height: bH };
+        completeControls.retry = { type: 'rect', x: startX, y: bY, width: bW, height: bH };
+        completeControls.levels = { type: 'rect', x: startX + bW + bGap, y: bY, width: bW, height: bH };
 
-        drawCeramicButton(ctx, controls.retry, 'REPLAY', {
+        drawCeramicButton(ctx, completeControls.retry, 'REPLAY', {
           hoverProgress: state.ui.retryHover,
           pressProgress: state.ui.retryPress,
           fontSize: Math.round(clamp(13 * scale, 11, 15)),
@@ -2079,7 +2086,7 @@
           time: state.time,
           letterSpacing: 1.4,
         });
-        drawCeramicButton(ctx, controls.levels, 'LEVELS', {
+        drawCeramicButton(ctx, completeControls.levels, 'LEVELS', {
           hoverProgress: state.ui.levelsHover,
           pressProgress: state.ui.levelsPress,
           fontSize: Math.round(clamp(13 * scale, 11, 15)),
@@ -2089,6 +2096,8 @@
         });
       }
       ctx.restore();
+      state.ui.controls = completeControls;
+      return;
     } else {
       // Register clickable in-world Iris pedestals & show bottom control hint
       Object.assign(controls, apertureZones);

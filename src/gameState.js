@@ -251,7 +251,7 @@
   }
 
   function retryCurrentLevel(state) {
-    if (state.transitionPhase !== 'idle') return false;
+    if (state.scene !== SCENES.PLAYING || state.transitionPhase !== 'idle') return false;
     loadLevelIntoWorld(state, state.progression.currentLevelId);
     return true;
   }
