@@ -210,7 +210,7 @@
         }
       }
     } else {
-      ap.lockHoldTimer = Math.max(0, ap.lockHoldTimer - dt * 1.8);
+      ap.lockHoldTimer = Math.max(0, ap.lockHoldTimer - dt * 0.85);
     }
   }
 

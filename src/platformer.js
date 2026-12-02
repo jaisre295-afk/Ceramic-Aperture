@@ -434,6 +434,7 @@
     world.projectiles.length = 0;
     world.lightningArcs.length = 0;
     world.bossShots.length = 0;
+    closeApertureTuner(world);
     if (world.boss && !world.boss.defeated) {
       world.boss.hp = world.boss.maxHp;
       world.boss.frozenTimer = 0;
