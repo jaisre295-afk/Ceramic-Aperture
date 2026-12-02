@@ -283,7 +283,7 @@
       const mp = world.movingPlatforms[i];
       const oldX = mp.x;
       const oldY = mp.y;
-      const offset = Math.sin(world.time * mp.speed) * mp.range;
+      const offset = Math.sin(world.time * mp.speed + (mp.phase || 0)) * mp.range;
       if (mp.axis === 'y') {
         mp.y = mp.baseY + offset;
       } else {
@@ -297,10 +297,10 @@
     for (let i = 0; i < world.hazards.length; i += 1) {
       const h = world.hazards[i];
       if (h.type === 'patrolOrb') {
-        h.curX = h.baseX + Math.sin(world.time * h.speed) * h.range;
+        h.curX = h.baseX + Math.sin(world.time * h.speed + (h.phase || 0)) * h.range;
         h.curY = h.baseY;
       } else if (h.type === 'pendulum') {
-        h.angle = Math.sin(world.time * h.speed) * h.amplitude;
+        h.angle = Math.sin(world.time * h.speed + (h.phase || 0)) * h.amplitude;
         h.curX = h.baseX + Math.sin(h.angle) * h.length;
         h.curY = h.baseY + Math.cos(h.angle) * h.length;
       }
