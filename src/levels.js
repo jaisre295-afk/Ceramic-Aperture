@@ -16,9 +16,10 @@
       id: 'ceramic',
       name: 'Ceramic Orb',
       subtitle: 'Original Reliquary',
-      powerName: 'None',
-      powerDesc: 'Classic stoneware shell',
+      powerName: 'Clay Pulse',
+      powerDesc: 'Steady stoneware bolt (continuous)',
       cooldown: 0,
+      damage: 1,
       requiredLevel: 0,
       cost: 0,
       colors: { light: '#99e6d8', mid: '#3b8c8e', dark: '#143c44', accent: '#f2a444' },
@@ -28,8 +29,9 @@
       name: 'Fire Skin',
       subtitle: 'Blazing Kiln Glaze',
       powerName: 'Fireball',
-      powerDesc: 'Shoots fire to defeat enemies',
-      cooldown: 2.2,
+      powerDesc: 'Fast scorching blaze (2 dmg)',
+      cooldown: 0,
+      damage: 2,
       requiredLevel: 1,
       cost: 15,
       colors: { light: '#ffe29a', mid: '#e86a2c', dark: '#6b1d12', accent: '#ffd56b' },
@@ -39,8 +41,9 @@
       name: 'Ice Skin',
       subtitle: 'Frost Porcelain',
       powerName: 'Frost Shard',
-      powerDesc: 'Temporarily freezes enemies',
-      cooldown: 2.0,
+      powerDesc: 'Freezes monsters & chills bosses',
+      cooldown: 0,
+      damage: 1,
       requiredLevel: 2,
       cost: 25,
       colors: { light: '#e2fbff', mid: '#5cc4e8', dark: '#184b6e', accent: '#b3f4ff' },
@@ -50,8 +53,9 @@
       name: 'Thunder Skin',
       subtitle: 'Storm-Fired Seal',
       powerName: 'Lightning Arc',
-      powerDesc: 'Strikes enemies with lightning',
-      cooldown: 2.6,
+      powerDesc: 'Instant chain lightning (3 dmg)',
+      cooldown: 0,
+      damage: 3,
       requiredLevel: 4,
       cost: 40,
       colors: { light: '#fff6b0', mid: '#d9a426', dark: '#2d3561', accent: '#7ce8ff' },
@@ -61,8 +65,9 @@
       name: 'Shadow Skin',
       subtitle: 'Obsidian Void',
       powerName: 'Shadow Wave',
-      powerDesc: 'Fires dark crescent to defeat foes',
-      cooldown: 2.4,
+      powerDesc: 'Wide obsidian crescent (3 dmg)',
+      cooldown: 0,
+      damage: 3,
       requiredLevel: 6,
       cost: 55,
       colors: { light: '#c39cf5', mid: '#4b3078', dark: '#110b21', accent: '#8c69ff' },
@@ -72,12 +77,26 @@
       name: 'Nature Skin',
       subtitle: 'Verdant Celadon',
       powerName: 'Energy Leaf',
-      powerDesc: 'Launches glowing leaf to defeat foes',
-      cooldown: 2.1,
+      powerDesc: 'Weaving energy leaf (2 dmg)',
+      cooldown: 0,
+      damage: 2,
       requiredLevel: 8,
       cost: 70,
       colors: { light: '#d8ffb8', mid: '#46a868', dark: '#154229', accent: '#9df77c' },
     },
+  ];
+
+  const BOSS_CATALOG = [
+    { id: 1, name: 'Sunclay Warden', title: 'Guardian of the Threshold', style: 'warden', maxHp: 10, radius: 34, speed: 120, shotInterval: 2.3, jumpInterval: 2.8, colors: { body: '#d97a46', dark: '#5e2814', accent: '#ffe18c', eye: '#fff7d6' } },
+    { id: 2, name: 'Terracotta Colossus', title: 'Stairway Titan', style: 'colossus', maxHp: 12, radius: 36, speed: 130, shotInterval: 2.1, jumpInterval: 2.5, colors: { body: '#c45435', dark: '#4c180f', accent: '#ffb86c', eye: '#e0fbfc' } },
+    { id: 3, name: 'Censer Fiend', title: 'Swinging Flame Keeper', style: 'censer', maxHp: 14, radius: 35, speed: 145, shotInterval: 1.95, jumpInterval: 2.4, colors: { body: '#b83b3b', dark: '#450e15', accent: '#ff964f', eye: '#fff08a' } },
+    { id: 4, name: 'Twin-Flue Chimera', title: 'Harmonic Kiln Beast', style: 'chimera', maxHp: 16, radius: 36, speed: 155, shotInterval: 1.8, jumpInterval: 2.2, colors: { body: '#2c8c99', dark: '#0e3640', accent: '#ffd166', eye: '#ff7b54' } },
+    { id: 5, name: 'Celadon Leviathan', title: 'Aqueduct Drake', style: 'leviathan', maxHp: 18, radius: 37, speed: 160, shotInterval: 1.7, jumpInterval: 2.1, colors: { body: '#2d936c', dark: '#103b2a', accent: '#a8ffdb', eye: '#ffe66d' } },
+    { id: 6, name: 'Brazier Warlord', title: 'Master of Cinders', style: 'warlord', maxHp: 20, radius: 38, speed: 170, shotInterval: 1.6, jumpInterval: 2.0, colors: { body: '#8f3929', dark: '#300f0b', accent: '#ff6f3c', eye: '#fff1a8' } },
+    { id: 7, name: 'Echo Specter', title: 'Hollow Runic Idol', style: 'specter', maxHp: 22, radius: 36, speed: 180, shotInterval: 1.5, jumpInterval: 1.9, colors: { body: '#5a4b8c', dark: '#1d1538', accent: '#7ce8ff', eye: '#e0d4ff' } },
+    { id: 8, name: 'Obsidian Forgemaster', title: 'Molten Heart Golem', style: 'forgemaster', maxHp: 24, radius: 39, speed: 175, shotInterval: 1.4, jumpInterval: 1.85, colors: { body: '#3e3a4a', dark: '#14121a', accent: '#ff5e3a', eye: '#ffd06b' } },
+    { id: 9, name: 'Starlit Seraph', title: 'Celestial Kiln Construct', style: 'seraph', maxHp: 26, radius: 38, speed: 190, shotInterval: 1.35, jumpInterval: 1.75, colors: { body: '#4062bb', dark: '#172554', accent: '#fef08a', eye: '#ffffff' } },
+    { id: 10, name: 'Kiln Sovereign', title: 'Ancient Aperture Core', style: 'sovereign', maxHp: 30, radius: 42, speed: 200, shotInterval: 1.2, jumpInterval: 1.65, colors: { body: '#9c6326', dark: '#2d1607', accent: '#fff1a6', eye: '#7df9ff' } },
   ];
 
   const CHAMBER_DEFINITIONS = [
@@ -775,6 +794,66 @@
     return coins;
   }
 
+  function getMonstersForLevel(levelDef) {
+    if (!levelDef) return [];
+    const archetypes = ['kilnHopper', 'cinderImp', 'glazeBeetle'];
+    const monsters = [];
+    const mainPlats = levelDef.platforms.filter(
+      (p) => !p.hiddenUntilIris && p.id !== 'p_sec' && p.id !== 'p_step' && p.w >= 190
+    );
+
+    const gates = levelDef.gates || [];
+    const spikes = (levelDef.hazards || []).filter((h) => h.type === 'emberSpike');
+    const maxCount = Math.min(4, 2 + Math.floor((levelDef.id - 1) / 3));
+
+    for (let i = 0; i < mainPlats.length && monsters.length < maxCount; i += 1) {
+      const plat = mainPlats[i];
+      // Leave player initial spawn area calm on platform p1
+      const safeLeft = i === 0 ? Math.max(plat.x + 260, 280) : plat.x + 36;
+      const safeRight = plat.x + plat.w - 36;
+      if (safeRight - safeLeft < 110) continue;
+
+      let cx = Math.round((safeLeft + safeRight) * 0.5);
+      // Avoid sitting directly on top of a closed gate or emberSpike
+      for (let g = 0; g < gates.length; g += 1) {
+        if (Math.abs(cx - gates[g].x) < 60) {
+          cx = gates[g].x > cx ? safeLeft + 48 : safeRight - 48;
+        }
+      }
+      for (let s = 0; s < spikes.length; s += 1) {
+        if (cx > spikes[s].x - 24 && cx < spikes[s].x + spikes[s].w + 24) {
+          cx = safeLeft + 44;
+        }
+      }
+
+      const kind = archetypes[(monsters.length + levelDef.id) % archetypes.length];
+      const range = Math.min(82, Math.max(38, (safeRight - safeLeft) * 0.34));
+      const radius = kind === 'glazeBeetle' ? 18 : 17;
+      const hp = kind === 'glazeBeetle' ? 3 : 2;
+      monsters.push({
+        id: `mon_${levelDef.id}_${monsters.length + 1}`,
+        type: 'monster',
+        monsterType: kind,
+        x: cx,
+        y: plat.y - radius,
+        groundY: plat.y,
+        minX: plat.x + 26,
+        maxX: plat.x + plat.w - 26,
+        range,
+        speed: kind === 'glazeBeetle' ? 105 + levelDef.id * 4 : kind === 'cinderImp' ? 128 + levelDef.id * 5 : 88 + levelDef.id * 4,
+        phase: monsters.length * 1.3,
+        radius,
+        hp,
+        maxHp: hp,
+      });
+    }
+    return monsters;
+  }
+
+  function getBossConfigForLevel(levelId) {
+    return BOSS_CATALOG.find((b) => b.id === levelId) || BOSS_CATALOG[0];
+  }
+
   CeramicAperture.Levels = {
     TOTAL_CHAMBERS,
     getTotalChambers,
@@ -785,5 +864,7 @@
     getSkins,
     getSkinById,
     getCoinsForLevel,
+    getMonstersForLevel,
+    getBossConfigForLevel,
   };
 })();

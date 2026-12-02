@@ -164,6 +164,7 @@
       controls: {
         left: false,
         right: false,
+        attack: false,
       },
       ui: {
         hoveredId: null,
@@ -218,6 +219,7 @@
     state.progression.currentLevelId = levelDef.id;
     state.controls.left = false;
     state.controls.right = false;
+    state.controls.attack = false;
     state.ui.activeDragId = null;
     state.platformer = Platformer.createWorld(levelDef);
   }
@@ -237,6 +239,7 @@
     state.ui.activeDragId = null;
     state.controls.left = false;
     state.controls.right = false;
+    state.controls.attack = false;
     return true;
   }
 

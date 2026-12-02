@@ -1391,9 +1391,9 @@
       ctx.font = `700 ${Math.round(clamp(13.5 * scale, 10.5, 15.5))}px "Palatino Linotype", Georgia, serif`;
       ctx.fillText(skin.name.toUpperCase(), midX, cyCard + cardH * 0.49);
 
-      ctx.fillStyle = skin.id === 'ceramic' ? PALETTE.mutedText : skin.colors.light;
+      ctx.fillStyle = skin.id === 'ceramic' ? PALETTE.pastelMint : skin.colors.light;
       ctx.font = `600 ${Math.round(clamp(11 * scale, 9, 12.5))}px "Segoe UI", system-ui, sans-serif`;
-      const powerLine = skin.cooldown > 0 ? `${skin.powerName} (${skin.cooldown.toFixed(1)}s)` : 'Classic Glaze';
+      const powerLine = `${skin.powerName} \u00b7 Continuous (${skin.damage || 1} DMG)`;
       ctx.fillText(powerLine, midX, cyCard + cardH * 0.62);
 
       // Power short description
@@ -1493,6 +1493,19 @@
     ctx.beginPath();
     ctx.arc(0, 0, r * 1.8, 0, Math.PI * 2);
     ctx.fill();
+
+    // Sunstone Aegis Relic protective ring + orbiting runes when Boss Sanctuary mission is completed
+    if (player.hasRelic) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 226, 122, 0.78)';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([7, 5]);
+      ctx.lineDashOffset = -time * 24;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Attack cast flare wave on cast
     if (player.attackAnimTimer > 0) {
@@ -1695,6 +1708,303 @@
     // Glazed top lip cap
     drawRoundedRectPath(ctx, plat.x + 2, plat.y + 2, plat.w - 4, Math.min(12, plat.h * 0.45), 6);
     ctx.fillStyle = isClay ? 'rgba(240, 177, 145, 0.36)' : 'rgba(124, 201, 187, 0.28)';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCartoonMonster(ctx, h, time) {
+    const r = h.radius;
+    const isFrozen = (h.frozenTimer || 0) > 0;
+    const facing = h.facing || 1;
+
+    ctx.save();
+    ctx.translate(h.curX, h.curY);
+
+    if (h.monsterType === 'kilnHopper') {
+      // Monster 1: Bouncy rounded jade-gold Kiln Slime Hopper
+      const hopStretch = Math.abs(h.vy || 0) > 30 ? 1.12 : 1 + Math.sin(time * 6) * 0.04;
+      ctx.scale(1 / Math.sqrt(hopStretch) * facing, hopStretch);
+      const grad = ctx.createRadialGradient(-4, -5, 2, 0, 0, r);
+      grad.addColorStop(0, isFrozen ? '#e0f7ff' : '#94f7d8');
+      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : '#26897f');
+      grad.addColorStop(1, isFrozen ? '#0c4a6e' : '#0f3f3c');
+      ctx.fillStyle = h.hitFlash > 0 ? '#ffffff' : grad;
+      ctx.beginPath();
+      ctx.arc(0, 2, r * 0.92, Math.PI, 0);
+      ctx.quadraticCurveTo(r, r * 0.95, 0, r * 0.95);
+      ctx.quadraticCurveTo(-r, r * 0.95, -r * 0.92, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
+
+      // Golden ear nubs
+      ctx.fillStyle = isFrozen ? '#bae6fd' : '#f2a444';
+      ctx.beginPath();
+      ctx.arc(-r * 0.55, -r * 0.65, 4.5, 0, Math.PI * 2);
+      ctx.arc(r * 0.55, -r * 0.65, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expressive wide eyes
+      ctx.fillStyle = '#fffdf7';
+      ctx.beginPath();
+      ctx.arc(4, -2, 4.4, 0, Math.PI * 2);
+      ctx.arc(-5, -2, 4.0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#07171b';
+      ctx.beginPath();
+      ctx.arc(5.2, -2, 2.0, 0, Math.PI * 2);
+      ctx.arc(-3.8, -2, 1.9, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (h.monsterType === 'cinderImp') {
+      // Monster 2: Horned Terracotta Cinder Chaser
+      ctx.scale(facing, 1);
+      const grad = ctx.createRadialGradient(-4, -4, 2, 0, 0, r);
+      grad.addColorStop(0, isFrozen ? '#e0f7ff' : '#ffb076');
+      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : '#d64532');
+      grad.addColorStop(1, isFrozen ? '#0c4a6e' : '#571216');
+      ctx.fillStyle = h.hitFlash > 0 ? '#ffffff' : grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
+
+      // Twin curved imp horns
+      ctx.fillStyle = isFrozen ? '#bae6fd' : '#ffe082';
+      for (let side = -1; side <= 1; side += 2) {
+        ctx.beginPath();
+        ctx.moveTo(side * 6, -r * 0.72);
+        ctx.quadraticCurveTo(side * 15, -r * 1.45, side * 3, -r * 1.15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Angry glowing eyes & fang grin
+      ctx.fillStyle = '#fff5b0';
+      ctx.beginPath();
+      ctx.arc(6, -3, 3.6, 0, Math.PI * 2);
+      ctx.arc(-2, -3, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#240808';
+      ctx.beginPath();
+      ctx.arc(7, -3, 1.6, 0, Math.PI * 2);
+      ctx.arc(-1, -3, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#fff5e0';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-4, 6);
+      ctx.lineTo(8, 5);
+      ctx.stroke();
+    } else {
+      // Monster 3: Armored Glaze Beetle Patrol
+      ctx.scale(facing, 1);
+      const grad = ctx.createLinearGradient(0, -r, 0, r);
+      grad.addColorStop(0, isFrozen ? '#bae6fd' : '#b89eff');
+      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : '#4a3c8c');
+      grad.addColorStop(1, isFrozen ? '#0c4a6e' : '#1b143b');
+      ctx.fillStyle = h.hitFlash > 0 ? '#ffffff' : grad;
+      ctx.beginPath();
+      ctx.arc(0, 3, r * 0.98, Math.PI, 0);
+      ctx.lineTo(r * 0.98, r * 0.75);
+      ctx.lineTo(-r * 0.98, r * 0.75);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
+
+      // Golden dorsal ridge & horn
+      ctx.strokeStyle = isFrozen ? '#e0f7ff' : '#f2a444';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.75, 0);
+      ctx.quadraticCurveTo(r * 1.25, -8, r * 1.15, -15);
+      ctx.stroke();
+
+      // Scuttling little feet
+      const step = Math.sin(time * 16) * 3;
+      ctx.fillStyle = '#ffe09e';
+      ctx.beginPath();
+      ctx.arc(-8 + step, r * 0.85, 3.5, 0, Math.PI * 2);
+      ctx.arc(6 - step, r * 0.85, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Visor eye
+      ctx.fillStyle = '#ffe58c';
+      ctx.beginPath();
+      ctx.arc(7, -2, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Ice freeze overlay & mini HP bar above monster
+    if (isFrozen) {
+      ctx.save();
+      ctx.translate(h.curX, h.curY);
+      ctx.fillStyle = 'rgba(186, 244, 255, 0.42)';
+      ctx.strokeStyle = '#e0f7ff';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k += 1) {
+        const a = (k / 6) * Math.PI * 2;
+        const cr = r * (k % 2 === 0 ? 1.3 : 1.05);
+        if (k === 0) ctx.moveTo(Math.cos(a) * cr, Math.sin(a) * cr);
+        else ctx.lineTo(Math.cos(a) * cr, Math.sin(a) * cr);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (h.maxHp > 1 && h.hp < h.maxHp) {
+      const bw = 28;
+      const ratio = clamp(h.hp / h.maxHp, 0, 1);
+      ctx.fillStyle = 'rgba(5, 16, 19, 0.85)';
+      ctx.fillRect(h.curX - bw * 0.5, h.curY - r - 12, bw, 5);
+      ctx.fillStyle = '#ff6b4a';
+      ctx.fillRect(h.curX - bw * 0.5 + 1, h.curY - r - 11, (bw - 2) * ratio, 3);
+    }
+  }
+
+  function drawLevelBoss(ctx, boss, time) {
+    if (!boss || boss.defeated) return;
+    const r = boss.radius;
+    const isChilled = (boss.frozenTimer || 0) > 0;
+    const colors = boss.colors;
+
+    ctx.save();
+    ctx.translate(boss.x, boss.y);
+
+    // Boss mystical aura
+    const aura = ctx.createRadialGradient(0, 0, r * 0.35, 0, 0, r * 1.9);
+    aura.addColorStop(0, isChilled ? 'rgba(125, 211, 252, 0.45)' : `${colors.accent}44`);
+    aura.addColorStop(1, 'rgba(5, 16, 19, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Level-specific outer ornaments (wings, halo, spikes, fins)
+    if (boss.style === 'seraph' || boss.style === 'specter' || boss.style === 'sovereign') {
+      const flap = Math.sin(time * 5.2) * 8;
+      ctx.fillStyle = isChilled ? '#bae6fd' : colors.accent;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.lineWidth = 2;
+      for (let side = -1; side <= 1; side += 2) {
+        ctx.beginPath();
+        ctx.moveTo(side * r * 0.55, -6);
+        ctx.quadraticCurveTo(side * (r + 24), -r * 0.9 + flap, side * (r + 14), 8 + flap * 0.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (boss.style === 'leviathan' || boss.style === 'chimera') {
+      ctx.fillStyle = isChilled ? '#7dd3fc' : colors.accent;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.lineWidth = 2;
+      for (let k = -2; k <= 2; k += 1) {
+        const a = -Math.PI * 0.5 + k * 0.42;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8);
+        ctx.lineTo(Math.cos(a) * (r + 16), Math.sin(a) * (r + 16));
+        ctx.lineTo(Math.cos(a + 0.18) * r * 0.85, Math.sin(a + 0.18) * r * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    ctx.scale(boss.facing || -1, 1);
+
+    // Main Boss Ceramic Vessel Body
+    const bodyGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.3, r * 0.15, 0, 0, r);
+    bodyGrad.addColorStop(0, boss.hitFlash > 0 ? '#ffffff' : isChilled ? '#e0f7ff' : colors.accent);
+    bodyGrad.addColorStop(0.5, boss.hitFlash > 0 ? '#fff5d6' : isChilled ? '#38bdf8' : colors.body);
+    bodyGrad.addColorStop(1, isChilled ? '#0c4a6e' : colors.dark);
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = PALETTE.inkStroke;
+    ctx.stroke();
+
+    // Boss Crown / Horns / Helm by tier
+    ctx.fillStyle = isChilled ? '#bae6fd' : colors.accent;
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = PALETTE.inkStroke;
+    if (boss.style === 'warden' || boss.style === 'colossus' || boss.style === 'sovereign') {
+      // Three-point royal kiln crown
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.55, -r * 0.72);
+      ctx.lineTo(-r * 0.42, -r * 1.28);
+      ctx.lineTo(-r * 0.15, -r * 0.92);
+      ctx.lineTo(0, -r * 1.38);
+      ctx.lineTo(r * 0.15, -r * 0.92);
+      ctx.lineTo(r * 0.42, -r * 1.28);
+      ctx.lineTo(r * 0.55, -r * 0.72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Heavy Demon / Forge Horns
+      for (let side = -1; side <= 1; side += 2) {
+        ctx.beginPath();
+        ctx.moveTo(side * r * 0.36, -r * 0.78);
+        ctx.quadraticCurveTo(side * (r * 0.95), -r * 1.48, side * r * 0.22, -r * 1.24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Glowing Chest Core Ring
+    ctx.strokeStyle = colors.accent;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, r * 0.28, r * 0.34, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Expressive Fierce Boss Eyes
+    ctx.fillStyle = colors.eye;
+    ctx.beginPath();
+    ctx.arc(r * 0.28, -r * 0.14, 6.2, 0, Math.PI * 2);
+    ctx.arc(-r * 0.16, -r * 0.14, 5.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#091519';
+    ctx.beginPath();
+    ctx.arc(r * 0.33, -r * 0.14, 2.8, 0, Math.PI * 2);
+    ctx.arc(-r * 0.11, -r * 0.14, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Scowling brow
+    ctx.strokeStyle = PALETTE.inkStroke;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.32, -r * 0.34);
+    ctx.lineTo(r * 0.05, -r * 0.24);
+    ctx.lineTo(r * 0.46, -r * 0.34);
+    ctx.stroke();
+
+    ctx.restore();
+
+    // Above-boss Name & Health Bar
+    const barW = 74;
+    const ratio = clamp(boss.hp / boss.maxHp, 0, 1);
+    ctx.save();
+    ctx.fillStyle = 'rgba(5, 16, 19, 0.88)';
+    drawRoundedRectPath(ctx, boss.x - barW * 0.5, boss.y - r - 24, barW, 8, 3);
+    ctx.fill();
+    ctx.fillStyle = isChilled ? '#7dd3fc' : '#ff5e3a';
+    drawRoundedRectPath(ctx, boss.x - barW * 0.5 + 1.5, boss.y - r - 22.5, (barW - 3) * ratio, 5, 2);
     ctx.fill();
     ctx.restore();
   }
@@ -1913,10 +2223,14 @@
       }
     }
 
-    // Hazards
+    // Hazards & Cartoon Monsters
     for (let i = 0; i < world.hazards.length; i += 1) {
       const h = world.hazards[i];
       if (h.defeated) continue;
+      if (h.type === 'monster') {
+        drawCartoonMonster(ctx, h, time);
+        continue;
+      }
       const isFrozen = (h.frozenTimer || 0) > 0;
       ctx.save();
       if (h.type === 'emberSpike') {
@@ -1986,6 +2300,100 @@
       ctx.restore();
     }
 
+    // Boss Sanctuary Special Equipment Pedestal & Mission Objectives
+    const eq = world.equipment;
+    if (eq) {
+      ctx.save();
+      drawRoundedRectPath(ctx, eq.x - 18, eq.y + 4, 36, 18, 6);
+      ctx.fillStyle = eq.unlocked ? '#8f5524' : '#214850';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
+
+      if (!eq.unlocked) {
+        const hoverY = eq.y - 12 + Math.sin(time * 3) * 3;
+        ctx.fillStyle = 'rgba(255, 224, 130, 0.25)';
+        ctx.beginPath();
+        ctx.arc(eq.x, hoverY, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffe58c';
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(eq.x, hoverY - 11);
+        ctx.lineTo(eq.x + 10, hoverY);
+        ctx.lineTo(eq.x, hoverY + 11);
+        ctx.lineTo(eq.x - 10, hoverY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = PALETTE.pastelGold;
+        ctx.font = '700 9.5px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('RELIC SEALED', eq.x, eq.y - 32);
+      } else {
+        drawStarSparkle(ctx, eq.x, eq.y - 10, 12 + Math.sin(time * 4) * 2, 0.85, '#ffe58c');
+      }
+
+      // Energy crystals (if crystal mission)
+      for (let i = 0; i < eq.crystals.length; i += 1) {
+        const cr = eq.crystals[i];
+        if (cr.collected) continue;
+        const cy = cr.y + Math.sin(time * 3.4 + i) * 4;
+        ctx.save();
+        ctx.translate(cr.x, cy);
+        const cg = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
+        cg.addColorStop(0, 'rgba(124, 232, 255, 0.65)');
+        cg.addColorStop(1, 'rgba(124, 232, 255, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(0, 0, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#7ce8ff';
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, -13);
+        ctx.lineTo(9, 0);
+        ctx.lineTo(0, 13);
+        ctx.lineTo(-9, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // High Relic Beacon (if platform challenge mission)
+      if (eq.beacon && !eq.beacon.activated) {
+        const bx = eq.beacon.x;
+        const by = eq.beacon.y;
+        const bg = ctx.createRadialGradient(bx, by, 3, bx, by, 28);
+        bg.addColorStop(0, 'rgba(255, 224, 130, 0.75)');
+        bg.addColorStop(1, 'rgba(255, 224, 130, 0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(bx, by, 28, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffe078';
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bx, by, 12 + Math.sin(time * 4) * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = PALETTE.ivory;
+        ctx.font = '700 9.5px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('TOUCH BEACON', bx, by - 20);
+      }
+      ctx.restore();
+    }
+
     // Golden Iris Aperture Pedestals in world
     const apertureZones = {};
     for (let i = 0; i < world.apertures.length; i += 1) {
@@ -2030,7 +2438,7 @@
       }
     }
 
-    // Exit Portal
+    // Exit Portal (sealed until Level Boss is defeated)
     ctx.save();
     const ex = world.exit.x;
     const ey = world.exit.y;
@@ -2043,19 +2451,64 @@
     ctx.closePath();
 
     const pGrad = ctx.createRadialGradient(ex, ey + 15, 4, ex, ey + 15, 62);
-    pGrad.addColorStop(0, '#fff5d1');
-    pGrad.addColorStop(0.45, '#7cc9bb');
-    pGrad.addColorStop(1, '#18444b');
+    if (world.exit.open) {
+      pGrad.addColorStop(0, '#fff5d1');
+      pGrad.addColorStop(0.45, '#7cc9bb');
+      pGrad.addColorStop(1, '#18444b');
+    } else {
+      pGrad.addColorStop(0, '#4f352e');
+      pGrad.addColorStop(0.6, '#231819');
+      pGrad.addColorStop(1, '#091114');
+    }
     ctx.fillStyle = pGrad;
     ctx.fill();
     ctx.lineWidth = 2.6;
     ctx.strokeStyle = PALETTE.inkStroke;
     ctx.stroke();
 
-    drawStarSparkle(ctx, ex, ey + 12, 14 + Math.sin(time * 3) * 3, 0.9, '#fff9e2');
+    if (world.exit.open) {
+      drawStarSparkle(ctx, ex, ey + 12, 14 + Math.sin(time * 3) * 3, 0.9, '#fff9e2');
+    } else {
+      ctx.strokeStyle = 'rgba(242, 164, 68, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ex - 24, ey + 10);
+      ctx.lineTo(ex + 24, ey + 55);
+      ctx.moveTo(ex + 24, ey + 10);
+      ctx.lineTo(ex - 24, ey + 55);
+      ctx.stroke();
+      drawPadlockIcon(ctx, ex, ey + 32, 18, '#f2a444');
+    }
     ctx.restore();
 
-    // Special elemental projectiles (Fireball, Frost Shard, Shadow Wave, Energy Leaf)
+    // Level Boss & Boss Projectiles
+    drawLevelBoss(ctx, world.boss, time);
+    if (world.bossShots && world.bossShots.length > 0) {
+      for (let i = 0; i < world.bossShots.length; i += 1) {
+        const bs = world.bossShots[i];
+        ctx.save();
+        ctx.translate(bs.x, bs.y);
+        const sg = ctx.createRadialGradient(0, 0, 2, 0, 0, bs.radius * 1.8);
+        sg.addColorStop(0, '#ffffff');
+        sg.addColorStop(0.45, bs.color || '#ff6b4a');
+        sg.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(0, 0, bs.radius * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = bs.color || '#ff6b4a';
+        ctx.beginPath();
+        ctx.arc(0, 0, bs.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Special skin attack projectiles (Ceramic Pulse, Fireball, Frost Shard, Shadow Wave, Energy Leaf)
     if (world.projectiles && world.projectiles.length > 0) {
       for (let i = 0; i < world.projectiles.length; i += 1) {
         const proj = world.projectiles[i];
@@ -2065,7 +2518,23 @@
         if (proj.vx < 0) ctx.scale(-1, 1);
         ctx.globalAlpha = Math.min(1, lifeRatio * 3.2);
 
-        if (proj.kind === 'fire') {
+        if (proj.kind === 'ceramic') {
+          const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, proj.radius * 1.9);
+          glow.addColorStop(0, 'rgba(153, 230, 216, 0.85)');
+          glow.addColorStop(1, 'rgba(59, 140, 142, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, proj.radius * 1.9, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#99e6d8';
+          ctx.strokeStyle = '#f2a444';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, proj.radius * 0.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (proj.kind === 'fire') {
           const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, proj.radius * 2);
           glow.addColorStop(0, 'rgba(255, 226, 120, 0.85)');
           glow.addColorStop(1, 'rgba(234, 88, 12, 0)');
@@ -2420,21 +2889,101 @@
     );
 
     const powerSubSize = Math.round(clamp(11 * scale, 9.5, 13));
-    const cd = world.player.powerCooldown || 0;
-    const powerStatus =
-      activeSkin.id === 'ceramic'
-        ? 'NO SPECIAL POWER'
-        : cd > 0.05
-          ? `COOLDOWN ${cd.toFixed(1)}s`
-          : 'READY [F]';
-    ctx.fillStyle = activeSkin.id === 'ceramic' ? PALETTE.mutedText : activeSkin.colors.light;
+    ctx.fillStyle = activeSkin.id === 'ceramic' ? PALETTE.pastelMint : activeSkin.colors.light;
     ctx.font = `600 ${powerSubSize}px "Segoe UI", system-ui, sans-serif`;
     ctx.fillText(
-      `SKIN: ${activeSkin.name.toUpperCase()}  \u00b7  POWER: ${activeSkin.powerName.toUpperCase()} (${powerStatus})`,
+      `SKIN: ${activeSkin.name.toUpperCase()}  \u00b7  POWER: ${activeSkin.powerName.toUpperCase()} (CONTINUOUS [F])`,
       padX,
       padY + headerSize + subSize + 11
     );
+
+    // Player Health Bar
+    const hpBarY = padY + headerSize + subSize + powerSubSize + 18;
+    const hpBarW = Math.round(clamp(172 * scale, 130, 210));
+    const hpBarH = Math.round(clamp(12 * scale, 10, 15));
+    const hpRatio = clamp(world.player.hp / Math.max(1, world.player.maxHp), 0, 1);
+
+    drawRoundedRectPath(ctx, padX, hpBarY, hpBarW, hpBarH, 6);
+    ctx.fillStyle = 'rgba(5, 16, 19, 0.85)';
+    ctx.fill();
+    if (hpRatio > 0) {
+      drawRoundedRectPath(ctx, padX + 2, hpBarY + 2, (hpBarW - 4) * hpRatio, hpBarH - 4, 4);
+      ctx.fillStyle = world.player.hasRelic ? '#ffe078' : hpRatio > 0.35 ? '#4ade80' : '#ff6b4a';
+      ctx.fill();
+    }
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = world.player.hasRelic ? PALETTE.amberBright : 'rgba(124, 201, 187, 0.55)';
+    drawRoundedRectPath(ctx, padX, hpBarY, hpBarW, hpBarH, 6);
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.ivory;
+    ctx.font = `700 ${Math.round(clamp(10 * scale, 8.5, 11.5))}px "Segoe UI", system-ui, sans-serif`;
+    const hpPrefix = world.player.hasRelic ? 'AEGIS HP' : 'HP';
+    ctx.fillText(`${hpPrefix} ${world.player.hp}/${world.player.maxHp}`, padX + hpBarW + 8, hpBarY + 1);
     ctx.restore();
+
+    // Boss Health Bar & Sanctuary Equipment Mission tracker when in/near Boss Arena
+    const inSanctuary = world.player.x >= world.arenaStartX - 180;
+    if (inSanctuary && !world.levelComplete) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+
+      if (world.boss && !world.boss.defeated) {
+        const b = world.boss;
+        const bossBaseY = width < 960 ? padY + headerSize + subSize + powerSubSize + 40 : padY;
+        const bBarW = Math.round(clamp(320 * scale, 190, width * 0.44));
+        const bBarH = Math.round(clamp(14 * scale, 11, 16));
+        const bX = width * 0.5 - bBarW * 0.5;
+        const bY = bossBaseY + 20 * scale;
+        const bRatio = clamp(b.hp / Math.max(1, b.maxHp), 0, 1);
+
+        ctx.fillStyle = PALETTE.amberBright;
+        ctx.font = `700 ${Math.round(clamp(12.5 * scale, 10, 14.5))}px "Palatino Linotype", Georgia, serif`;
+        ctx.fillText(`BOSS: ${b.name.toUpperCase()} (${b.hp}/${b.maxHp})`, width * 0.5, bossBaseY);
+
+        drawRoundedRectPath(ctx, bX, bY, bBarW, bBarH, 7);
+        ctx.fillStyle = 'rgba(6, 15, 18, 0.88)';
+        ctx.fill();
+        if (bRatio > 0) {
+          drawRoundedRectPath(ctx, bX + 2, bY + 2, (bBarW - 4) * bRatio, bBarH - 4, 5);
+          ctx.fillStyle = b.frozenTimer > 0 ? '#7dd3fc' : b.colors.accent;
+          ctx.fill();
+        }
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = b.frozenTimer > 0 ? '#bae6fd' : PALETTE.amberBright;
+        drawRoundedRectPath(ctx, bX, bY, bBarW, bBarH, 7);
+        ctx.stroke();
+
+        // Equipment Mission tracker beneath Boss bar
+        const eq = world.equipment;
+        if (eq) {
+          let missionMsg = 'RELIC UNLOCKED \u00b7 +SHIELD & 2X POWER';
+          if (!eq.unlocked) {
+            if (eq.missionMode === 'crystals') {
+              const got = eq.crystals.filter((c) => c.collected).length;
+              missionMsg = `RELIC MISSION: COLLECT CRYSTALS (${got}/${eq.crystals.length})`;
+            } else if (eq.missionMode === 'minions') {
+              const killed = eq.minionIds.filter((id) => {
+                const m = world.hazards.find((hz) => hz.id === id);
+                return m && m.defeated;
+              }).length;
+              missionMsg = `RELIC MISSION: DEFEAT MINIONS (${killed}/${eq.minionIds.length})`;
+            } else {
+              missionMsg = 'RELIC MISSION: TOUCH HIGH BEACON ABOVE BOSS';
+            }
+          }
+          ctx.fillStyle = eq.unlocked ? '#ffe58c' : '#7ce8ff';
+          ctx.font = `600 ${Math.round(clamp(10.5 * scale, 9, 12))}px "Segoe UI", system-ui, sans-serif`;
+          ctx.fillText(missionMsg, width * 0.5, bY + bBarH + 6);
+        }
+      } else if (world.boss && world.boss.defeated) {
+        ctx.fillStyle = PALETTE.pastelMint;
+        ctx.font = `700 ${Math.round(clamp(13 * scale, 10.5, 15))}px "Palatino Linotype", Georgia, serif`;
+        ctx.fillText('BOSS DEFEATED  \u00b7  EXIT DOOR UNSEALED!', width * 0.5, padY + 6);
+      }
+      ctx.restore();
+    }
 
     // Top-right HUD buttons: RETRY, LEVELS, MENU
     const btnH = Math.round(clamp(34 * scale, 28, 40));
@@ -2601,10 +3150,8 @@
       const atkRect = { type: 'rect', x: atkX, y: atkY, width: atkW, height: atkH };
       controls.powerAttack = atkRect;
 
-      const hasPower = activeSkin.id !== 'ceramic' && CeramicAperture.GameState.isSkinUnlocked(state, activeSkin.id);
-      const cd = world.player.powerCooldown || 0;
-      const maxCd = Math.max(0.1, world.player.powerMaxCooldown || activeSkin.cooldown || 1);
-      const ready = hasPower && cd <= 0.02;
+      const hasPower = CeramicAperture.GameState.isSkinUnlocked(state, activeSkin.id);
+      const ready = hasPower;
 
       ctx.save();
       const pressShift = (state.ui.powerPress || 0) * 2;
@@ -2613,40 +3160,23 @@
       drawRoundedRectPath(ctx, atkX, atkY, atkW, atkH, 10);
       if (!hasPower) {
         ctx.fillStyle = 'rgba(10, 24, 28, 0.72)';
-      } else if (ready) {
+      } else {
         const atkGrad = ctx.createLinearGradient(atkX, atkY, atkX, atkY + atkH);
         atkGrad.addColorStop(0, hoverBoost > 0.25 ? activeSkin.colors.light : activeSkin.colors.mid);
         atkGrad.addColorStop(1, activeSkin.colors.dark);
         ctx.fillStyle = atkGrad;
-      } else {
-        ctx.fillStyle = 'rgba(12, 28, 33, 0.88)';
       }
       ctx.fill();
 
-      // Cooldown fill bar inside Attack button
-      if (hasPower && cd > 0) {
-        const readyRatio = clamp(1 - cd / maxCd, 0, 1);
-        ctx.save();
-        drawRoundedRectPath(ctx, atkX, atkY, atkW, atkH, 10);
-        ctx.clip();
-        ctx.fillStyle = `${activeSkin.colors.mid}66`;
-        ctx.fillRect(atkX, atkY, atkW * readyRatio, atkH);
-        ctx.restore();
-      }
-
       ctx.lineWidth = ready ? 1.8 + hoverBoost * 1.0 : 1.8;
-      ctx.strokeStyle = !hasPower
-        ? 'rgba(85, 125, 130, 0.4)'
-        : ready
-          ? activeSkin.colors.light
-          : 'rgba(155, 186, 184, 0.45)';
+      ctx.strokeStyle = !hasPower ? 'rgba(85, 125, 130, 0.4)' : activeSkin.colors.light;
       ctx.stroke();
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = !hasPower ? PALETTE.mutedText : PALETTE.ivory;
       ctx.font = `700 ${Math.round(clamp(12 * scale, 10, 13.5))}px "Segoe UI", system-ui, sans-serif`;
-      const atkLabel = !hasPower ? 'POWER [LOCKED]' : ready ? 'ATTACK [F]' : `WAIT ${cd.toFixed(1)}s`;
+      const atkLabel = hasPower ? 'ATTACK [F]' : 'LOCKED';
       ctx.fillText(atkLabel, atkX + atkW * 0.5, atkY + atkH * 0.52);
       ctx.restore();
 

@@ -144,7 +144,10 @@
 
   function playPowerAttack(skinId) {
     emitCue('power_attack', { skinId });
-    if (skinId === 'fire') {
+    if (skinId === 'ceramic') {
+      playTone(460, 0.11, 'triangle', 0.024, 0);
+      playTone(620, 0.1, 'sine', 0.018, 0.03);
+    } else if (skinId === 'fire') {
       playTone(320, 0.16, 'sawtooth', 0.028, 0);
       playTone(480, 0.14, 'triangle', 0.022, 0.04);
     } else if (skinId === 'ice') {
@@ -160,6 +163,27 @@
       playTone(540, 0.14, 'sine', 0.028, 0);
       playTone(720, 0.16, 'triangle', 0.022, 0.05);
     }
+  }
+
+  function playMonsterHit() {
+    emitCue('monster_hit');
+    playTone(290, 0.09, 'triangle', 0.026, 0);
+    playTone(190, 0.11, 'sine', 0.022, 0.03);
+  }
+
+  function playBossDefeat() {
+    emitCue('boss_defeat');
+    playTone(392.0, 0.2, 'triangle', 0.036, 0);
+    playTone(523.25, 0.24, 'triangle', 0.036, 0.08);
+    playTone(659.25, 0.3, 'sine', 0.034, 0.16);
+    playTone(783.99, 0.42, 'sine', 0.032, 0.24);
+  }
+
+  function playEquipmentUnlock() {
+    emitCue('equipment_unlocked');
+    playTone(587.33, 0.15, 'sine', 0.034, 0);
+    playTone(740.0, 0.16, 'sine', 0.034, 0.07);
+    playTone(880.0, 0.26, 'triangle', 0.032, 0.14);
   }
 
   function playUnlockSkin() {
@@ -192,6 +216,9 @@
     playHazardRespawn,
     playLocked,
     playPowerAttack,
+    playMonsterHit,
+    playBossDefeat,
+    playEquipmentUnlock,
     playUnlockSkin,
     onCue,
     setMuted,

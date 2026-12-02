@@ -20,11 +20,47 @@
 
   function createWorld(levelDef) {
     const Puzzle = CeramicAperture.Puzzle;
+    const Levels = CeramicAperture.Levels;
 
     const platforms = levelDef.platforms.map((p) => ({
       ...p,
       revealedAlpha: p.hiddenUntilIris ? 0 : 1,
     }));
+
+    // Append dedicated Boss Sanctuary Arena past the original final ledge (preserving all level layouts)
+    const arenaStartX = levelDef.worldWidth - 30;
+    const arenaGroundY = levelDef.exit.y + 80;
+    const extendedWorldWidth = arenaStartX + 690;
+
+    platforms.push(
+      {
+        id: 'p_boss_arena',
+        x: arenaStartX,
+        y: arenaGroundY,
+        w: 690,
+        h: Math.max(160, levelDef.worldHeight - arenaGroundY + 40),
+        style: 'stone',
+        revealedAlpha: 1,
+      },
+      {
+        id: 'p_boss_step1',
+        x: arenaStartX + 75,
+        y: arenaGroundY - 96,
+        w: 120,
+        h: 22,
+        style: 'clay',
+        revealedAlpha: 1,
+      },
+      {
+        id: 'p_boss_step2',
+        x: arenaStartX + 245,
+        y: arenaGroundY - 172,
+        w: 145,
+        h: 22,
+        style: 'clay',
+        revealedAlpha: 1,
+      }
+    );
 
     const movingPlatforms = (levelDef.movingPlatforms || []).map((mp) => ({
       ...mp,
@@ -43,8 +79,150 @@
       angle: 0,
       enemyTime: 0,
       frozenTimer: 0,
+      hitFlash: 0,
       defeated: false,
     }));
+
+    // Add 3 cartoon monster types across existing level platforms
+    const levelMonsters = Levels.getMonstersForLevel(levelDef);
+    for (let i = 0; i < levelMonsters.length; i += 1) {
+      const m = levelMonsters[i];
+      hazards.push({
+        ...m,
+        baseX: m.x,
+        baseY: m.y,
+        curX: m.x,
+        curY: m.y,
+        vx: (i % 2 === 0 ? 1 : -1) * m.speed * 0.75,
+        vy: 0,
+        facing: i % 2 === 0 ? 1 : -1,
+        hopTimer: 0.7 + (i % 3) * 0.55,
+        angle: 0,
+        enemyTime: 0,
+        frozenTimer: 0,
+        hitFlash: 0,
+        defeated: false,
+      });
+    }
+
+    // Mini-mission setup inside the Boss Sanctuary to unlock the Sunstone Aegis Relic
+    const missionMod = levelDef.id % 3;
+    const missionMode = missionMod === 1 ? 'crystals' : missionMod === 2 ? 'minions' : 'beacon';
+    const crystals = [];
+    const minionIds = [];
+    let beacon = null;
+
+    if (missionMode === 'crystals') {
+      crystals.push(
+        { id: 'ec1', x: arenaStartX + 135, y: arenaGroundY - 134, collected: false },
+        { id: 'ec2', x: arenaStartX + 318, y: arenaGroundY - 210, collected: false },
+        { id: 'ec3', x: arenaStartX + 205, y: arenaGroundY - 38, collected: false }
+      );
+    } else if (missionMode === 'minions') {
+      const m1Id = `sanct_m1_${levelDef.id}`;
+      const m2Id = `sanct_m2_${levelDef.id}`;
+      minionIds.push(m1Id, m2Id);
+      hazards.push(
+        {
+          id: m1Id,
+          type: 'monster',
+          monsterType: 'kilnHopper',
+          isSanctuaryMinion: true,
+          x: arenaStartX + 170,
+          y: arenaGroundY - 16,
+          baseX: arenaStartX + 170,
+          baseY: arenaGroundY - 16,
+          curX: arenaStartX + 170,
+          curY: arenaGroundY - 16,
+          groundY: arenaGroundY,
+          minX: arenaStartX + 80,
+          maxX: arenaStartX + 290,
+          range: 75,
+          speed: 95,
+          vx: 75,
+          vy: 0,
+          facing: 1,
+          hopTimer: 0.6,
+          radius: 16,
+          hp: 2,
+          maxHp: 2,
+          angle: 0,
+          enemyTime: 0,
+          frozenTimer: 0,
+          hitFlash: 0,
+          defeated: false,
+        },
+        {
+          id: m2Id,
+          type: 'monster',
+          monsterType: 'cinderImp',
+          isSanctuaryMinion: true,
+          x: arenaStartX + 305,
+          y: arenaGroundY - 190,
+          baseX: arenaStartX + 305,
+          baseY: arenaGroundY - 190,
+          curX: arenaStartX + 305,
+          curY: arenaGroundY - 190,
+          groundY: arenaGroundY - 172,
+          minX: arenaStartX + 255,
+          maxX: arenaStartX + 375,
+          range: 48,
+          speed: 110,
+          vx: -80,
+          vy: 0,
+          facing: -1,
+          hopTimer: 1.0,
+          radius: 16,
+          hp: 2,
+          maxHp: 2,
+          angle: 0,
+          enemyTime: 0,
+          frozenTimer: 0,
+          hitFlash: 0,
+          defeated: false,
+        }
+      );
+    } else {
+      beacon = { x: arenaStartX + 318, y: arenaGroundY - 198, activated: false };
+    }
+
+    const equipment = {
+      name: 'Sunstone Aegis',
+      x: arenaStartX + 86,
+      y: arenaGroundY - 22,
+      missionMode,
+      missionTitle:
+        missionMode === 'crystals'
+          ? 'Collect 3 Energy Crystals'
+          : missionMode === 'minions'
+            ? 'Defeat 2 Sanctuary Monsters'
+            : 'Reach High Relic Beacon',
+      crystals,
+      minionIds,
+      beacon,
+      unlocked: false,
+    };
+
+    const bossCfg = Levels.getBossConfigForLevel(levelDef.id);
+    const boss = {
+      ...bossCfg,
+      x: arenaStartX + 465,
+      y: arenaGroundY - bossCfg.radius,
+      groundY: arenaGroundY,
+      minX: arenaStartX + 145,
+      maxX: arenaStartX + 540,
+      vx: -bossCfg.speed * 0.65,
+      vy: 0,
+      facing: -1,
+      hp: bossCfg.maxHp,
+      maxHp: bossCfg.maxHp,
+      shotTimer: 1.35,
+      jumpTimer: 1.9,
+      hitFlash: 0,
+      frozenTimer: 0,
+      engaged: false,
+      defeated: false,
+    };
 
     const gates = (levelDef.gates || []).map((g) => ({
       ...g,
@@ -63,6 +241,12 @@
       ...cp,
       activated: false,
     }));
+    checkpoints.push({
+      id: `cp_boss_${levelDef.id}`,
+      x: arenaStartX + 36,
+      y: arenaGroundY - 48,
+      activated: false,
+    });
 
     const symbols = (levelDef.symbols || []).map((sym) => ({
       ...sym,
@@ -75,7 +259,7 @@
       veilAlpha: 1,
     }));
 
-    const coins = CeramicAperture.Levels.getCoinsForLevel(levelDef).map((c) => ({
+    const coins = Levels.getCoinsForLevel(levelDef).map((c) => ({
       ...c,
       collected: false,
     }));
@@ -83,8 +267,10 @@
     return {
       levelId: levelDef.id,
       levelDef,
-      worldWidth: levelDef.worldWidth,
+      worldWidth: extendedWorldWidth,
       worldHeight: levelDef.worldHeight,
+      arenaStartX,
+      arenaGroundY,
       time: 0,
       player: {
         x: levelDef.spawn.x,
@@ -105,8 +291,13 @@
         rollTrailTimer: 0,
         powerCooldown: 0,
         powerMaxCooldown: 0,
+        holdFireTimer: 0,
         attackAnimTimer: 0,
         attackSkinId: null,
+        hp: 100,
+        maxHp: 100,
+        hurtInvuln: 0,
+        hasRelic: false,
         checkpointX: levelDef.spawn.x,
         checkpointY: levelDef.spawn.y,
         respawnFlash: 0,
@@ -119,6 +310,9 @@
       platforms,
       movingPlatforms,
       hazards,
+      boss,
+      bossShots: [],
+      equipment,
       gates,
       switches,
       apertures,
@@ -128,7 +322,7 @@
       secretZones,
       projectiles: [],
       lightningArcs: [],
-      exit: { ...levelDef.exit },
+      exit: { x: arenaStartX + 595, y: levelDef.exit.y, open: false },
       nearbyApertureId: null,
       activeApertureId: null,
       tunerAutoCloseTimer: 0,
@@ -221,12 +415,116 @@
     p.squashX = 0.8;
     p.squashY = 1.2;
     p.respawnFlash = 0.55;
+    p.hurtInvuln = 0.75;
+    p.hp = p.maxHp;
     world.projectiles.length = 0;
     world.lightningArcs.length = 0;
+    world.bossShots.length = 0;
+    if (world.boss && !world.boss.defeated) {
+      world.boss.hp = world.boss.maxHp;
+      world.boss.frozenTimer = 0;
+    }
     world.deaths += 1;
 
     spawnFx(world, p.x, p.y, 14, '#7cc9bb', 0.9);
     if (Audio) Audio.playHazardRespawn();
+  }
+
+  function hurtPlayer(world, amount, knockFromX) {
+    const p = world.player;
+    const Audio = CeramicAperture.Audio;
+    if (p.hurtInvuln > 0) return;
+
+    p.hp = Math.max(0, p.hp - amount);
+    p.hurtInvuln = 1.05;
+    p.respawnFlash = 0.45;
+    const dir = knockFromX !== undefined ? (p.x >= knockFromX ? 1 : -1) : -p.facing;
+    p.vx = dir * 190;
+    p.vy = -240;
+    p.grounded = false;
+    spawnFx(world, p.x, p.y, 10, '#ff7b47', 0.9, 'sparkle');
+
+    if (p.hp <= 0) {
+      respawnAtCheckpoint(world);
+    } else if (Audio) {
+      Audio.playHazardRespawn();
+    }
+  }
+
+  function unlockSanctuaryEquipment(world) {
+    const eq = world.equipment;
+    if (!eq || eq.unlocked) return;
+    eq.unlocked = true;
+    world.player.hasRelic = true;
+    world.player.maxHp = 140;
+    world.player.hp = 140;
+    spawnFx(world, eq.x, eq.y - 16, 26, '#ffe49e', 1.25, 'sparkle');
+    spawnFx(world, world.player.x, world.player.y, 20, '#7cc9bb', 1.15, 'sparkle');
+    if (CeramicAperture.Audio) {
+      CeramicAperture.Audio.playEquipmentUnlock();
+    }
+  }
+
+  function damageMonster(world, h, dmg, kind) {
+    const Audio = CeramicAperture.Audio;
+    if (kind === 'ice') {
+      h.frozenTimer = 4.2;
+      h.hitFlash = 0.16;
+      spawnFx(world, h.curX, h.curY, 16, '#b3f4ff', 0.9, 'sparkle');
+      if (Audio) Audio.playMonsterHit();
+      return;
+    }
+
+    const hpVal = h.hp !== undefined ? h.hp : 1;
+    const nextHp = hpVal - Math.max(1, dmg);
+    h.hp = nextHp;
+    h.hitFlash = 0.16;
+    const burstColor =
+      kind === 'fire'
+        ? '#ffb347'
+        : kind === 'thunder'
+          ? '#fff29c'
+          : kind === 'shadow'
+            ? '#a67cff'
+            : kind === 'nature'
+              ? '#9df77c'
+              : '#99e6d8';
+
+    if (nextHp <= 0) {
+      h.defeated = true;
+      spawnFx(world, h.curX, h.curY, 20, burstColor, 1.15, 'sparkle');
+    } else {
+      spawnFx(world, h.curX, h.curY, 9, burstColor, 0.75, 'sparkle');
+    }
+    if (Audio) Audio.playMonsterHit();
+  }
+
+  function damageBoss(world, dmg, kind) {
+    const b = world.boss;
+    const Audio = CeramicAperture.Audio;
+    if (!b || b.defeated) return;
+
+    const effectiveDmg = Math.max(1, dmg) * (world.player.hasRelic ? 2 : 1);
+    b.hp = Math.max(0, b.hp - effectiveDmg);
+    b.hitFlash = 0.16;
+
+    if (kind === 'ice') {
+      b.frozenTimer = 1.8;
+      spawnFx(world, b.x, b.y, 14, '#b3f4ff', 0.9, 'sparkle');
+    } else {
+      spawnFx(world, b.x, b.y, 12, b.colors.accent, 0.95, 'sparkle');
+    }
+
+    if (b.hp <= 0) {
+      b.defeated = true;
+      world.bossShots.length = 0;
+      world.exit.open = true;
+      spawnFx(world, b.x, b.y, 38, '#ffe49e', 1.5, 'sparkle');
+      spawnFx(world, world.exit.x, world.exit.y, 24, '#7cc9bb', 1.25, 'sparkle');
+      if (Audio) Audio.playBossDefeat();
+    } else if (Audio) {
+      Audio.playMonsterHit();
+    }
   }
 
   function resolvePlayerCollisions(world, solids, prevVy, wasAirborne) {
@@ -311,10 +609,13 @@
       mp.dy = mp.y - oldY;
     }
 
-    // Update hazards (moving enemies freeze cleanly when hit by Ice power)
+    // Update hazards & 3 cartoon monster types (moving foes freeze cleanly on Ice attack)
     for (let i = 0; i < world.hazards.length; i += 1) {
       const h = world.hazards[i];
       if (h.defeated) continue;
+      if (h.hitFlash > 0) {
+        h.hitFlash = Math.max(0, h.hitFlash - dt);
+      }
       if (h.frozenTimer > 0) {
         h.frozenTimer = Math.max(0, h.frozenTimer - dt);
         continue;
@@ -327,10 +628,144 @@
         h.angle = Math.sin(h.enemyTime * h.speed + (h.phase || 0)) * h.amplitude;
         h.curX = h.baseX + Math.sin(h.angle) * h.length;
         h.curY = h.baseY + Math.cos(h.angle) * h.length;
+      } else if (h.type === 'monster') {
+        const minX = h.minX !== undefined ? h.minX : h.baseX - h.range;
+        const maxX = h.maxX !== undefined ? h.maxX : h.baseX + h.range;
+        const groundY = h.groundY !== undefined ? h.groundY : h.baseY + h.radius;
+
+        if (h.monsterType === 'kilnHopper') {
+          // Patrolling + periodic bouncy hop
+          h.curX += h.vx * dt;
+          if (h.curX <= minX) {
+            h.curX = minX;
+            h.vx = Math.abs(h.vx);
+          } else if (h.curX >= maxX) {
+            h.curX = maxX;
+            h.vx = -Math.abs(h.vx);
+          }
+          h.facing = h.vx >= 0 ? 1 : -1;
+          h.hopTimer -= dt;
+          if (h.hopTimer <= 0 && h.curY >= groundY - h.radius - 1) {
+            h.vy = -340;
+            h.hopTimer = 1.1 + ((i * 0.37) % 0.6);
+          }
+          h.vy += GRAVITY * 0.72 * dt;
+          h.curY += h.vy * dt;
+          if (h.curY >= groundY - h.radius) {
+            h.curY = groundY - h.radius;
+            h.vy = 0;
+          }
+        } else if (h.monsterType === 'cinderImp') {
+          // Chases player when within range on same tier, otherwise patrols
+          const dxP = world.player.x - h.curX;
+          const dyP = Math.abs(world.player.y - h.curY);
+          const seesPlayer = Math.abs(dxP) < 280 && dyP < 125;
+          const targetVx = seesPlayer
+            ? Math.sign(dxP || h.facing) * h.speed * 1.15
+            : h.facing * h.speed * 0.65;
+          h.vx += (targetVx - h.vx) * Math.min(1, dt * 6);
+          h.curX += h.vx * dt;
+          if (h.curX <= minX) {
+            h.curX = minX;
+            h.vx = Math.abs(h.speed * 0.7);
+            h.facing = 1;
+          } else if (h.curX >= maxX) {
+            h.curX = maxX;
+            h.vx = -Math.abs(h.speed * 0.7);
+            h.facing = -1;
+          } else if (Math.abs(h.vx) > 8) {
+            h.facing = h.vx >= 0 ? 1 : -1;
+          }
+          h.curY = groundY - h.radius - Math.abs(Math.sin(h.enemyTime * 7)) * (seesPlayer ? 6 : 2);
+        } else {
+          // Glaze Beetle: steady brisk patrol
+          h.curX += h.vx * dt;
+          if (h.curX <= minX) {
+            h.curX = minX;
+            h.vx = Math.abs(h.speed * 0.85);
+          } else if (h.curX >= maxX) {
+            h.curX = maxX;
+            h.vx = -Math.abs(h.speed * 0.85);
+          }
+          h.facing = h.vx >= 0 ? 1 : -1;
+          h.curY = groundY - h.radius;
+        }
       }
     }
 
-    // Update elemental projectiles & lightning arcs
+    // Update Level Boss AI when player enters Boss Sanctuary
+    const boss = world.boss;
+    if (boss && !boss.defeated) {
+      if (boss.hitFlash > 0) {
+        boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+      }
+      if (boss.frozenTimer > 0) {
+        boss.frozenTimer = Math.max(0, boss.frozenTimer - dt);
+      }
+      const speedMult = boss.frozenTimer > 0 ? 0.38 : 1;
+
+      if (!boss.engaged && world.player.x >= world.arenaStartX - 110) {
+        boss.engaged = true;
+      }
+
+      if (boss.engaged) {
+        const dxToPlayer = world.player.x - boss.x;
+        const desiredDir = dxToPlayer >= 0 ? 1 : -1;
+        boss.facing = desiredDir;
+        const targetVx = desiredDir * boss.speed * 0.85 * speedMult;
+        boss.vx += (targetVx - boss.vx) * Math.min(1, dt * 3.5);
+        boss.x += boss.vx * dt;
+        if (boss.x < boss.minX) {
+          boss.x = boss.minX;
+          boss.vx = Math.abs(boss.speed * 0.6);
+        } else if (boss.x > boss.maxX) {
+          boss.x = boss.maxX;
+          boss.vx = -Math.abs(boss.speed * 0.6);
+        }
+
+        boss.jumpTimer -= dt * speedMult;
+        if (boss.jumpTimer <= 0 && boss.y >= boss.groundY - boss.radius - 1) {
+          boss.vy = -440;
+          boss.jumpTimer = boss.jumpInterval;
+        }
+        boss.vy += GRAVITY * 0.78 * dt;
+        boss.y += boss.vy * dt;
+        if (boss.y >= boss.groundY - boss.radius) {
+          boss.y = boss.groundY - boss.radius;
+          boss.vy = 0;
+        }
+
+        boss.shotTimer -= dt * speedMult;
+        if (boss.shotTimer <= 0) {
+          boss.shotTimer = boss.shotInterval;
+          const aimAngle = Math.atan2(world.player.y - boss.y, world.player.x - boss.x);
+          const shotSpd = 245 + world.levelId * 12;
+          world.bossShots.push({
+            x: boss.x + boss.facing * (boss.radius * 0.65),
+            y: boss.y - 6,
+            vx: Math.cos(aimAngle) * shotSpd,
+            vy: Math.sin(aimAngle) * shotSpd,
+            radius: 10,
+            color: boss.colors.accent,
+            life: 0,
+            maxLife: 2.6,
+          });
+        }
+      }
+    }
+
+    // Update Boss Projectiles
+    for (let i = world.bossShots.length - 1; i >= 0; i -= 1) {
+      const bs = world.bossShots[i];
+      bs.life += dt;
+      bs.x += bs.vx * dt;
+      bs.y += bs.vy * dt;
+      if (bs.life >= bs.maxLife || bs.x < world.arenaStartX - 180 || bs.x > world.worldWidth || bs.y > world.worldHeight) {
+        world.bossShots.splice(i, 1);
+      }
+    }
+
+    // Update player skin projectiles (hit monsters AND boss)
     for (let i = world.projectiles.length - 1; i >= 0; i -= 1) {
       const proj = world.projectiles[i];
       proj.life += dt;
@@ -348,7 +783,9 @@
               ? '#b3f4ff'
               : proj.kind === 'shadow'
                 ? '#9e75ff'
-                : '#9df77c';
+                : proj.kind === 'nature'
+                  ? '#9df77c'
+                  : '#99e6d8';
         spawnFx(world, proj.x, proj.y, 1, trailColor, 0.25, 'sparkle');
       }
 
@@ -359,22 +796,17 @@
           const h = world.hazards[j];
           if (h.defeated || h.type === 'emberSpike') continue;
           if (Math.hypot(proj.x - h.curX, proj.y - h.curY) <= proj.radius + h.radius + 6) {
-            if (proj.kind === 'ice') {
-              h.frozenTimer = 4.2;
-              spawnFx(world, h.curX, h.curY, 16, '#b3f4ff', 0.9, 'sparkle');
-            } else {
-              h.defeated = true;
-              const burstColor =
-                proj.kind === 'fire'
-                  ? '#ffb347'
-                  : proj.kind === 'shadow'
-                    ? '#a67cff'
-                    : '#9df77c';
-              spawnFx(world, h.curX, h.curY, 20, burstColor, 1.15, 'sparkle');
-            }
+            damageMonster(world, h, proj.damage || 1, proj.kind);
             removeProj = true;
             break;
           }
+        }
+      }
+
+      if (!removeProj && boss && !boss.defeated) {
+        if (Math.hypot(proj.x - boss.x, proj.y - boss.y) <= proj.radius + boss.radius + 6) {
+          damageBoss(world, proj.damage || 1, proj.kind);
+          removeProj = true;
         }
       }
 
@@ -515,7 +947,41 @@
     }
     world.nearbyApertureId = closestId;
 
-    // Hazard collisions
+    // Boss Sanctuary Mission & Special Equipment unlock (no Iris puzzle needed)
+    const eq = world.equipment;
+    if (eq && !eq.unlocked) {
+      if (eq.missionMode === 'crystals') {
+        let allCollected = true;
+        for (let i = 0; i < eq.crystals.length; i += 1) {
+          const cr = eq.crystals[i];
+          if (!cr.collected && Math.hypot(p.x - cr.x, p.y - cr.y) < 32) {
+            cr.collected = true;
+            spawnFx(world, cr.x, cr.y, 14, '#7ce8ff', 0.95, 'sparkle');
+            if (Audio) Audio.playCollectSymbol();
+          }
+          if (!cr.collected) allCollected = false;
+        }
+        if (allCollected && eq.crystals.length > 0) {
+          unlockSanctuaryEquipment(world);
+        }
+      } else if (eq.missionMode === 'minions') {
+        let defeatedCount = 0;
+        for (let i = 0; i < eq.minionIds.length; i += 1) {
+          const m = world.hazards.find((h) => h.id === eq.minionIds[i]);
+          if (m && m.defeated) defeatedCount += 1;
+        }
+        if (defeatedCount >= eq.minionIds.length && eq.minionIds.length > 0) {
+          unlockSanctuaryEquipment(world);
+        }
+      } else if (eq.missionMode === 'beacon' && eq.beacon) {
+        if (!eq.beacon.activated && Math.hypot(p.x - eq.beacon.x, p.y - eq.beacon.y) < 36) {
+          eq.beacon.activated = true;
+          unlockSanctuaryEquipment(world);
+        }
+      }
+    }
+
+    // Hazard & Monster collisions (deals HP damage + knockback; chasm fall respawns directly)
     for (let i = 0; i < world.hazards.length; i += 1) {
       const h = world.hazards[i];
       if (h.defeated || h.frozenTimer > 0) continue;
@@ -523,12 +989,28 @@
         const hitX = clamp(p.x, h.x + 4, h.x + h.w - 4);
         const hitY = clamp(p.y, h.y + 3, h.y + h.h);
         if (Math.hypot(p.x - hitX, p.y - hitY) < p.radius - 2) {
-          respawnAtCheckpoint(world);
+          hurtPlayer(world, 20, h.x + h.w * 0.5);
           return;
         }
       } else {
         if (Math.hypot(p.x - h.curX, p.y - h.curY) < p.radius + h.radius - 4) {
-          respawnAtCheckpoint(world);
+          hurtPlayer(world, 20, h.curX);
+          return;
+        }
+      }
+    }
+
+    // Boss & Boss Projectile collisions
+    if (world.boss && !world.boss.defeated) {
+      if (Math.hypot(p.x - world.boss.x, p.y - world.boss.y) < p.radius + world.boss.radius - 5) {
+        hurtPlayer(world, 25, world.boss.x);
+        return;
+      }
+      for (let i = world.bossShots.length - 1; i >= 0; i -= 1) {
+        const bs = world.bossShots[i];
+        if (Math.hypot(p.x - bs.x, p.y - bs.y) < p.radius + bs.radius - 2) {
+          world.bossShots.splice(i, 1);
+          hurtPlayer(world, 20, bs.x);
           return;
         }
       }
@@ -540,8 +1022,8 @@
       return;
     }
 
-    // Exit Portal check
-    if (!world.levelComplete && Math.hypot(p.x - world.exit.x, p.y - world.exit.y) < 42) {
+    // Exit Portal check (opens after Level Boss is defeated)
+    if (!world.levelComplete && world.exit.open && Math.hypot(p.x - world.exit.x, p.y - world.exit.y) < 42) {
       world.levelComplete = true;
       world.completeTimer = 0;
       p.vx = 0;
@@ -609,23 +1091,24 @@
     if (!CeramicAperture.GameState.isSkinUnlocked(state, skinId)) return false;
 
     const skin = CeramicAperture.Levels.getSkinById(skinId);
-    if (!skin || skin.cooldown <= 0) return false;
+    if (!skin) return false;
 
     const p = world.player;
-    if (p.powerCooldown > 0) return false;
-
-    p.powerCooldown = skin.cooldown;
-    p.powerMaxCooldown = skin.cooldown;
-    p.attackAnimTimer = 0.28;
+    // Continuous attack: no cooldown lockouts
+    p.powerCooldown = 0;
+    p.powerMaxCooldown = 0;
+    p.attackAnimTimer = 0.24;
     p.attackSkinId = skin.id;
 
     if (CeramicAperture.Audio) {
       CeramicAperture.Audio.playPowerAttack(skin.id);
     }
 
+    const baseDamage = skin.damage || 1;
+
     if (skin.id === 'thunder') {
       const x0 = p.x + p.facing * (p.radius + 4);
-      const x1 = x0 + p.facing * 290;
+      const x1 = x0 + p.facing * 310;
       const minX = Math.min(x0, x1);
       const maxX = Math.max(x0, x1);
       let struckAny = false;
@@ -633,8 +1116,8 @@
       for (let i = 0; i < world.hazards.length; i += 1) {
         const h = world.hazards[i];
         if (h.defeated || h.type === 'emberSpike') continue;
-        if (h.curX >= minX - h.radius && h.curX <= maxX + h.radius && Math.abs(h.curY - p.y) < 88) {
-          h.defeated = true;
+        if (h.curX >= minX - h.radius && h.curX <= maxX + h.radius && Math.abs(h.curY - p.y) < 92) {
+          damageMonster(world, h, baseDamage * (p.hasRelic ? 2 : 1), 'thunder');
           struckAny = true;
           world.lightningArcs.push({
             x0,
@@ -642,9 +1125,24 @@
             x1: h.curX,
             y1: h.curY,
             life: 0,
-            maxLife: 0.28,
+            maxLife: 0.24,
           });
-          spawnFx(world, h.curX, h.curY, 20, '#fff29c', 1.2, 'sparkle');
+        }
+      }
+
+      if (world.boss && !world.boss.defeated) {
+        const b = world.boss;
+        if (b.x >= minX - b.radius && b.x <= maxX + b.radius && Math.abs(b.y - p.y) < 110) {
+          damageBoss(world, baseDamage, 'thunder');
+          struckAny = true;
+          world.lightningArcs.push({
+            x0,
+            y0: p.y,
+            x1: b.x,
+            y1: b.y,
+            life: 0,
+            maxLife: 0.24,
+          });
         }
       }
 
@@ -655,27 +1153,29 @@
           x1,
           y1: p.y,
           life: 0,
-          maxLife: 0.28,
+          maxLife: 0.24,
         });
       }
-      spawnFx(world, x0, p.y, 10, '#7ce8ff', 0.9, 'sparkle');
+      spawnFx(world, x0, p.y, 8, '#7ce8ff', 0.85, 'sparkle');
       return true;
     }
 
-    const speeds = { fire: 520, ice: 490, shadow: 470, nature: 450 };
+    const speeds = { ceramic: 460, fire: 540, ice: 500, shadow: 485, nature: 465 };
     const spd = speeds[skin.id] || 480;
     world.projectiles.push({
       kind: skin.id,
+      damage: baseDamage,
+      empowered: p.hasRelic,
       x: p.x + p.facing * (p.radius + 6),
       y: p.y,
       baseY: p.y,
       vx: p.facing * spd,
-      radius: 13,
+      radius: p.hasRelic ? 16 : 13,
       angle: 0,
       life: 0,
       maxLife: 1.05,
     });
-    spawnFx(world, p.x + p.facing * (p.radius + 4), p.y, 8, skin.colors.accent, 0.65, 'sparkle');
+    spawnFx(world, p.x + p.facing * (p.radius + 4), p.y, 6, skin.colors.accent, 0.65, 'sparkle');
     return true;
   }
 
@@ -738,8 +1238,20 @@
     if (p.powerCooldown > 0) {
       p.powerCooldown = Math.max(0, p.powerCooldown - dt);
     }
+    if (p.hurtInvuln > 0) {
+      p.hurtInvuln = Math.max(0, p.hurtInvuln - dt);
+    }
     if (p.attackAnimTimer > 0) {
       p.attackAnimTimer = Math.max(0, p.attackAnimTimer - dt);
+    }
+    if (ctrl.attack) {
+      p.holdFireTimer -= dt;
+      if (p.holdFireTimer <= 0) {
+        triggerSpecialPower(state);
+        p.holdFireTimer = 0.16;
+      }
+    } else {
+      p.holdFireTimer = 0;
     }
 
     // Carry player with moving platform if standing on one

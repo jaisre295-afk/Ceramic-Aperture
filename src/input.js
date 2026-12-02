@@ -80,12 +80,7 @@
         canvas.style.cursor = usable ? 'pointer' : 'not-allowed';
       } else if (hitId === 'powerAttack') {
         const skin = CeramicAperture.Levels.getSkinById(state.progression.selectedSkin);
-        const ready =
-          skin &&
-          GameState.isSkinUnlocked(state, skin.id) &&
-          skin.cooldown > 0 &&
-          state.platformer &&
-          state.platformer.player.powerCooldown <= 0;
+        const ready = skin && GameState.isSkinUnlocked(state, skin.id);
         canvas.style.cursor = ready ? 'pointer' : 'not-allowed';
       } else if (hitId) {
         canvas.style.cursor = 'pointer';
@@ -267,6 +262,9 @@
             applyFocusSliderDrag(pt.x);
             updateCursor('focusSlider');
           }
+        } else if (hitId === 'powerAttack') {
+          state.controls.attack = true;
+          Platformer.triggerSpecialPower(state);
         }
       }
     }
@@ -276,6 +274,7 @@
       state.pointer.x = pt.x;
       state.pointer.y = pt.y;
       state.pointer.isDown = false;
+      state.controls.attack = false;
 
       const wasDragging = state.ui.activeDragId;
       state.ui.activeDragId = null;
@@ -284,7 +283,7 @@
       const wasPressed = state.ui.pressedId;
       state.ui.pressedId = null;
 
-      if (!wasDragging && state.transitionPhase === 'idle' && wasPressed && hitId === wasPressed) {
+      if (!wasDragging && state.transitionPhase === 'idle' && wasPressed && hitId === wasPressed && hitId !== 'powerAttack') {
         triggerControl(hitId);
       }
       updateHover(pt.x, pt.y);
@@ -292,6 +291,7 @@
 
     function onPointerLeave() {
       state.pointer.isDown = false;
+      state.controls.attack = false;
       state.ui.hoveredId = null;
       state.ui.pressedId = null;
       state.ui.activeDragId = null;
@@ -406,9 +406,12 @@
       } else if ((event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W' || event.key === ' ') && !event.repeat) {
         event.preventDefault();
         Platformer.queueJump(world);
-      } else if ((event.key === 'f' || event.key === 'F') && !event.repeat) {
+      } else if (event.key === 'f' || event.key === 'F') {
         event.preventDefault();
-        Platformer.triggerSpecialPower(state);
+        if (!event.repeat) {
+          Platformer.triggerSpecialPower(state);
+        }
+        state.controls.attack = true;
       }
     }
 
@@ -417,6 +420,8 @@
         state.controls.left = false;
       } else if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') {
         state.controls.right = false;
+      } else if (event.key === 'f' || event.key === 'F') {
+        state.controls.attack = false;
       } else if (event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W' || event.key === ' ') {
         if (state.platformer) {
           Platformer.releaseJump(state.platformer);
@@ -427,6 +432,7 @@
     function onBlur() {
       state.controls.left = false;
       state.controls.right = false;
+      state.controls.attack = false;
       state.ui.activeDragId = null;
       state.ui.pressedId = null;
     }
