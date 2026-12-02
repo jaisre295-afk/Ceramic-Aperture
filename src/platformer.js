@@ -549,7 +549,7 @@
     const r = p.radius;
     let landedThisFrame = false;
 
-    for (let pass = 0; pass < 2; pass += 1) {
+    for (let pass = 0; pass < 3; pass += 1) {
       for (let i = 0; i < solids.length; i += 1) {
         const box = solids[i];
         const closestX = clamp(p.x, box.x, box.x + box.w);
@@ -584,11 +584,28 @@
             p.vx = 0;
           }
         } else {
-          // Center inside AABB fallback: push upward cleanly
-          p.y = box.y - r;
-          p.vy = 0;
-          p.grounded = true;
-          p.standingSolid = box;
+          // Center inside AABB fallback: push out along minimum penetration axis
+          const leftPen = p.x - box.x;
+          const rightPen = box.x + box.w - p.x;
+          const topPen = p.y - box.y;
+          const botPen = box.y + box.h - p.y;
+          const minPen = Math.min(leftPen, rightPen, topPen, botPen);
+
+          if (minPen === topPen) {
+            p.y = box.y - r;
+            if (p.vy > 0) p.vy = 0;
+            p.grounded = true;
+            p.standingSolid = box;
+          } else if (minPen === botPen) {
+            p.y = box.y + box.h + r;
+            if (p.vy < 0) p.vy = 0;
+          } else if (minPen === leftPen) {
+            p.x = box.x - r;
+            if (p.vx > 0) p.vx = 0;
+          } else {
+            p.x = box.x + box.w + r;
+            if (p.vx < 0) p.vx = 0;
+          }
         }
       }
     }
@@ -602,13 +619,7 @@
       if (p.vx > 0) p.vx = 0;
     }
 
-    if (landedThisFrame) {
-      const impact = clamp((prevVy - 180) / 560, 0.25, 1);
-      p.squashX = 1 + 0.26 * impact;
-      p.squashY = 1 - 0.23 * impact;
-      p.landTimer = 0.26;
-      spawnFx(world, p.x, p.y + r - 2, Math.round(5 + impact * 5), 'rgba(182, 214, 212, 0.9)', 0.55, 'dust');
-    }
+    return landedThisFrame;
   }
 
   function updateWorldEntities(world, dt) {
@@ -1356,14 +1367,31 @@
     const prevVy = p.vy;
     const prevX = p.x;
     const wasAirborne = !p.grounded && p.coyoteTimer <= 0.04;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-
-    p.grounded = false;
-    p.standingSolid = null;
-
+    const totalDx = p.vx * dt;
+    const totalDy = p.vy * dt;
+    const subSteps = Math.max(1, Math.min(8, Math.ceil(Math.max(Math.abs(totalDx), Math.abs(totalDy)) / 10)));
+    const stepDx = totalDx / subSteps;
+    const stepDy = totalDy / subSteps;
     const solids = getActiveSolids(world);
-    resolvePlayerCollisions(world, solids, prevVy, wasAirborne);
+    let landedThisFrame = false;
+
+    for (let s = 0; s < subSteps; s += 1) {
+      p.x += stepDx;
+      p.y += stepDy;
+      p.grounded = false;
+      p.standingSolid = null;
+      if (resolvePlayerCollisions(world, solids, prevVy, wasAirborne && !landedThisFrame)) {
+        landedThisFrame = true;
+      }
+    }
+
+    if (landedThisFrame) {
+      const impact = clamp((prevVy - 180) / 560, 0.25, 1);
+      p.squashX = 1 + 0.26 * impact;
+      p.squashY = 1 - 0.23 * impact;
+      p.landTimer = 0.26;
+      spawnFx(world, p.x, p.y + p.radius - 2, Math.round(5 + impact * 5), 'rgba(182, 214, 212, 0.9)', 0.55, 'dust');
+    }
 
     // Smooth rolling angular velocity & continuous animation state blending (zero physics impact)
     const targetRollVel = p.grounded
