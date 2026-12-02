@@ -333,6 +333,8 @@
       exit: { x: arenaStartX + 595, y: levelDef.exit.y, open: false },
       nearbyApertureId: null,
       activeApertureId: null,
+      lastActiveApertureId: null,
+      tunerOverlayAlpha: 0,
       dismissedApertureId: null,
       tunerAutoCloseTimer: 0,
       collectedCount: 0,
@@ -852,12 +854,33 @@
       }
     }
 
-    // Update hidden platform reveal fades
+    // Smooth activation/deactivation glow & solve shockwave on all Iris Apertures
+    for (let i = 0; i < world.apertures.length; i += 1) {
+      const ap = world.apertures[i];
+      const targetGlow =
+        world.activeApertureId === ap.id ? 1 : world.nearbyApertureId === ap.id ? 0.55 : 0;
+      ap.activeGlow = (ap.activeGlow || 0) + (targetGlow - (ap.activeGlow || 0)) * (1 - Math.exp(-10 * dt));
+      if (ap.solveBurstTimer > 0) {
+        ap.solveBurstTimer = Math.max(0, ap.solveBurstTimer - dt);
+      }
+    }
+
+    if (world.activeApertureId) {
+      world.lastActiveApertureId = world.activeApertureId;
+      world.tunerOverlayAlpha = Math.min(1, world.tunerOverlayAlpha + dt * 7.5);
+    } else if (world.tunerOverlayAlpha > 0) {
+      world.tunerOverlayAlpha = Math.max(0, world.tunerOverlayAlpha - dt * 7.5);
+      if (world.tunerOverlayAlpha === 0) {
+        world.lastActiveApertureId = null;
+      }
+    }
+
+    // Update hidden platform reveal/hide fades smoothly
     for (let i = 0; i < world.platforms.length; i += 1) {
       const p = world.platforms[i];
       if (p.hiddenUntilIris) {
         const targetAlpha = isApertureSolved(world, p.hiddenUntilIris) ? 1 : 0;
-        p.revealedAlpha += (targetAlpha - p.revealedAlpha) * (1 - Math.exp(-8 * dt));
+        p.revealedAlpha += (targetAlpha - p.revealedAlpha) * (1 - Math.exp(-5.5 * dt));
       }
     }
 
@@ -1253,12 +1276,19 @@
           ap,
           dt,
           (solvedAp) => {
-            spawnFx(world, solvedAp.x, solvedAp.y - 12, 24, '#ffe49e', 1.25);
-            // Sparkle burst on any newly revealed hidden platforms
+            solvedAp.solveBurstTimer = 1.15;
+            spawnFx(world, solvedAp.x, solvedAp.y - 12, 26, '#ffe49e', 1.3);
+            // Sparkle burst on any newly revealed hidden platforms & Iris-unlocked gates
             for (let i = 0; i < world.platforms.length; i += 1) {
               const plat = world.platforms[i];
               if (plat.hiddenUntilIris === solvedAp.id) {
-                spawnFx(world, plat.x + plat.w * 0.5, plat.y, 18, '#7cc9bb', 1.1);
+                spawnFx(world, plat.x + plat.w * 0.5, plat.y + plat.h * 0.5, 20, '#7cc9bb', 1.15);
+              }
+            }
+            for (let i = 0; i < world.gates.length; i += 1) {
+              const gate = world.gates[i];
+              if (gate.openedByIris === solvedAp.id) {
+                spawnFx(world, gate.x + gate.w * 0.5, gate.y + gate.h * 0.5, 16, '#ffe49e', 1.0);
               }
             }
           },

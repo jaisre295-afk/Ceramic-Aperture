@@ -1731,23 +1731,41 @@
 
   function drawWorldPlatform(ctx, plat, time) {
     if (plat.hiddenUntilIris) {
-      if (plat.revealedAlpha < 0.05) {
-        // Faint dashed golden-mint ghost hint while locked
+      const rev = clamp(plat.revealedAlpha, 0, 1);
+
+      // Shimmering dashed blueprint outline fading smoothly as the bridge materializes
+      if (rev < 0.96) {
         ctx.save();
+        ctx.globalAlpha = (1 - rev * 0.85) * (0.32 + Math.sin(time * 2.5) * 0.08);
         ctx.setLineDash([7, 6]);
         drawRoundedRectPath(ctx, plat.x, plat.y, plat.w, plat.h, 8);
-        ctx.strokeStyle = `rgba(124, 201, 187, ${(0.28 + Math.sin(time * 2.5) * 0.08).toFixed(3)})`;
+        ctx.strokeStyle = '#7cc9bb';
         ctx.lineWidth = 2;
         ctx.stroke();
         ctx.restore();
+      }
+
+      if (rev <= 0.02) {
         return;
       }
 
-      // Luminous revealed golden bridge
+      // Luminous revealed golden bridge with smooth scale & glow transition
       ctx.save();
-      ctx.globalAlpha = plat.revealedAlpha;
+      const midX = plat.x + plat.w * 0.5;
+      const midY = plat.y + plat.h * 0.5;
+      const scaleY = 0.78 + 0.22 * rev;
+      ctx.translate(midX, midY);
+      ctx.scale(0.95 + 0.05 * rev, scaleY);
+      ctx.translate(-midX, -midY);
+      ctx.globalAlpha = rev;
+
+      // Soft golden aura around revealed bridge so hidden paths are clearly visible
+      ctx.fillStyle = `rgba(255, 224, 130, ${(0.22 * rev).toFixed(3)})`;
+      drawRoundedRectPath(ctx, plat.x - 4, plat.y - 4, plat.w + 8, plat.h + 8, 10);
+      ctx.fill();
+
       const gGrad = ctx.createLinearGradient(plat.x, plat.y, plat.x, plat.y + plat.h);
-      gGrad.addColorStop(0, '#ffe49c');
+      gGrad.addColorStop(0, '#ffe8a6');
       gGrad.addColorStop(0.55, '#e89d3e');
       gGrad.addColorStop(1, '#8c4b22');
       ctx.fillStyle = gGrad;
@@ -1757,7 +1775,7 @@
       ctx.strokeStyle = PALETTE.inkStroke;
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255, 246, 214, 0.45)';
+      ctx.fillStyle = 'rgba(255, 248, 220, 0.55)';
       drawRoundedRectPath(ctx, plat.x + 6, plat.y + 3, plat.w - 12, 4, 2);
       ctx.fill();
       ctx.restore();
@@ -2486,8 +2504,58 @@
       ctx.stroke();
 
       const isNearby = world.nearbyApertureId === ap.id;
-      const apGlow = ap.solved ? 1.15 : isNearby ? 1.05 : 0.78;
+      const smoothGlow = ap.activeGlow || 0;
+      const apGlow = ap.solved ? 1.15 : 0.78 + smoothGlow * 0.35;
+
+      // Smooth pedestal halo on approach / activation
+      if (smoothGlow > 0.02 || ap.solved) {
+        const haloR = 34 + smoothGlow * 14;
+        const pHalo = ctx.createRadialGradient(ap.x, ap.y - 6, 4, ap.x, ap.y - 6, haloR);
+        pHalo.addColorStop(0, ap.solved ? 'rgba(124, 201, 187, 0.42)' : `rgba(255, 216, 128, ${(0.35 * smoothGlow).toFixed(3)})`);
+        pHalo.addColorStop(1, 'rgba(5, 16, 19, 0)');
+        ctx.fillStyle = pHalo;
+        ctx.beginPath();
+        ctx.arc(ap.x, ap.y - 6, haloR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       drawIrisEmblem(ctx, ap.x, ap.y - 6, 26, ap.displayAngle, ap.displayFocus, apGlow);
+
+      // Clear Golden Iris activation shockwave + connecting light beams to revealed objects
+      if (ap.solveBurstTimer > 0) {
+        const pBurst = 1 - clamp(ap.solveBurstTimer / 1.15, 0, 1);
+        const burstAlpha = (1 - pBurst) * 0.85;
+        ctx.save();
+        ctx.globalAlpha = burstAlpha;
+        ctx.strokeStyle = '#ffe8a6';
+        ctx.lineWidth = 3.2 * (1 - pBurst * 0.5);
+        ctx.beginPath();
+        ctx.arc(ap.x, ap.y - 6, 26 + pBurst * 92, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Connecting golden beams to revealed hidden platforms & gates
+        ctx.strokeStyle = 'rgba(255, 224, 130, 0.72)';
+        ctx.lineWidth = 2.4;
+        for (let k = 0; k < world.platforms.length; k += 1) {
+          const plat = world.platforms[k];
+          if (plat.hiddenUntilIris === ap.id) {
+            ctx.beginPath();
+            ctx.moveTo(ap.x, ap.y - 6);
+            ctx.lineTo(plat.x + plat.w * 0.5, plat.y + plat.h * 0.5);
+            ctx.stroke();
+          }
+        }
+        for (let k = 0; k < world.gates.length; k += 1) {
+          const gate = world.gates[k];
+          if (gate.openedByIris === ap.id) {
+            ctx.beginPath();
+            ctx.moveTo(ap.x, ap.y - 6);
+            ctx.lineTo(gate.x + gate.w * 0.5, gate.y + gate.h * 0.5);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
 
       if (!ap.solved && isNearby) {
         const isDismissed = world.dismissedApertureId === ap.id;
@@ -2745,7 +2813,11 @@
   }
 
   function renderIrisTunerOverlay(ctx, state, world, ap, width, height, scale, controls) {
+    const fade = world.tunerOverlayAlpha !== undefined ? clamp(world.tunerOverlayAlpha, 0, 1) : 1;
+    if (fade <= 0.01) return;
+
     ctx.save();
+    ctx.globalAlpha = fade;
     // Light translucent vignette so player & platform stay visible underneath for walk-away closing
     ctx.fillStyle = 'rgba(4, 11, 14, 0.24)';
     ctx.fillRect(0, 0, width, height);
@@ -2753,7 +2825,7 @@
     const cardW = clamp(420 * scale, 264, width - 32);
     const cardH = clamp(325 * scale, 245, Math.min(345, height * 0.56));
     const cardX = width * 0.5 - cardW * 0.5;
-    const cardY = clamp(56 * scale, 38, Math.max(44, height * 0.14));
+    const cardY = clamp(56 * scale, 38, Math.max(44, height * 0.14)) + (1 - fade) * 12;
 
     drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 16);
     ctx.fillStyle = 'rgba(9, 27, 32, 0.93)';
@@ -3352,13 +3424,16 @@
       ctx.fillText(hintText, bannerX + bannerW * 0.5, bannerY + bannerH * 0.52, bannerW - 16);
       ctx.restore();
 
-      if (world.activeApertureId) {
-        const activeAp = world.apertures.find((a) => a.id === world.activeApertureId);
+      const tunerId = world.activeApertureId || world.lastActiveApertureId;
+      if (tunerId && world.tunerOverlayAlpha > 0.01) {
+        const activeAp = world.apertures.find((a) => a.id === tunerId);
         if (activeAp) {
           const modalControls = {};
           renderIrisTunerOverlay(ctx, state, world, activeAp, width, height, scale, modalControls);
-          state.ui.controls = Object.assign({}, modalControls, controls);
-          return;
+          if (world.activeApertureId) {
+            state.ui.controls = Object.assign({}, modalControls, controls);
+            return;
+          }
         }
       }
     }
