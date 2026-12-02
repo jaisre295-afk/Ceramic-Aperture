@@ -1205,9 +1205,17 @@
     const blinkCycle = (time * 0.35 + 0.2) % 1;
     const isBlinking = blinkCycle > 0.95;
 
+    // Subtle idle breathing & airborne velocity stretch (purely visual, zero hitbox effect)
+    const isIdle = player.grounded && Math.abs(player.vx) < 8;
+    const idlePulse = isIdle ? Math.sin(time * 3.2) * 0.018 : 0;
+    const airStretch = !player.grounded ? clamp(Math.abs(player.vy) / 1400, 0, 0.09) : 0;
+    const renderScaleX = player.squashX * (1 - idlePulse * 0.6 - airStretch * 0.55);
+    const renderScaleY = player.squashY * (1 + idlePulse + airStretch);
+
     ctx.save();
-    ctx.translate(player.x, player.y + r * (1 - player.squashY));
-    ctx.scale(player.squashX, player.squashY);
+    ctx.translate(player.x, player.y + r * (1 - renderScaleY));
+    ctx.rotate(player.visualLean || 0);
+    ctx.scale(renderScaleX, renderScaleY);
 
     if (player.respawnFlash > 0) {
       ctx.globalAlpha = 0.55 + Math.sin(time * 28) * 0.35;
@@ -1232,24 +1240,26 @@
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rotating engraved golden ceramic band & iris emblem showing roll physics
+    // Rotating engraved golden ceramic band & spokes showing roll motion clearly
     ctx.save();
     ctx.beginPath();
     ctx.arc(0, 0, r - 1, 0, Math.PI * 2);
     ctx.clip();
     ctx.rotate(player.rollAngle);
 
-    ctx.strokeStyle = 'rgba(242, 164, 68, 0.72)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(242, 164, 68, 0.75)';
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.moveTo(-r, 0);
     ctx.lineTo(r, 0);
+    ctx.moveTo(0, -r);
+    ctx.lineTo(0, r);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(255, 232, 175, 0.55)';
+    ctx.strokeStyle = 'rgba(255, 232, 175, 0.62)';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.52, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
@@ -1260,9 +1270,11 @@
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Expressive cartoon eyes facing movement direction
-    const eyeOffsetX = player.facing * 3.5;
-    const eyeY = -3;
+    // Expressive cartoon eyes smoothly tracking facing & vertical velocity
+    const lookX = player.lookX !== undefined ? player.lookX : player.facing;
+    const lookY = player.lookY !== undefined ? player.lookY : 0;
+    const eyeOffsetX = lookX * 3.8;
+    const eyeY = -2.8 + lookY * 2.2;
     const eyeSpacing = 5.2;
     if (isBlinking) {
       ctx.strokeStyle = '#07171b';
@@ -1286,12 +1298,12 @@
 
         ctx.fillStyle = '#0b1e23';
         ctx.beginPath();
-        ctx.arc(ex + player.facing * 0.9, eyeY + 0.4, 1.9, 0, Math.PI * 2);
+        ctx.arc(ex + lookX * 0.9, eyeY + 0.4 + lookY * 0.8, 1.9, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(ex + player.facing * 0.4 - 0.6, eyeY - 0.8, 0.8, 0, Math.PI * 2);
+        ctx.arc(ex + lookX * 0.4 - 0.6, eyeY - 0.8, 0.8, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -1703,17 +1715,25 @@
     // Playable Ceramic Adventurer
     drawCeramicAdventurer(ctx, world.player, time);
 
-    // FX particles
+    // FX particles (soft dust puffs + twinkling 4-point sparkles)
     for (let i = 0; i < world.fxParticles.length; i += 1) {
       const fx = world.fxParticles[i];
       const alpha = clamp(1 - fx.life / fx.maxLife, 0, 1);
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = fx.color;
-      ctx.beginPath();
-      ctx.arc(fx.x, fx.y, fx.radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      if (fx.kind === 'dust') {
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.68;
+        ctx.fillStyle = fx.color;
+        ctx.beginPath();
+        ctx.arc(fx.x, fx.y, fx.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.translate(fx.x, fx.y);
+        ctx.rotate((fx.spin || 0) * fx.life);
+        drawStarSparkle(ctx, 0, 0, fx.radius * (0.7 + alpha * 0.45), alpha, fx.color);
+        ctx.restore();
+      }
     }
 
     return apertureZones;
@@ -1914,11 +1934,11 @@
     drawPlatformerBackground(ctx, world, width, height, scale);
     drawParticles(ctx, state.particles, width, height, state.time, 0, 0);
 
-    // Draw world entities in camera transform
+    // Draw world entities in camera transform (including smooth vertical camera tracking)
     ctx.save();
-    ctx.translate(-camX * worldScale, offsetY);
+    ctx.translate(-camX * worldScale, offsetY - world.camera.y * worldScale);
     ctx.scale(worldScale, worldScale);
-    const apertureZones = drawWorldEntities(ctx, world, worldScale, camX, offsetY, state.ui.hoveredId);
+    const apertureZones = drawWorldEntities(ctx, world, worldScale, camX, offsetY - world.camera.y * worldScale, state.ui.hoveredId);
     ctx.restore();
 
     // Top HUD bar

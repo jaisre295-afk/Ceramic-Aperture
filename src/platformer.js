@@ -91,6 +91,10 @@
         jumpBufferTimer: 0,
         squashX: 1,
         squashY: 1,
+        lookX: 1,
+        lookY: 0,
+        visualLean: 0,
+        rollTrailTimer: 0,
         checkpointX: levelDef.spawn.x,
         checkpointY: levelDef.spawn.y,
         respawnFlash: 0,
@@ -98,6 +102,7 @@
       camera: {
         x: 0,
         y: 0,
+        lookAhead: 68,
       },
       platforms,
       movingPlatforms,
@@ -121,20 +126,26 @@
     };
   }
 
-  function spawnFx(world, x, y, count, color, speedScale) {
+  function spawnFx(world, x, y, count, color, speedScale, kind) {
     const s = speedScale || 1;
+    const fxKind = kind || 'sparkle';
     for (let i = 0; i < count; i += 1) {
-      const angle = Math.random() * Math.PI * 2;
-      const spd = (35 + Math.random() * 110) * s;
+      const angle = fxKind === 'dust'
+        ? Math.PI + (Math.random() - 0.5) * Math.PI * 0.9
+        : Math.random() * Math.PI * 2;
+      const spd = (fxKind === 'dust' ? 20 + Math.random() * 65 : 35 + Math.random() * 115) * s;
       world.fxParticles.push({
         x,
         y,
         vx: Math.cos(angle) * spd,
-        vy: Math.sin(angle) * spd - 35 * s,
-        radius: 2 + Math.random() * 3.5,
+        vy: Math.sin(angle) * spd - (fxKind === 'dust' ? 18 : 38) * s,
+        radius: fxKind === 'dust' ? 3 + Math.random() * 3.5 : 3 + Math.random() * 4.5,
         life: 0,
-        maxLife: 0.4 + Math.random() * 0.45,
+        maxLife: fxKind === 'dust' ? 0.35 + Math.random() * 0.25 : 0.45 + Math.random() * 0.45,
         color,
+        kind: fxKind,
+        gravity: fxKind === 'dust' ? 40 : 240,
+        spin: (Math.random() - 0.5) * 4,
       });
     }
   }
@@ -259,9 +270,10 @@
     }
 
     if (landedThisFrame) {
-      p.squashX = 1.22;
-      p.squashY = 0.78;
-      spawnFx(world, p.x, p.y + r - 2, 6, '#9bbab8', 0.45);
+      const impact = clamp((prevVy - 180) / 560, 0.25, 1);
+      p.squashX = 1 + 0.24 * impact;
+      p.squashY = 1 - 0.22 * impact;
+      spawnFx(world, p.x, p.y + r - 2, Math.round(5 + impact * 5), 'rgba(182, 214, 212, 0.9)', 0.55, 'dust');
     }
   }
 
@@ -327,7 +339,11 @@
       fx.life += dt;
       fx.x += fx.vx * dt;
       fx.y += fx.vy * dt;
-      fx.vy += 320 * dt;
+      if (fx.kind === 'dust') {
+        fx.vx *= Math.exp(-3.5 * dt);
+        fx.radius += 5.5 * dt;
+      }
+      fx.vy += (fx.gravity !== undefined ? fx.gravity : 260) * dt;
       if (fx.life >= fx.maxLife) {
         world.fxParticles.splice(i, 1);
       }
@@ -441,15 +457,22 @@
     const scale = getWorldScale(world, viewportHeight);
     const visibleWorldW = viewportWidth / scale;
     const maxCamX = Math.max(0, world.worldWidth - visibleWorldW);
+
+    const desiredLook = world.player.facing * 68 + world.player.vx * 0.14;
+    world.camera.lookAhead += (desiredLook - world.camera.lookAhead) * (1 - Math.exp(-3.8 * dt));
+
     const targetCamX = clamp(
-      world.player.x + world.player.facing * 60 - visibleWorldW * 0.42,
+      world.player.x + world.camera.lookAhead - visibleWorldW * 0.44,
       0,
       maxCamX
     );
 
-    const damp = 1 - Math.exp(-7.5 * dt);
-    world.camera.x += (targetCamX - world.camera.x) * damp;
-    world.camera.y = 0;
+    const targetCamY = clamp((world.player.y - world.worldHeight * 0.62) * 0.16, -26, 16);
+
+    const dampX = 1 - Math.exp(-6.2 * dt);
+    const dampY = 1 - Math.exp(-4.5 * dt);
+    world.camera.x += (targetCamX - world.camera.x) * dampX;
+    world.camera.y += (targetCamY - world.camera.y) * dampY;
   }
 
   function openApertureTuner(world, apertureId) {
@@ -568,9 +591,10 @@
       p.grounded = false;
       p.coyoteTimer = 0;
       p.jumpBufferTimer = 0;
-      p.squashX = 0.82;
-      p.squashY = 1.2;
-      spawnFx(world, p.x, p.y + p.radius - 2, 7, '#ffe49e', 0.55);
+      p.squashX = 0.8;
+      p.squashY = 1.24;
+      spawnFx(world, p.x, p.y + p.radius - 2, 6, 'rgba(255, 228, 164, 0.85)', 0.55, 'dust');
+      spawnFx(world, p.x, p.y + p.radius - 4, 4, '#ffe49e', 0.55, 'sparkle');
       if (Audio) Audio.playJump();
     }
 
@@ -589,10 +613,23 @@
     resolvePlayerCollisions(world, solids, prevVy, wasAirborne);
     p.rollAngle += (p.x - prevX - platformDx) / p.radius;
 
-    // Recover squash & stretch smoothly
-    const sqDamp = 1 - Math.exp(-12 * dt);
-    p.squashX += (1 - p.squashX) * sqDamp;
-    p.squashY += (1 - p.squashY) * sqDamp;
+    // Purely visual rolling dust trail & smooth animation interpolation
+    if (p.grounded && Math.abs(p.vx) > 165) {
+      p.rollTrailTimer -= dt;
+      if (p.rollTrailTimer <= 0) {
+        p.rollTrailTimer = 0.08;
+        spawnFx(world, p.x - p.facing * 10, p.y + p.radius - 2, 1, 'rgba(174, 212, 208, 0.7)', 0.3, 'dust');
+      }
+    } else {
+      p.rollTrailTimer = 0;
+    }
+
+    const animDamp = 1 - Math.exp(-12 * dt);
+    p.squashX += (1 - p.squashX) * animDamp;
+    p.squashY += (1 - p.squashY) * animDamp;
+    p.lookX += (p.facing - p.lookX) * animDamp;
+    p.lookY += (clamp(p.vy / 650, -0.75, 0.75) - p.lookY) * animDamp;
+    p.visualLean += (clamp(p.vx / MAX_SPEED, -1, 1) * 0.08 - p.visualLean) * animDamp;
     if (p.respawnFlash > 0) {
       p.respawnFlash = Math.max(0, p.respawnFlash - dt);
     }
