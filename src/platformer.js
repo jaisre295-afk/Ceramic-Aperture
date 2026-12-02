@@ -580,7 +580,8 @@
             } else if (ny > 0.65 && p.vy < 0) {
               p.vy = 0;
             }
-          } else if (Math.abs(nx) > 0.65 && p.vx * nx < 0) {
+          } else if (Math.abs(nx) > 0.72 && p.y > box.y - r * 0.35 && p.vx * nx < 0) {
+            // Only stop horizontal speed on genuine side walls, not flat floor seam lips
             p.vx = 0;
           }
         } else {
@@ -1362,7 +1363,12 @@
       if (Audio) Audio.playJump();
     }
 
-    p.vy = Math.min(980, p.vy + GRAVITY * dt);
+    if (p.grounded) {
+      // Gentle ground-stick without pushing deeply into flat platform seams
+      p.vy = Math.min(20, p.vy + GRAVITY * dt);
+    } else {
+      p.vy = Math.min(980, p.vy + GRAVITY * dt);
+    }
 
     const prevVy = p.vy;
     const prevX = p.x;
