@@ -2683,12 +2683,19 @@
     ctx.strokeStyle = ap.solved || ap.isNear ? PALETTE.pastelMint : PALETTE.amberBright;
     ctx.stroke();
 
-    // Header, Difficulty Badge & Close button
+    // Header, Difficulty Badge, Step Pips & Close button
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = PALETTE.pastelGold;
-    ctx.font = `700 ${Math.round(clamp(16 * scale, 12.5, 18))}px "Palatino Linotype", Georgia, serif`;
-    drawTrackedText(ctx, `${ap.label.toUpperCase()}  \u00b7  ${ap.difficultyLabel || 'EASY'}`, width * 0.5, cardY + 26 * scale, 1.5);
+    ctx.font = `700 ${Math.round(clamp(15.5 * scale, 12, 17.5))}px "Palatino Linotype", Georgia, serif`;
+    drawTrackedText(ctx, `${ap.label.toUpperCase()}  \u00b7  ${ap.difficultyLabel || 'EASY'}`, width * 0.5, cardY + 22 * scale, 1.4);
+
+    if (ap.mechanicHint) {
+      ctx.fillStyle = ap.stepFlash > 0 ? '#fff5c4' : PALETTE.pastelMint;
+      ctx.font = `600 ${Math.round(clamp(9.5 * scale, 8, 11))}px "Segoe UI", system-ui, sans-serif`;
+      const stepTag = ap.stepsTotal > 1 ? ` [STEP ${Math.min(ap.currentStep + 1, ap.stepsTotal)}/${ap.stepsTotal}]` : '';
+      ctx.fillText(`${ap.mechanicHint}${stepTag}`, width * 0.5, cardY + 39 * scale);
+    }
 
     const closeW = Math.round(clamp(74 * scale, 58, 84));
     const closeH = Math.round(clamp(28 * scale, 24, 32));
@@ -2711,38 +2718,76 @@
 
     // Interactive Golden Iris Artifact Dial
     const irisCx = width * 0.5;
-    const irisCy = cardY + cardH * 0.44;
-    const irisRadius = clamp(68 * scale, 48, 78);
+    const irisCy = cardY + cardH * 0.47;
+    const irisRadius = clamp(66 * scale, 46, 76);
 
-    if (ap.isNear && !ap.solved) {
+    if ((ap.isNear || ap.stepFlash > 0) && !ap.solved) {
       const pulsePhase = (state.time * 1.7) % 1;
       ctx.beginPath();
       ctx.arc(irisCx, irisCy, irisRadius * (1.1 + pulsePhase * 0.38), 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(124, 201, 187, ${((1 - pulsePhase) * 0.75).toFixed(3)})`;
+      ctx.strokeStyle =
+        ap.stepFlash > 0
+          ? `rgba(255, 224, 130, ${Math.min(1, ap.stepFlash * 1.8).toFixed(3)})`
+          : `rgba(124, 201, 187, ${((1 - pulsePhase) * 0.75).toFixed(3)})`;
       ctx.lineWidth = 2.4;
       ctx.stroke();
     }
 
-    // Stone target notch outside iris bezel (bright in early levels, subtler as difficulty scales)
-    const guideAlpha = ap.solved || ap.isNear ? 1 : ap.guideOpacity !== undefined ? ap.guideOpacity : 0.85;
-    const targetScreenAngle = ap.targetAngle - Math.PI * 0.5;
-    const notchDist = irisRadius + 12 * scale;
-    ctx.save();
-    ctx.globalAlpha = guideAlpha;
-    ctx.fillStyle = ap.solved || ap.isNear ? PALETTE.pastelMint : PALETTE.amberBright;
-    ctx.beginPath();
-    ctx.arc(
-      irisCx + Math.cos(targetScreenAngle) * notchDist,
-      irisCy + Math.sin(targetScreenAngle) * notchDist,
-      5.5 * scale,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = PALETTE.inkStroke;
-    ctx.stroke();
-    ctx.restore();
+    // Stone target notch outside iris bezel (visible in early levels, hidden on L9-10 master puzzles)
+    const guideAlpha = ap.solved ? 1 : ap.guideOpacity !== undefined ? ap.guideOpacity : 0.85;
+    if (guideAlpha > 0.01) {
+      const targetScreenAngle = ap.targetAngle - Math.PI * 0.5;
+      const notchDist = irisRadius + 12 * scale;
+      ctx.save();
+      ctx.globalAlpha = guideAlpha;
+      ctx.fillStyle = ap.solved || ap.isNear ? PALETTE.pastelMint : PALETTE.amberBright;
+      ctx.beginPath();
+      ctx.arc(
+        irisCx + Math.cos(targetScreenAngle) * notchDist,
+        irisCy + Math.sin(targetScreenAngle) * notchDist,
+        5.5 * scale,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Dual Resonance Meters (RING & FOCUS) for Hard/Master levels (L7-L10)
+    if (ap.levelTier >= 7) {
+      const meterW = 10 * scale;
+      const meterH = irisRadius * 1.45;
+      const meterY = irisCy - meterH * 0.5;
+      const leftX = irisCx - irisRadius - 36 * scale;
+      const rightX = irisCx + irisRadius + 26 * scale;
+
+      const drawResMeter = (mx, val, lbl) => {
+        ctx.save();
+        drawRoundedRectPath(ctx, mx, meterY, meterW, meterH, 4);
+        ctx.fillStyle = 'rgba(5, 16, 19, 0.85)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(124, 201, 187, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        const fillH = Math.max(0, (meterH - 4) * clamp(val, 0, 1));
+        if (fillH > 0) {
+          drawRoundedRectPath(ctx, mx + 2, meterY + meterH - 2 - fillH, meterW - 4, fillH, 3);
+          ctx.fillStyle = val > 0.85 ? PALETTE.pastelMint : PALETTE.amberBright;
+          ctx.fill();
+        }
+        ctx.fillStyle = PALETTE.mutedText;
+        ctx.font = `700 ${Math.round(clamp(8.5 * scale, 7.5, 10))}px "Segoe UI", system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(lbl, mx + meterW * 0.5, meterY + meterH + 11 * scale);
+        ctx.restore();
+      };
+      drawResMeter(leftX, ap.angleCloseness || 0, 'RING');
+      drawResMeter(rightX, ap.focusCloseness || 0, 'FOCUS');
+    }
 
     drawIrisEmblem(
       ctx,
@@ -2820,8 +2865,10 @@
     ctx.strokeStyle = PALETTE.inkStroke;
     ctx.stroke();
 
-    ctx.fillStyle = `rgba(124, 201, 187, ${(0.22 + guideAlpha * 0.45).toFixed(2)})`;
-    ctx.fillRect(trackX + targetNorm * sliderW - 1.5, sliderY - trackH * 0.5, 3, trackH);
+    if (guideAlpha > 0.01) {
+      ctx.fillStyle = `rgba(124, 201, 187, ${(0.22 + guideAlpha * 0.45).toFixed(2)})`;
+      ctx.fillRect(trackX + targetNorm * sliderW - 1.5, sliderY - trackH * 0.5, 3, trackH);
+    }
 
     drawRoundedRectPath(
       ctx,
