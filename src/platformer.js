@@ -881,6 +881,9 @@
       if (p.hiddenUntilIris) {
         const targetAlpha = isApertureSolved(world, p.hiddenUntilIris) ? 1 : 0;
         p.revealedAlpha += (targetAlpha - p.revealedAlpha) * (1 - Math.exp(-5.5 * dt));
+        if (Math.abs(targetAlpha - p.revealedAlpha) < 0.01) {
+          p.revealedAlpha = targetAlpha;
+        }
       }
     }
 
