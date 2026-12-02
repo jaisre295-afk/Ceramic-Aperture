@@ -235,7 +235,7 @@
       pressed: false,
     }));
 
-    const apertures = (levelDef.apertures || []).map((ap) => Puzzle.createApertureState(ap));
+    const apertures = (levelDef.apertures || []).map((ap) => Puzzle.createApertureState(ap, levelDef.id));
 
     const checkpoints = (levelDef.checkpoints || []).map((cp) => ({
       ...cp,
@@ -325,6 +325,7 @@
       exit: { x: arenaStartX + 595, y: levelDef.exit.y, open: false },
       nearbyApertureId: null,
       activeApertureId: null,
+      dismissedApertureId: null,
       tunerAutoCloseTimer: 0,
       collectedCount: 0,
       coinsCollectedInRun: 0,
@@ -933,9 +934,12 @@
       }
     }
 
-    // Nearby Iris Aperture detection
+    // Auto-open & walk-away auto-close Iris Aperture detection (no E key needed)
+    const ENTER_RADIUS = 94;
+    const EXIT_RADIUS = 122;
     let closestId = null;
-    let closestDist = 96;
+    let closestDist = ENTER_RADIUS;
+
     for (let i = 0; i < world.apertures.length; i += 1) {
       const ap = world.apertures[i];
       if (ap.solved) continue;
@@ -946,6 +950,27 @@
       }
     }
     world.nearbyApertureId = closestId;
+
+    if (world.dismissedApertureId) {
+      const dismissedAp = world.apertures.find((a) => a.id === world.dismissedApertureId);
+      if (!dismissedAp || dismissedAp.solved || Math.hypot(p.x - dismissedAp.x, p.y - dismissedAp.y) > EXIT_RADIUS) {
+        world.dismissedApertureId = null;
+      }
+    }
+
+    if (world.activeApertureId) {
+      const activeAp = world.apertures.find((a) => a.id === world.activeApertureId);
+      if (!activeAp) {
+        closeApertureTuner(world);
+      } else {
+        const distFromActive = Math.hypot(p.x - activeAp.x, p.y - activeAp.y);
+        if (distFromActive > EXIT_RADIUS) {
+          closeApertureTuner(world);
+        }
+      }
+    } else if (closestId && closestId !== world.dismissedApertureId) {
+      openApertureTuner(world, closestId);
+    }
 
     // Boss Sanctuary Mission & Special Equipment unlock (no Iris puzzle needed)
     const eq = world.equipment;
@@ -1060,19 +1085,22 @@
     const ap = world.apertures.find((a) => a.id === apertureId && !a.solved);
     if (!ap) return false;
     world.activeApertureId = ap.id;
+    world.dismissedApertureId = null;
     world.tunerAutoCloseTimer = 0;
-    world.player.vx = 0;
     return true;
   }
 
-  function closeApertureTuner(world) {
+  function closeApertureTuner(world, manualDismiss) {
     if (!world) return;
+    if (manualDismiss && world.activeApertureId) {
+      world.dismissedApertureId = world.activeApertureId;
+    }
     world.activeApertureId = null;
     world.tunerAutoCloseTimer = 0;
   }
 
   function queueJump(world) {
-    if (!world || world.levelComplete || world.activeApertureId) return;
+    if (!world || world.levelComplete) return;
     world.player.jumpBufferTimer = 0.13;
   }
 
@@ -1085,7 +1113,7 @@
 
   function triggerSpecialPower(state) {
     const world = state.platformer;
-    if (!world || world.levelComplete || world.activeApertureId) return false;
+    if (!world || world.levelComplete) return false;
 
     const skinId = state.progression.selectedSkin;
     if (!CeramicAperture.GameState.isSkinUnlocked(state, skinId)) return false;
@@ -1186,21 +1214,27 @@
     world.time += dt;
     updateWorldEntities(world, dt);
 
-    // Update active Iris Aperture tuner if open
+    // Update active Iris Aperture tuner non-blockingly so player can walk away to auto-close
     if (world.activeApertureId) {
       const ap = world.apertures.find((a) => a.id === world.activeApertureId);
       if (ap) {
         const wasSolved = ap.solved;
-        CeramicAperture.Puzzle.updateAperture(ap, dt, (solvedAp) => {
-          spawnFx(world, solvedAp.x, solvedAp.y - 12, 24, '#ffe49e', 1.25);
-          // Sparkle burst on any newly revealed hidden platforms
-          for (let i = 0; i < world.platforms.length; i += 1) {
-            const plat = world.platforms[i];
-            if (plat.hiddenUntilIris === solvedAp.id) {
-              spawnFx(world, plat.x + plat.w * 0.5, plat.y, 18, '#7cc9bb', 1.1);
+        const isDragging = state.ui.activeDragId === 'irisDial' || state.ui.activeDragId === 'focusSlider';
+        CeramicAperture.Puzzle.updateAperture(
+          ap,
+          dt,
+          (solvedAp) => {
+            spawnFx(world, solvedAp.x, solvedAp.y - 12, 24, '#ffe49e', 1.25);
+            // Sparkle burst on any newly revealed hidden platforms
+            for (let i = 0; i < world.platforms.length; i += 1) {
+              const plat = world.platforms[i];
+              if (plat.hiddenUntilIris === solvedAp.id) {
+                spawnFx(world, plat.x + plat.w * 0.5, plat.y, 18, '#7cc9bb', 1.1);
+              }
             }
-          }
-        });
+          },
+          isDragging
+        );
         if (ap.solved) {
           if (!wasSolved) {
             world.tunerAutoCloseTimer = 0.72;
@@ -1214,8 +1248,6 @@
       } else {
         closeApertureTuner(world);
       }
-      updateCamera(world, state.viewport.width, state.viewport.height, dt);
-      return;
     }
 
     // Update all solved apertures' timers gently

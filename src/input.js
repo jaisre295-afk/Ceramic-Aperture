@@ -193,14 +193,10 @@
           Platformer.triggerSpecialPower(state);
         } else if (controlId === 'closeTuner') {
           if (Audio) Audio.playClick();
-          state.controls.left = false;
-          state.controls.right = false;
-          Platformer.closeApertureTuner(state.platformer);
+          Platformer.closeApertureTuner(state.platformer, true);
         } else if (controlId && controlId.startsWith('aperture_')) {
           const apId = controlId.slice(9);
           if (Platformer.openApertureTuner(state.platformer, apId)) {
-            state.controls.left = false;
-            state.controls.right = false;
             if (Audio) Audio.playClick();
           }
         }
@@ -341,9 +337,7 @@
         event.preventDefault();
         if (Audio) Audio.playClick();
         if (activeAp) {
-          state.controls.left = false;
-          state.controls.right = false;
-          Platformer.closeApertureTuner(world);
+          Platformer.closeApertureTuner(world, true);
         } else {
           GameState.returnToMenu(state);
         }
@@ -361,39 +355,40 @@
         event.preventDefault();
         if (activeAp) {
           if (Audio) Audio.playClick();
-          state.controls.left = false;
-          state.controls.right = false;
-          Platformer.closeApertureTuner(world);
+          Platformer.closeApertureTuner(world, true);
         } else if (world.nearbyApertureId) {
           if (Audio) Audio.playClick();
-          state.controls.left = false;
-          state.controls.right = false;
           Platformer.openApertureTuner(world, world.nearbyApertureId);
         }
         return;
       }
 
-      // Iris Tuner mode controls
-      if (activeAp) {
-        if (activeAp.solved) return;
-        if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') {
+      // Dedicated keyboard Iris tuning controls (keeps WASD / Arrows free for walking away)
+      if (activeAp && !activeAp.solved) {
+        if (event.key === 'j' || event.key === 'J' || event.key === 'q' || event.key === 'Q') {
           event.preventDefault();
           Puzzle.adjustAlignment(activeAp, -0.09);
           if (Audio) Audio.playDetent(activeAp.resonance);
-        } else if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') {
+          return;
+        }
+        if (event.key === 'l' || event.key === 'L' || event.key === ']') {
           event.preventDefault();
           Puzzle.adjustAlignment(activeAp, 0.09);
           if (Audio) Audio.playDetent(activeAp.resonance);
-        } else if (event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W') {
+          return;
+        }
+        if (event.key === 'i' || event.key === 'I') {
           event.preventDefault();
           Puzzle.adjustFocus(activeAp, 0.045);
           if (Audio) Audio.playDetent(activeAp.resonance);
-        } else if (event.key === 'ArrowDown' || event.key === 's' || event.key === 'S') {
+          return;
+        }
+        if (event.key === 'k' || event.key === 'K' || event.key === 's' || event.key === 'S' || event.key === 'ArrowDown') {
           event.preventDefault();
           Puzzle.adjustFocus(activeAp, -0.045);
           if (Audio) Audio.playDetent(activeAp.resonance);
+          return;
         }
-        return;
       }
 
       // Platformer movement, jump & special power controls

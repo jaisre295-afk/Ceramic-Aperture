@@ -2411,18 +2411,20 @@
       drawIrisEmblem(ctx, ap.x, ap.y - 6, 26, ap.displayAngle, ap.displayFocus, apGlow);
 
       if (!ap.solved && isNearby) {
+        const isDismissed = world.dismissedApertureId === ap.id;
+        const tipText = isDismissed ? 'CLICK TO REOPEN' : 'AUTO-OPENED NEARBY';
         ctx.fillStyle = 'rgba(6, 18, 22, 0.9)';
-        drawRoundedRectPath(ctx, ap.x - 54, ap.y - 58, 108, 22, 8);
+        drawRoundedRectPath(ctx, ap.x - 58, ap.y - 58, 116, 22, 8);
         ctx.fill();
         ctx.strokeStyle = PALETTE.amberBright;
         ctx.lineWidth = 1.4;
         ctx.stroke();
 
         ctx.fillStyle = PALETTE.pastelGold;
-        ctx.font = '600 10.5px "Segoe UI", system-ui, sans-serif';
+        ctx.font = '600 10px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('E / CLICK TO TUNE', ap.x, ap.y - 47);
+        ctx.fillText(tipText, ap.x, ap.y - 47);
       }
       ctx.restore();
 
@@ -2665,34 +2667,35 @@
 
   function renderIrisTunerOverlay(ctx, state, world, ap, width, height, scale, controls) {
     ctx.save();
-    ctx.fillStyle = 'rgba(4, 11, 14, 0.72)';
+    // Light translucent vignette so player & platform stay visible underneath for walk-away closing
+    ctx.fillStyle = 'rgba(4, 11, 14, 0.24)';
     ctx.fillRect(0, 0, width, height);
 
-    const cardW = clamp(430 * scale, 268, width - 32);
-    const cardH = clamp(370 * scale, 285, height - 40);
+    const cardW = clamp(420 * scale, 264, width - 32);
+    const cardH = clamp(325 * scale, 245, Math.min(345, height * 0.56));
     const cardX = width * 0.5 - cardW * 0.5;
-    const cardY = height * 0.5 - cardH * 0.5;
+    const cardY = clamp(56 * scale, 38, Math.max(44, height * 0.14));
 
     drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 16);
-    ctx.fillStyle = 'rgba(9, 27, 32, 0.96)';
+    ctx.fillStyle = 'rgba(9, 27, 32, 0.93)';
     ctx.fill();
     ctx.lineWidth = 2.2;
     ctx.strokeStyle = ap.solved || ap.isNear ? PALETTE.pastelMint : PALETTE.amberBright;
     ctx.stroke();
 
-    // Header & Close button
+    // Header, Difficulty Badge & Close button
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = PALETTE.pastelGold;
-    ctx.font = `700 ${Math.round(clamp(17 * scale, 13, 19))}px "Palatino Linotype", Georgia, serif`;
-    drawTrackedText(ctx, ap.label.toUpperCase(), width * 0.5, cardY + 28 * scale, 1.8);
+    ctx.font = `700 ${Math.round(clamp(16 * scale, 12.5, 18))}px "Palatino Linotype", Georgia, serif`;
+    drawTrackedText(ctx, `${ap.label.toUpperCase()}  \u00b7  ${ap.difficultyLabel || 'EASY'}`, width * 0.5, cardY + 26 * scale, 1.5);
 
     const closeW = Math.round(clamp(74 * scale, 58, 84));
     const closeH = Math.round(clamp(28 * scale, 24, 32));
     const closeRect = {
       type: 'rect',
       x: cardX + cardW - closeW - 14 * scale,
-      y: cardY + 14 * scale,
+      y: cardY + 12 * scale,
       width: closeW,
       height: closeH,
     };
@@ -2709,7 +2712,7 @@
     // Interactive Golden Iris Artifact Dial
     const irisCx = width * 0.5;
     const irisCy = cardY + cardH * 0.44;
-    const irisRadius = clamp(76 * scale, 52, 86);
+    const irisRadius = clamp(68 * scale, 48, 78);
 
     if (ap.isNear && !ap.solved) {
       const pulsePhase = (state.time * 1.7) % 1;
@@ -2720,9 +2723,12 @@
       ctx.stroke();
     }
 
-    // Stone target notch outside iris bezel
+    // Stone target notch outside iris bezel (bright in early levels, subtler as difficulty scales)
+    const guideAlpha = ap.solved || ap.isNear ? 1 : ap.guideOpacity !== undefined ? ap.guideOpacity : 0.85;
     const targetScreenAngle = ap.targetAngle - Math.PI * 0.5;
     const notchDist = irisRadius + 12 * scale;
+    ctx.save();
+    ctx.globalAlpha = guideAlpha;
     ctx.fillStyle = ap.solved || ap.isNear ? PALETTE.pastelMint : PALETTE.amberBright;
     ctx.beginPath();
     ctx.arc(
@@ -2736,6 +2742,7 @@
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = PALETTE.inkStroke;
     ctx.stroke();
+    ctx.restore();
 
     drawIrisEmblem(
       ctx,
@@ -2785,21 +2792,25 @@
     };
 
     // Focus Slider inside tuner
-    const sliderW = clamp(cardW - 96 * scale, 160, 300);
-    const sliderY = cardY + cardH - 68 * scale;
+    const sliderW = clamp(cardW - 88 * scale, 155, 295);
+    const sliderY = cardY + cardH - 54 * scale;
     const trackX = irisCx - sliderW * 0.5;
     const trackH = 10 * scale;
     const normFocus = clamp((ap.displayFocus - 0.06) / 0.88, 0, 1);
     const targetNorm = clamp((ap.targetFocus - 0.06) / 0.88, 0, 1);
 
     ctx.fillStyle = PALETTE.mutedText;
-    ctx.font = `600 ${Math.round(clamp(10.5 * scale, 9, 12))}px "Segoe UI", system-ui, sans-serif`;
+    ctx.font = `600 ${Math.round(clamp(10 * scale, 8.5, 11.5))}px "Segoe UI", system-ui, sans-serif`;
     drawTrackedText(
       ctx,
-      ap.solved ? 'IRIS SEAL AWAKENED!' : ap.isNear ? 'RESONANCE NEAR \u00b7 HOLD STEADY' : 'DRAG RING TO ALIGN \u00b7 SLIDER TO FOCUS',
+      ap.solved
+        ? 'IRIS SEAL AWAKENED!'
+        : ap.isNear
+          ? 'RESONANCE NEAR \u00b7 HOLD STEADY'
+          : 'DRAG RING / J-L ROTATE \u00b7 WHEEL / I-K FOCUS \u00b7 WALK AWAY CLOSES',
       irisCx,
-      sliderY - 18 * scale,
-      1
+      sliderY - 17 * scale,
+      0.8
     );
 
     drawRoundedRectPath(ctx, trackX, sliderY - trackH * 0.5, sliderW, trackH, trackH * 0.5);
@@ -2809,7 +2820,7 @@
     ctx.strokeStyle = PALETTE.inkStroke;
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(124, 201, 187, 0.5)';
+    ctx.fillStyle = `rgba(124, 201, 187, ${(0.22 + guideAlpha * 0.45).toFixed(2)})`;
     ctx.fillRect(trackX + targetNorm * sliderW - 1.5, sliderY - trackH * 0.5, 3, trackH);
 
     drawRoundedRectPath(
@@ -3028,17 +3039,8 @@
       letterSpacing: 1.1,
     });
 
-    // Active Iris Tuner Overlay OR Level Complete Overlay OR World Interactions
-    if (world.activeApertureId) {
-      const activeAp = world.apertures.find((a) => a.id === world.activeApertureId);
-      if (activeAp) {
-        // Isolate modal controls so background HUD buttons cannot intercept clicks underneath
-        const modalControls = {};
-        renderIrisTunerOverlay(ctx, state, world, activeAp, width, height, scale, modalControls);
-        state.ui.controls = modalControls;
-        return;
-      }
-    } else if (world.levelComplete) {
+    // Level Complete Overlay OR Non-Blocking Floating Iris Tuner + World HUD
+    if (world.levelComplete) {
       const completeControls = {};
       ctx.save();
       ctx.fillStyle = 'rgba(4, 11, 14, 0.62)';
@@ -3183,8 +3185,8 @@
       ctx.save();
       const hintText =
         width < 640
-          ? 'A/D MOVE \u00b7 SPACE JUMP \u00b7 F POWER \u00b7 E IRIS \u00b7 R RETRY'
-          : 'A/D OR \u2190/\u2192 MOVE  \u00b7  W/SPACE JUMP  \u00b7  F POWER  \u00b7  E/CLICK IRIS  \u00b7  R RETRY';
+          ? 'A/D MOVE \u00b7 SPACE JUMP \u00b7 F POWER \u00b7 WALK NEAR IRIS \u00b7 R RETRY'
+          : 'A/D OR \u2190/\u2192 MOVE  \u00b7  W/SPACE JUMP  \u00b7  F POWER  \u00b7  APPROACH IRIS TO TUNE  \u00b7  R RETRY';
       const hintSize = Math.round(clamp(11 * scale, 9, 12.5));
       ctx.font = `500 ${hintSize}px "Segoe UI", system-ui, sans-serif`;
       const maxHintW = Math.max(180, atkX - padX * 2);
@@ -3205,6 +3207,16 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(hintText, bannerX + bannerW * 0.5, bannerY + bannerH * 0.52, bannerW - 16);
       ctx.restore();
+
+      if (world.activeApertureId) {
+        const activeAp = world.apertures.find((a) => a.id === world.activeApertureId);
+        if (activeAp) {
+          const modalControls = {};
+          renderIrisTunerOverlay(ctx, state, world, activeAp, width, height, scale, modalControls);
+          state.ui.controls = Object.assign({}, modalControls, controls);
+          return;
+        }
+      }
     }
 
     state.ui.controls = controls;
