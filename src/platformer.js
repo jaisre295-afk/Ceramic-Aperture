@@ -288,6 +288,12 @@
         lookX: 1,
         lookY: 0,
         visualLean: 0,
+        rollVel: 0,
+        stridePhase: 0,
+        runBlend: 0,
+        jumpBlend: 0,
+        fallBlend: 0,
+        landTimer: 0,
         rollTrailTimer: 0,
         powerCooldown: 0,
         powerMaxCooldown: 0,
@@ -598,8 +604,9 @@
 
     if (landedThisFrame) {
       const impact = clamp((prevVy - 180) / 560, 0.25, 1);
-      p.squashX = 1 + 0.24 * impact;
-      p.squashY = 1 - 0.22 * impact;
+      p.squashX = 1 + 0.26 * impact;
+      p.squashY = 1 - 0.23 * impact;
+      p.landTimer = 0.26;
       spawnFx(world, p.x, p.y + r - 2, Math.round(5 + impact * 5), 'rgba(182, 214, 212, 0.9)', 0.55, 'dust');
     }
   }
@@ -1357,7 +1364,18 @@
 
     const solids = getActiveSolids(world);
     resolvePlayerCollisions(world, solids, prevVy, wasAirborne);
-    p.rollAngle += (p.x - prevX - platformDx) / p.radius;
+
+    // Smooth rolling angular velocity & continuous animation state blending (zero physics impact)
+    const targetRollVel = p.grounded
+      ? (p.x - prevX - platformDx) / (p.radius * Math.max(dt, 0.001))
+      : (p.vx * 0.78) / p.radius;
+    const rollDamp = 1 - Math.exp(-14 * dt);
+    p.rollVel = (p.rollVel || 0) + (targetRollVel - (p.rollVel || 0)) * rollDamp;
+    p.rollAngle += p.rollVel * dt;
+
+    if (p.grounded && Math.abs(p.vx) > 8) {
+      p.stridePhase = (p.stridePhase || 0) + Math.abs(p.vx) * dt * 0.055;
+    }
 
     // Purely visual rolling dust trail & smooth animation interpolation
     if (p.grounded && Math.abs(p.vx) > 165) {
@@ -1370,12 +1388,26 @@
       p.rollTrailTimer = 0;
     }
 
-    const animDamp = 1 - Math.exp(-12 * dt);
+    const animDamp = 1 - Math.exp(-13 * dt);
+    const targetRun = p.grounded ? clamp(Math.abs(p.vx) / MAX_SPEED, 0, 1) : 0;
+    const targetJump = !p.grounded && p.vy < -30 ? clamp(-p.vy / 520, 0.25, 1) : 0;
+    const targetFall = !p.grounded && p.vy > 40 ? clamp(p.vy / 640, 0.25, 1) : 0;
+
+    p.runBlend = (p.runBlend || 0) + (targetRun - (p.runBlend || 0)) * animDamp;
+    p.jumpBlend = (p.jumpBlend || 0) + (targetJump - (p.jumpBlend || 0)) * animDamp;
+    p.fallBlend = (p.fallBlend || 0) + (targetFall - (p.fallBlend || 0)) * animDamp;
+    if (p.landTimer > 0) {
+      p.landTimer = Math.max(0, p.landTimer - dt);
+    }
+
     p.squashX += (1 - p.squashX) * animDamp;
     p.squashY += (1 - p.squashY) * animDamp;
     p.lookX += (p.facing - p.lookX) * animDamp;
-    p.lookY += (clamp(p.vy / 650, -0.75, 0.75) - p.lookY) * animDamp;
-    p.visualLean += (clamp(p.vx / MAX_SPEED, -1, 1) * 0.08 - p.visualLean) * animDamp;
+    p.lookY += (clamp(p.vy / 580, -0.85, 0.85) - p.lookY) * animDamp;
+    const targetLean = p.grounded
+      ? clamp(p.vx / MAX_SPEED, -1, 1) * 0.1
+      : clamp(p.vx / MAX_SPEED, -1, 1) * 0.06 - p.jumpBlend * p.facing * 0.04;
+    p.visualLean += (targetLean - p.visualLean) * animDamp;
     if (p.respawnFlash > 0) {
       p.respawnFlash = Math.max(0, p.respawnFlash - dt);
     }

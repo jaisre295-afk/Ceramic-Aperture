@@ -1468,16 +1468,69 @@
     const activeSkin = skinDef || CeramicAperture.Levels.getSkinById('ceramic');
     const colors = activeSkin.colors;
 
-    // Subtle idle breathing & airborne velocity stretch (purely visual, zero hitbox effect)
-    const isIdle = player.grounded && Math.abs(player.vx) < 8;
+    // Smooth blended animation states (purely visual, zero hitbox effect)
+    const runBlend = player.runBlend || 0;
+    const jumpBlend = player.jumpBlend || 0;
+    const fallBlend = player.fallBlend || 0;
+    const isIdle = player.grounded && runBlend < 0.08;
     const idlePulse = isIdle ? Math.sin(time * 3.2) * 0.018 : 0;
-    const airStretch = !player.grounded ? clamp(Math.abs(player.vy) / 1400, 0, 0.09) : 0;
+    const runBounce = player.grounded ? Math.abs(Math.sin(player.stridePhase || 0)) * 2.4 * runBlend : 0;
+    const landWave = player.landTimer > 0 ? Math.sin((player.landTimer / 0.26) * Math.PI * 2) * 0.045 * (player.landTimer / 0.26) : 0;
     const castKick = player.attackAnimTimer > 0 ? Math.sin((player.attackAnimTimer / 0.28) * Math.PI) * 0.14 : 0;
-    const renderScaleX = player.squashX * (1 - idlePulse * 0.6 - airStretch * 0.55 + castKick * 0.7);
-    const renderScaleY = player.squashY * (1 + idlePulse + airStretch - castKick * 0.4);
+
+    // Distinct Jump (tall stretch) vs Fall (wide brace) + natural landing rebound
+    const stateScaleX = 1 - idlePulse * 0.6 - jumpBlend * 0.11 + fallBlend * 0.08 + landWave + castKick * 0.7;
+    const stateScaleY = 1 + idlePulse + jumpBlend * 0.14 - fallBlend * 0.07 - landWave + runBlend * 0.025 - castKick * 0.4;
+    const renderScaleX = player.squashX * stateScaleX;
+    const renderScaleY = player.squashY * stateScaleY;
+
+    // Ground contact shadow when grounded or landing
+    if (player.grounded) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(4, 12, 15, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(player.x, player.y + r + 1, r * 0.85 * renderScaleX, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Subtle sprint speed lines behind runner
+    if (player.grounded && runBlend > 0.55) {
+      ctx.save();
+      ctx.strokeStyle = activeSkin.id === 'ceramic' ? 'rgba(153, 230, 216, 0.42)' : `${colors.light}66`;
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+      for (let s = 0; s < 2; s += 1) {
+        const sy = player.y - 6 + s * 11;
+        const sx = player.x - player.facing * (r + 5 + s * 4);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx - player.facing * (8 + runBlend * 9), sy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Falling vertical wind streaks above orb to distinguish falling from jumping
+    if (fallBlend > 0.35) {
+      ctx.save();
+      ctx.globalAlpha = fallBlend * 0.45;
+      ctx.strokeStyle = '#cfeae6';
+      ctx.lineWidth = 1.5;
+      ctx.lineCap = 'round';
+      for (let side = -1; side <= 1; side += 2) {
+        const wx = player.x + side * (r * 0.72);
+        const wy = player.y - r - 4;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx, wy - 10 - fallBlend * 10);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     ctx.save();
-    ctx.translate(player.x, player.y + r * (1 - renderScaleY));
+    ctx.translate(player.x, player.y - runBounce + r * (1 - renderScaleY));
     ctx.rotate(player.visualLean || 0);
     ctx.scale(renderScaleX, renderScaleY);
 
@@ -1586,6 +1639,12 @@
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
+
+    // Fixed glossy ceramic specular glint so spherical rolling looks smooth
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.36, -r * 0.4, r * 0.22, r * 0.12, -0.55, 0, Math.PI * 2);
+    ctx.fill();
 
     // Expressive cartoon eyes smoothly tracking facing & vertical velocity
     const lookX = player.lookX !== undefined ? player.lookX : player.facing;
