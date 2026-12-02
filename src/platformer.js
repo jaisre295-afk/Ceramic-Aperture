@@ -221,6 +221,8 @@
     p.squashX = 0.8;
     p.squashY = 1.2;
     p.respawnFlash = 0.55;
+    world.projectiles.length = 0;
+    world.lightningArcs.length = 0;
     world.deaths += 1;
 
     spawnFx(world, p.x, p.y, 14, '#7cc9bb', 0.9);
@@ -626,24 +628,37 @@
       const x1 = x0 + p.facing * 290;
       const minX = Math.min(x0, x1);
       const maxX = Math.max(x0, x1);
-      world.lightningArcs.push({
-        x0,
-        y0: p.y,
-        x1,
-        y1: p.y,
-        life: 0,
-        maxLife: 0.28,
-      });
-      spawnFx(world, x0, p.y, 10, '#7ce8ff', 0.9, 'sparkle');
+      let struckAny = false;
 
       for (let i = 0; i < world.hazards.length; i += 1) {
         const h = world.hazards[i];
         if (h.defeated || h.type === 'emberSpike') continue;
-        if (h.curX >= minX - h.radius && h.curX <= maxX + h.radius && Math.abs(h.curY - p.y) < 72) {
+        if (h.curX >= minX - h.radius && h.curX <= maxX + h.radius && Math.abs(h.curY - p.y) < 88) {
           h.defeated = true;
+          struckAny = true;
+          world.lightningArcs.push({
+            x0,
+            y0: p.y,
+            x1: h.curX,
+            y1: h.curY,
+            life: 0,
+            maxLife: 0.28,
+          });
           spawnFx(world, h.curX, h.curY, 20, '#fff29c', 1.2, 'sparkle');
         }
       }
+
+      if (!struckAny) {
+        world.lightningArcs.push({
+          x0,
+          y0: p.y,
+          x1,
+          y1: p.y,
+          life: 0,
+          maxLife: 0.28,
+        });
+      }
+      spawnFx(world, x0, p.y, 10, '#7ce8ff', 0.9, 'sparkle');
       return true;
     }
 

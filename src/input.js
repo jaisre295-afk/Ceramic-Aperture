@@ -82,6 +82,7 @@
         const skin = CeramicAperture.Levels.getSkinById(state.progression.selectedSkin);
         const ready =
           skin &&
+          GameState.isSkinUnlocked(state, skin.id) &&
           skin.cooldown > 0 &&
           state.platformer &&
           state.platformer.player.powerCooldown <= 0;

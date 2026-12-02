@@ -2607,12 +2607,15 @@
       const ready = hasPower && cd <= 0.02;
 
       ctx.save();
+      const pressShift = (state.ui.powerPress || 0) * 2;
+      const hoverBoost = state.ui.powerHover || 0;
+      ctx.translate(0, pressShift);
       drawRoundedRectPath(ctx, atkX, atkY, atkW, atkH, 10);
       if (!hasPower) {
         ctx.fillStyle = 'rgba(10, 24, 28, 0.72)';
       } else if (ready) {
         const atkGrad = ctx.createLinearGradient(atkX, atkY, atkX, atkY + atkH);
-        atkGrad.addColorStop(0, activeSkin.colors.mid);
+        atkGrad.addColorStop(0, hoverBoost > 0.25 ? activeSkin.colors.light : activeSkin.colors.mid);
         atkGrad.addColorStop(1, activeSkin.colors.dark);
         ctx.fillStyle = atkGrad;
       } else {
@@ -2631,7 +2634,7 @@
         ctx.restore();
       }
 
-      ctx.lineWidth = ready && state.ui.hoveredId === 'powerAttack' ? 2.6 : 1.8;
+      ctx.lineWidth = ready ? 1.8 + hoverBoost * 1.0 : 1.8;
       ctx.strokeStyle = !hasPower
         ? 'rgba(85, 125, 130, 0.4)'
         : ready
