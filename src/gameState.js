@@ -59,6 +59,7 @@
         alpha: isEmber ? 0.34 + Math.random() * 0.52 : 0.12 + Math.random() * 0.24,
         depth: 0.35 + Math.random() * 0.65,
         isEmber,
+        isSparkle: isEmber && i % 5 === 0,
       });
     }
     return particles;
