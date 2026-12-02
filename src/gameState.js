@@ -9,6 +9,7 @@
   const SCENES = Object.freeze({
     MENU: 'MENU',
     LEVEL_SELECT: 'LEVEL_SELECT',
+    SKIN_SELECT: 'SKIN_SELECT',
     PLAYING: 'PLAYING',
   });
 
@@ -32,6 +33,9 @@
       highestUnlockedLevel: 1,
       completedLevelIds: [],
       bestSymbolsByLevel: {},
+      coins: 0,
+      unlockedSkins: ['ceramic'],
+      selectedSkin: 'ceramic',
     };
     try {
       const raw = window.localStorage && window.localStorage.getItem(SAVE_KEY);
@@ -48,12 +52,23 @@
         parsed.bestSymbolsByLevel && typeof parsed.bestSymbolsByLevel === 'object'
           ? parsed.bestSymbolsByLevel
           : {};
+      const coins = Number.isFinite(parsed.coins) && parsed.coins >= 0 ? Math.floor(parsed.coins) : 0;
+      const rawSkins = Array.isArray(parsed.unlockedSkins) ? parsed.unlockedSkins : ['ceramic'];
+      const unlockedSkins = Array.from(new Set(['ceramic', ...rawSkins.filter((s) => typeof s === 'string')]));
+      const selectedSkin =
+        typeof parsed.selectedSkin === 'string' && unlockedSkins.includes(parsed.selectedSkin)
+          ? parsed.selectedSkin
+          : 'ceramic';
+
       return {
         totalLevels,
         currentLevelId: 1,
         highestUnlockedLevel: highest,
         completedLevelIds: completed,
         bestSymbolsByLevel: bestSymbols,
+        coins,
+        unlockedSkins,
+        selectedSkin,
       };
     } catch {
       return fallback;
@@ -69,6 +84,9 @@
           highestUnlockedLevel: prog.highestUnlockedLevel,
           completedLevelIds: prog.completedLevelIds,
           bestSymbolsByLevel: prog.bestSymbolsByLevel,
+          coins: prog.coins,
+          unlockedSkins: prog.unlockedSkins,
+          selectedSkin: prog.selectedSkin,
         })
       );
     } catch {
@@ -155,6 +173,8 @@
         playPress: 0,
         levelsHover: 0,
         levelsPress: 0,
+        skinsHover: 0,
+        skinsPress: 0,
         backHover: 0,
         backPress: 0,
         menuHover: 0,
@@ -163,6 +183,8 @@
         retryPress: 0,
         nextHover: 0,
         nextPress: 0,
+        powerHover: 0,
+        powerPress: 0,
         closeTunerHover: 0,
         closeTunerPress: 0,
         activeDragId: null,
@@ -233,8 +255,54 @@
     return transitionTo(state, SCENES.LEVEL_SELECT);
   }
 
+  function openSkinSelect(state) {
+    return transitionTo(state, SCENES.SKIN_SELECT);
+  }
+
   function returnToMenu(state) {
     return transitionTo(state, SCENES.MENU);
+  }
+
+  function addCoins(state, amount) {
+    if (!amount || amount <= 0) return;
+    state.progression.coins += amount;
+    saveProgression(state.progression);
+  }
+
+  function isSkinUnlocked(state, skinId) {
+    return state.progression.unlockedSkins.includes(skinId);
+  }
+
+  function canUnlockSkin(state, skinId) {
+    const skin = CeramicAperture.Levels.getSkinById(skinId);
+    if (!skin || isSkinUnlocked(state, skin.id)) return false;
+    const metLevel =
+      skin.requiredLevel <= 0 || state.progression.completedLevelIds.includes(skin.requiredLevel);
+    const metCoins = state.progression.coins >= skin.cost;
+    return metLevel && metCoins;
+  }
+
+  function selectOrUnlockSkin(state, skinId) {
+    const skin = CeramicAperture.Levels.getSkinById(skinId);
+    if (!skin || skin.id !== skinId) return { ok: false, reason: 'missing' };
+
+    if (isSkinUnlocked(state, skin.id)) {
+      state.progression.selectedSkin = skin.id;
+      saveProgression(state.progression);
+      return { ok: true, action: 'equipped' };
+    }
+
+    if (!canUnlockSkin(state, skin.id)) {
+      state.ui.lockedShakeId = skin.id;
+      state.ui.lockedShakeTimer = 0.4;
+      return { ok: false, reason: 'locked' };
+    }
+
+    state.progression.coins -= skin.cost;
+    state.progression.unlockedSkins.push(skin.id);
+    state.progression.selectedSkin = skin.id;
+    saveProgression(state.progression);
+    return { ok: true, action: 'unlocked' };
   }
 
   function selectAndStartLevel(state, levelId) {
@@ -268,10 +336,13 @@
   function completeCurrentLevel(state, collectedSymbols) {
     const Levels = CeramicAperture.Levels;
     const currentId = state.progression.currentLevelId;
+    const isFirstClear = !state.progression.completedLevelIds.includes(currentId);
 
-    if (!state.progression.completedLevelIds.includes(currentId)) {
+    if (isFirstClear) {
       state.progression.completedLevelIds.push(currentId);
     }
+
+    state.progression.coins += isFirstClear ? 15 : 8;
 
     const prevBest = state.progression.bestSymbolsByLevel[currentId] || 0;
     if (typeof collectedSymbols === 'number' && collectedSymbols > prevBest) {
@@ -344,10 +415,12 @@
     const pairs = [
       ['play', 'playHover', 'playPress'],
       ['levels', 'levelsHover', 'levelsPress'],
+      ['skins', 'skinsHover', 'skinsPress'],
       ['back', 'backHover', 'backPress'],
       ['menu', 'menuHover', 'menuPress'],
       ['retry', 'retryHover', 'retryPress'],
       ['nextLevel', 'nextHover', 'nextPress'],
+      ['powerAttack', 'powerHover', 'powerPress'],
       ['closeTuner', 'closeTunerHover', 'closeTunerPress'],
     ];
 
@@ -408,11 +481,16 @@
     transitionTo,
     startPlay,
     openLevelSelect,
+    openSkinSelect,
     returnToMenu,
     selectAndStartLevel,
     retryCurrentLevel,
     goToNextLevel,
     completeCurrentLevel,
+    addCoins,
+    isSkinUnlocked,
+    canUnlockSkin,
+    selectOrUnlockSkin,
     updateGameState,
   };
 })();

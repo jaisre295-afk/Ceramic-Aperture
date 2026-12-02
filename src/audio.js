@@ -142,6 +142,33 @@
     playTone(170, 0.09, 'triangle', 0.024, 0);
   }
 
+  function playPowerAttack(skinId) {
+    emitCue('power_attack', { skinId });
+    if (skinId === 'fire') {
+      playTone(320, 0.16, 'sawtooth', 0.028, 0);
+      playTone(480, 0.14, 'triangle', 0.022, 0.04);
+    } else if (skinId === 'ice') {
+      playTone(880, 0.14, 'sine', 0.028, 0);
+      playTone(1174, 0.18, 'triangle', 0.02, 0.04);
+    } else if (skinId === 'thunder') {
+      playTone(960, 0.07, 'square', 0.018, 0);
+      playTone(620, 0.12, 'sawtooth', 0.02, 0.03);
+    } else if (skinId === 'shadow') {
+      playTone(210, 0.2, 'triangle', 0.03, 0);
+      playTone(145, 0.22, 'sine', 0.026, 0.05);
+    } else if (skinId === 'nature') {
+      playTone(540, 0.14, 'sine', 0.028, 0);
+      playTone(720, 0.16, 'triangle', 0.022, 0.05);
+    }
+  }
+
+  function playUnlockSkin() {
+    emitCue('skin_unlocked');
+    playTone(523.25, 0.14, 'sine', 0.034, 0);
+    playTone(659.25, 0.16, 'sine', 0.034, 0.07);
+    playTone(783.99, 0.24, 'triangle', 0.032, 0.14);
+  }
+
   function onCue(callback) {
     if (typeof callback === 'function') {
       listeners.push(callback);
@@ -164,6 +191,8 @@
     playCheckpoint,
     playHazardRespawn,
     playLocked,
+    playPowerAttack,
+    playUnlockSkin,
     onCue,
     setMuted,
   };

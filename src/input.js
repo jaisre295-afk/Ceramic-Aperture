@@ -74,6 +74,18 @@
           state.progression.highestUnlockedLevel
         );
         canvas.style.cursor = unlocked ? 'pointer' : 'not-allowed';
+      } else if (hitId && hitId.startsWith('skin_')) {
+        const skinId = hitId.slice(5);
+        const usable = GameState.isSkinUnlocked(state, skinId) || GameState.canUnlockSkin(state, skinId);
+        canvas.style.cursor = usable ? 'pointer' : 'not-allowed';
+      } else if (hitId === 'powerAttack') {
+        const skin = CeramicAperture.Levels.getSkinById(state.progression.selectedSkin);
+        const ready =
+          skin &&
+          skin.cooldown > 0 &&
+          state.platformer &&
+          state.platformer.player.powerCooldown <= 0;
+        canvas.style.cursor = ready ? 'pointer' : 'not-allowed';
       } else if (hitId) {
         canvas.style.cursor = 'pointer';
       } else {
@@ -121,6 +133,9 @@
         } else if (controlId === 'levels') {
           if (Audio) Audio.playClick();
           GameState.openLevelSelect(state);
+        } else if (controlId === 'skins') {
+          if (Audio) Audio.playClick();
+          GameState.openSkinSelect(state);
         }
         return;
       }
@@ -131,11 +146,34 @@
           GameState.returnToMenu(state);
           return;
         }
+        if (controlId === 'skins') {
+          if (Audio) Audio.playClick();
+          GameState.openSkinSelect(state);
+          return;
+        }
         if (controlId && controlId.startsWith('level_')) {
           const levelId = parseInt(controlId.slice(6), 10);
           const started = GameState.selectAndStartLevel(state, levelId);
           if (Audio) {
             if (started) Audio.playClick();
+            else Audio.playLocked();
+          }
+        }
+        return;
+      }
+
+      if (state.scene === SCENES.SKIN_SELECT) {
+        if (controlId === 'back') {
+          if (Audio) Audio.playClick();
+          GameState.returnToMenu(state);
+          return;
+        }
+        if (controlId && controlId.startsWith('skin_')) {
+          const skinId = controlId.slice(5);
+          const result = GameState.selectOrUnlockSkin(state, skinId);
+          if (Audio) {
+            if (result.ok && result.action === 'unlocked') Audio.playUnlockSkin();
+            else if (result.ok) Audio.playClick();
             else Audio.playLocked();
           }
         }
@@ -155,6 +193,8 @@
         } else if (controlId === 'nextLevel') {
           if (Audio) Audio.playClick();
           GameState.goToNextLevel(state);
+        } else if (controlId === 'powerAttack') {
+          Platformer.triggerSpecialPower(state);
         } else if (controlId === 'closeTuner') {
           if (Audio) Audio.playClick();
           state.controls.left = false;
@@ -282,7 +322,7 @@
         return;
       }
 
-      if (state.scene === SCENES.LEVEL_SELECT) {
+      if (state.scene === SCENES.LEVEL_SELECT || state.scene === SCENES.SKIN_SELECT) {
         if (event.key === 'Escape') {
           event.preventDefault();
           if (Audio) Audio.playClick();
@@ -355,7 +395,7 @@
         return;
       }
 
-      // Platformer movement & jump controls
+      // Platformer movement, jump & special power controls
       if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') {
         event.preventDefault();
         state.controls.left = true;
@@ -365,6 +405,9 @@
       } else if ((event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W' || event.key === ' ') && !event.repeat) {
         event.preventDefault();
         Platformer.queueJump(world);
+      } else if ((event.key === 'f' || event.key === 'F') && !event.repeat) {
+        event.preventDefault();
+        Platformer.triggerSpecialPower(state);
       }
     }
 

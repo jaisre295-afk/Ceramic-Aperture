@@ -41,6 +41,9 @@
       curX: h.x,
       curY: h.y,
       angle: 0,
+      enemyTime: 0,
+      frozenTimer: 0,
+      defeated: false,
     }));
 
     const gates = (levelDef.gates || []).map((g) => ({
@@ -72,6 +75,11 @@
       veilAlpha: 1,
     }));
 
+    const coins = CeramicAperture.Levels.getCoinsForLevel(levelDef).map((c) => ({
+      ...c,
+      collected: false,
+    }));
+
     return {
       levelId: levelDef.id,
       levelDef,
@@ -95,6 +103,10 @@
         lookY: 0,
         visualLean: 0,
         rollTrailTimer: 0,
+        powerCooldown: 0,
+        powerMaxCooldown: 0,
+        attackAnimTimer: 0,
+        attackSkinId: null,
         checkpointX: levelDef.spawn.x,
         checkpointY: levelDef.spawn.y,
         respawnFlash: 0,
@@ -112,12 +124,16 @@
       apertures,
       checkpoints,
       symbols,
+      coins,
       secretZones,
+      projectiles: [],
+      lightningArcs: [],
       exit: { ...levelDef.exit },
       nearbyApertureId: null,
       activeApertureId: null,
       tunerAutoCloseTimer: 0,
       collectedCount: 0,
+      coinsCollectedInRun: 0,
       totalSymbols: symbols.length,
       deaths: 0,
       levelComplete: false,
@@ -293,16 +309,82 @@
       mp.dy = mp.y - oldY;
     }
 
-    // Update hazards
+    // Update hazards (moving enemies freeze cleanly when hit by Ice power)
     for (let i = 0; i < world.hazards.length; i += 1) {
       const h = world.hazards[i];
+      if (h.defeated) continue;
+      if (h.frozenTimer > 0) {
+        h.frozenTimer = Math.max(0, h.frozenTimer - dt);
+        continue;
+      }
+      h.enemyTime += dt;
       if (h.type === 'patrolOrb') {
-        h.curX = h.baseX + Math.sin(world.time * h.speed + (h.phase || 0)) * h.range;
+        h.curX = h.baseX + Math.sin(h.enemyTime * h.speed + (h.phase || 0)) * h.range;
         h.curY = h.baseY;
       } else if (h.type === 'pendulum') {
-        h.angle = Math.sin(world.time * h.speed + (h.phase || 0)) * h.amplitude;
+        h.angle = Math.sin(h.enemyTime * h.speed + (h.phase || 0)) * h.amplitude;
         h.curX = h.baseX + Math.sin(h.angle) * h.length;
         h.curY = h.baseY + Math.cos(h.angle) * h.length;
+      }
+    }
+
+    // Update elemental projectiles & lightning arcs
+    for (let i = world.projectiles.length - 1; i >= 0; i -= 1) {
+      const proj = world.projectiles[i];
+      proj.life += dt;
+      proj.x += proj.vx * dt;
+      proj.angle += 9 * dt;
+      if (proj.kind === 'nature') {
+        proj.y = proj.baseY + Math.sin(proj.life * 11) * 16;
+      }
+
+      if (Math.random() < 0.55) {
+        const trailColor =
+          proj.kind === 'fire'
+            ? '#ff9d47'
+            : proj.kind === 'ice'
+              ? '#b3f4ff'
+              : proj.kind === 'shadow'
+                ? '#9e75ff'
+                : '#9df77c';
+        spawnFx(world, proj.x, proj.y, 1, trailColor, 0.25, 'sparkle');
+      }
+
+      let removeProj = proj.life >= proj.maxLife || proj.x < 0 || proj.x > world.worldWidth;
+
+      if (!removeProj) {
+        for (let j = 0; j < world.hazards.length; j += 1) {
+          const h = world.hazards[j];
+          if (h.defeated || h.type === 'emberSpike') continue;
+          if (Math.hypot(proj.x - h.curX, proj.y - h.curY) <= proj.radius + h.radius + 6) {
+            if (proj.kind === 'ice') {
+              h.frozenTimer = 4.2;
+              spawnFx(world, h.curX, h.curY, 16, '#b3f4ff', 0.9, 'sparkle');
+            } else {
+              h.defeated = true;
+              const burstColor =
+                proj.kind === 'fire'
+                  ? '#ffb347'
+                  : proj.kind === 'shadow'
+                    ? '#a67cff'
+                    : '#9df77c';
+              spawnFx(world, h.curX, h.curY, 20, burstColor, 1.15, 'sparkle');
+            }
+            removeProj = true;
+            break;
+          }
+        }
+      }
+
+      if (removeProj) {
+        world.projectiles.splice(i, 1);
+      }
+    }
+
+    for (let i = world.lightningArcs.length - 1; i >= 0; i -= 1) {
+      world.lightningArcs[i].life += dt;
+      if (world.lightningArcs[i].life >= world.lightningArcs[i].maxLife) {
+        world.lightningArcs.splice(i, 1);
       }
     }
 
@@ -378,13 +460,26 @@
       }
     }
 
-    // Collectible Ancient Symbols
+    // Collectible Ancient Symbols (+5 bonus coins)
     for (let i = 0; i < world.symbols.length; i += 1) {
       const sym = world.symbols[i];
       if (!sym.collected && Math.hypot(p.x - sym.x, p.y - sym.y) < 34) {
         sym.collected = true;
         world.collectedCount += 1;
+        CeramicAperture.GameState.addCoins(state, 5);
         spawnFx(world, sym.x, sym.y, 16, '#ffe49e', 1.05);
+        if (Audio) Audio.playCollectSymbol();
+      }
+    }
+
+    // Collectible Kiln Coins
+    for (let i = 0; i < world.coins.length; i += 1) {
+      const c = world.coins[i];
+      if (!c.collected && Math.hypot(p.x - c.x, p.y - c.y) < 30) {
+        c.collected = true;
+        world.coinsCollectedInRun += 1;
+        CeramicAperture.GameState.addCoins(state, 1);
+        spawnFx(world, c.x, c.y, 8, '#ffd584', 0.75, 'sparkle');
         if (Audio) Audio.playCollectSymbol();
       }
     }
@@ -421,6 +516,7 @@
     // Hazard collisions
     for (let i = 0; i < world.hazards.length; i += 1) {
       const h = world.hazards[i];
+      if (h.defeated || h.frozenTimer > 0) continue;
       if (h.type === 'emberSpike') {
         const hitX = clamp(p.x, h.x + 4, h.x + h.w - 4);
         const hitY = clamp(p.y, h.y + 3, h.y + h.h);
@@ -503,6 +599,71 @@
     }
   }
 
+  function triggerSpecialPower(state) {
+    const world = state.platformer;
+    if (!world || world.levelComplete || world.activeApertureId) return false;
+
+    const skinId = state.progression.selectedSkin;
+    if (!CeramicAperture.GameState.isSkinUnlocked(state, skinId)) return false;
+
+    const skin = CeramicAperture.Levels.getSkinById(skinId);
+    if (!skin || skin.cooldown <= 0) return false;
+
+    const p = world.player;
+    if (p.powerCooldown > 0) return false;
+
+    p.powerCooldown = skin.cooldown;
+    p.powerMaxCooldown = skin.cooldown;
+    p.attackAnimTimer = 0.28;
+    p.attackSkinId = skin.id;
+
+    if (CeramicAperture.Audio) {
+      CeramicAperture.Audio.playPowerAttack(skin.id);
+    }
+
+    if (skin.id === 'thunder') {
+      const x0 = p.x + p.facing * (p.radius + 4);
+      const x1 = x0 + p.facing * 290;
+      const minX = Math.min(x0, x1);
+      const maxX = Math.max(x0, x1);
+      world.lightningArcs.push({
+        x0,
+        y0: p.y,
+        x1,
+        y1: p.y,
+        life: 0,
+        maxLife: 0.28,
+      });
+      spawnFx(world, x0, p.y, 10, '#7ce8ff', 0.9, 'sparkle');
+
+      for (let i = 0; i < world.hazards.length; i += 1) {
+        const h = world.hazards[i];
+        if (h.defeated || h.type === 'emberSpike') continue;
+        if (h.curX >= minX - h.radius && h.curX <= maxX + h.radius && Math.abs(h.curY - p.y) < 72) {
+          h.defeated = true;
+          spawnFx(world, h.curX, h.curY, 20, '#fff29c', 1.2, 'sparkle');
+        }
+      }
+      return true;
+    }
+
+    const speeds = { fire: 520, ice: 490, shadow: 470, nature: 450 };
+    const spd = speeds[skin.id] || 480;
+    world.projectiles.push({
+      kind: skin.id,
+      x: p.x + p.facing * (p.radius + 6),
+      y: p.y,
+      baseY: p.y,
+      vx: p.facing * spd,
+      radius: 13,
+      angle: 0,
+      life: 0,
+      maxLife: 1.05,
+    });
+    spawnFx(world, p.x + p.facing * (p.radius + 4), p.y, 8, skin.colors.accent, 0.65, 'sparkle');
+    return true;
+  }
+
   function updatePlatformer(state, dt) {
     const world = state.platformer;
     if (!world) return;
@@ -558,6 +719,13 @@
     const p = world.player;
     const ctrl = state.controls;
     const Audio = CeramicAperture.Audio;
+
+    if (p.powerCooldown > 0) {
+      p.powerCooldown = Math.max(0, p.powerCooldown - dt);
+    }
+    if (p.attackAnimTimer > 0) {
+      p.attackAnimTimer = Math.max(0, p.attackAnimTimer - dt);
+    }
 
     // Carry player with moving platform if standing on one
     let platformDx = 0;
@@ -645,6 +813,7 @@
     closeApertureTuner,
     queueJump,
     releaseJump,
+    triggerSpecialPower,
     updatePlatformer,
   };
 })();

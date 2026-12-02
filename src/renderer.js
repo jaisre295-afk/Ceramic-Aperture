@@ -920,19 +920,23 @@
     ctx.font = `500 ${subtitleSize}px "Segoe UI", system-ui, -apple-system, sans-serif`;
     drawTrackedText(ctx, 'ANCIENT KILN PUZZLE CHAMBER', cx, subtitleY, clamp(subtitleSize * 0.24, 1.8, 3.6));
 
-    // Play & Level Select buttons
+    // Play, Level Select & Skins buttons
     const btnWidth = Math.round(clamp(236 * scale, 168, 272));
-    const btnHeight = Math.round(clamp(52 * scale, 42, 60));
+    const btnHeight = Math.round(clamp(50 * scale, 40, 58));
     const secWidth = Math.round(clamp(206 * scale, 152, 236));
-    const secHeight = Math.round(clamp(40 * scale, 34, 46));
+    const secHeight = Math.round(clamp(38 * scale, 32, 44));
+    const btnGap = clamp(10 * scale, 8, 14);
     const btnX = cx - btnWidth * 0.5;
-    const btnY = Math.min(height - btnHeight - secHeight - 62 * scale, subtitleY + clamp(30 * scale, 18, 44));
+    const btnY = Math.min(height - btnHeight - secHeight * 2 - btnGap * 2 - 42 * scale, subtitleY + clamp(24 * scale, 14, 38));
     const levelsX = cx - secWidth * 0.5;
-    const levelsY = btnY + btnHeight + clamp(14 * scale, 10, 18);
+    const levelsY = btnY + btnHeight + btnGap;
+    const skinsX = cx - secWidth * 0.5;
+    const skinsY = levelsY + secHeight + btnGap;
 
     const playRect = { type: 'rect', x: btnX, y: btnY, width: btnWidth, height: btnHeight };
     const levelsRect = { type: 'rect', x: levelsX, y: levelsY, width: secWidth, height: secHeight };
-    state.ui.controls = { play: playRect, levels: levelsRect };
+    const skinsRect = { type: 'rect', x: skinsX, y: skinsY, width: secWidth, height: secHeight };
+    state.ui.controls = { play: playRect, levels: levelsRect, skins: skinsRect };
 
     const playFontSize = Math.round(clamp(19 * scale, 15, 21));
     drawCeramicButton(ctx, playRect, 'PLAY', {
@@ -944,7 +948,7 @@
       letterSpacing: clamp(playFontSize * 0.18, 2, 4),
     });
 
-    const levelsFontSize = Math.round(clamp(13.5 * scale, 11, 15));
+    const levelsFontSize = Math.round(clamp(13 * scale, 11, 14.5));
     drawCeramicButton(ctx, levelsRect, 'SELECT CHAMBER', {
       hoverProgress: state.ui.levelsHover,
       pressProgress: state.ui.levelsPress,
@@ -954,16 +958,26 @@
       letterSpacing: 1.4,
     });
 
+    const activeSkin = CeramicAperture.Levels.getSkinById(state.progression.selectedSkin);
+    drawCeramicButton(ctx, skinsRect, `SKINS (${state.progression.coins} COINS)`, {
+      hoverProgress: state.ui.skinsHover,
+      pressProgress: state.ui.skinsPress,
+      fontSize: Math.round(clamp(12.5 * scale, 10.5, 14)),
+      subtle: true,
+      time: state.time,
+      letterSpacing: 1.2,
+    });
+
     // Footer hint
     const footerSize = Math.round(clamp(11 * scale, 9.5, 12.5));
     ctx.fillStyle = 'rgba(155, 186, 184, 0.56)';
     ctx.font = `400 ${footerSize}px "Segoe UI", system-ui, -apple-system, sans-serif`;
     drawTrackedText(
       ctx,
-      'ENTER TO PLAY  Â·  10 ANCIENT KILN CHAMBERS',
+      `ENTER TO PLAY  \u00b7  ACTIVE: ${activeSkin.name.toUpperCase()}  \u00b7  10 ANCIENT KILN CHAMBERS`,
       cx,
-      Math.min(height - 18, levelsY + secHeight + 22 * scale),
-      1.1
+      Math.min(height - 14, skinsY + secHeight + 18 * scale),
+      1.0
     );
 
     // Friendly little Kiln Pip spirit keeping watch beside the menu hearth
@@ -1022,11 +1036,13 @@
     const padX = clamp(28 * scale, 16, 40);
     const padY = clamp(24 * scale, 14, 32);
 
-    // Back button top-left
+    // Back button top-left & Skins button top-right
     const backW = Math.round(clamp(108 * scale, 84, 124));
     const backH = Math.round(clamp(38 * scale, 32, 44));
     const backRect = { type: 'rect', x: padX, y: padY, width: backW, height: backH };
-    const controls = { back: backRect };
+    const skinsBtnW = Math.round(clamp(132 * scale, 102, 154));
+    const skinsRect = { type: 'rect', x: width - padX - skinsBtnW, y: padY, width: skinsBtnW, height: backH };
+    const controls = { back: backRect, skins: skinsRect };
 
     drawCeramicButton(ctx, backRect, 'BACK', {
       hoverProgress: state.ui.backHover,
@@ -1035,6 +1051,14 @@
       subtle: true,
       time: state.time,
       letterSpacing: 1.5,
+    });
+    drawCeramicButton(ctx, skinsRect, 'SKINS', {
+      hoverProgress: state.ui.skinsHover,
+      pressProgress: state.ui.skinsPress,
+      fontSize: Math.round(clamp(13.5 * scale, 11.5, 15)),
+      subtle: true,
+      time: state.time,
+      letterSpacing: 1.4,
     });
 
     // Header title
@@ -1055,10 +1079,10 @@
     ctx.font = `500 ${subSize}px "Segoe UI", system-ui, sans-serif`;
     drawTrackedText(
       ctx,
-      `UNLOCKED ${state.progression.highestUnlockedLevel} / 10  Â·  SYMBOLS ${totalBestSymbols} / 30`,
+      `UNLOCKED ${state.progression.highestUnlockedLevel} / 10  \u00b7  SYMBOLS ${totalBestSymbols} / 30  \u00b7  COINS ${state.progression.coins}`,
       width * 0.5,
       padY + backH + 14 * scale,
-      1.3
+      1.2
     );
 
     // Responsive 5x2 (wide) or 2x5 (narrow) grid of all 10 chambers
@@ -1159,7 +1183,244 @@
         drawPadlockIcon(ctx, midX, cyCard + cardH * 0.36, clamp(18 * scale, 13, 22), 'rgba(124, 201, 187, 0.45)');
         ctx.fillStyle = 'rgba(155, 186, 184, 0.45)';
         ctx.font = `600 ${Math.round(clamp(12 * scale, 9.5, 13))}px "Segoe UI", system-ui, sans-serif`;
-        ctx.fillText(`CHAMBER ${lvl.id} Â· LOCKED`, midX, cyCard + cardH * 0.74);
+        ctx.fillText(`CHAMBER ${lvl.id} \u00b7 LOCKED`, midX, cyCard + cardH * 0.74);
+      }
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+    state.ui.controls = controls;
+  }
+
+  function drawSkinEmblem(ctx, r, skinId) {
+    ctx.save();
+    if (skinId === 'fire') {
+      ctx.fillStyle = '#ffe59c';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.56);
+      ctx.quadraticCurveTo(r * 0.36, -r * 0.08, 0, r * 0.46);
+      ctx.quadraticCurveTo(-r * 0.36, -r * 0.08, 0, -r * 0.56);
+      ctx.fill();
+    } else if (skinId === 'ice') {
+      ctx.strokeStyle = '#e8fbff';
+      ctx.lineWidth = Math.max(1.5, r * 0.09);
+      for (let i = 0; i < 3; i += 1) {
+        const a = (i * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * -r * 0.52, Math.sin(a) * -r * 0.52);
+        ctx.lineTo(Math.cos(a) * r * 0.52, Math.sin(a) * r * 0.52);
+        ctx.stroke();
+      }
+    } else if (skinId === 'thunder') {
+      ctx.fillStyle = '#fff9be';
+      ctx.beginPath();
+      ctx.moveTo(r * 0.12, -r * 0.54);
+      ctx.lineTo(-r * 0.22, r * 0.02);
+      ctx.lineTo(r * 0.05, r * 0.02);
+      ctx.lineTo(-r * 0.14, r * 0.54);
+      ctx.lineTo(r * 0.25, -r * 0.05);
+      ctx.lineTo(-r * 0.02, -r * 0.05);
+      ctx.closePath();
+      ctx.fill();
+    } else if (skinId === 'shadow') {
+      ctx.fillStyle = '#d6b4ff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.44, -Math.PI * 0.3, Math.PI * 1.15);
+      ctx.arc(r * 0.16, -r * 0.06, r * 0.34, Math.PI * 1.15, -Math.PI * 0.3, true);
+      ctx.closePath();
+      ctx.fill();
+    } else if (skinId === 'nature') {
+      ctx.fillStyle = '#dcfce7';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.52);
+      ctx.quadraticCurveTo(r * 0.46, -r * 0.05, 0, r * 0.48);
+      ctx.quadraticCurveTo(-r * 0.46, -r * 0.05, 0, -r * 0.52);
+      ctx.fill();
+      ctx.strokeStyle = '#166534';
+      ctx.lineWidth = Math.max(1.2, r * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.36);
+      ctx.lineTo(0, r * 0.44);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function renderSkinSelect(ctx, state, width, height, scale) {
+    const Levels = CeramicAperture.Levels;
+    const GameState = CeramicAperture.GameState;
+    const skins = Levels.getSkins();
+    const anim = state.menuAnim;
+
+    drawKilnBackdrop(ctx, width, height, state.time, 0.45);
+    drawMenuKilnAtmosphere(ctx, width, height, scale, state.time, anim.parallaxX, anim.parallaxY);
+    drawKilnFog(ctx, state.fogBands, width, height, state.time, anim.parallaxX, anim.parallaxY);
+    drawParticles(ctx, state.particles, width, height, state.time, anim.parallaxX, anim.parallaxY);
+
+    const padX = clamp(28 * scale, 16, 40);
+    const padY = clamp(22 * scale, 14, 30);
+
+    const backW = Math.round(clamp(108 * scale, 84, 124));
+    const backH = Math.round(clamp(38 * scale, 32, 44));
+    const backRect = { type: 'rect', x: padX, y: padY, width: backW, height: backH };
+    const controls = { back: backRect };
+
+    drawCeramicButton(ctx, backRect, 'BACK', {
+      hoverProgress: state.ui.backHover,
+      pressProgress: state.ui.backPress,
+      fontSize: Math.round(clamp(13.5 * scale, 11.5, 15)),
+      subtle: true,
+      time: state.time,
+      letterSpacing: 1.5,
+    });
+
+    // Header & resource summary
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const titleSize = Math.round(clamp(28 * scale, 19, 34));
+    ctx.fillStyle = PALETTE.ivory;
+    ctx.font = `700 ${titleSize}px "Palatino Linotype", "Book Antiqua", Georgia, serif`;
+    drawTrackedText(ctx, 'CHAMBER SKINS', width * 0.5, padY + backH * 0.5, 2.2);
+
+    const completedCount = state.progression.completedLevelIds.length;
+    const subSize = Math.round(clamp(12 * scale, 10, 14));
+    ctx.fillStyle = PALETTE.amberBright;
+    ctx.font = `600 ${subSize}px "Segoe UI", system-ui, sans-serif`;
+    drawTrackedText(
+      ctx,
+      `COINS: ${state.progression.coins}  \u00b7  CHAMBERS CLEARED: ${completedCount} / 10  \u00b7  PRESS F IN-GAME TO CAST`,
+      width * 0.5,
+      padY + backH + 14 * scale,
+      1.0
+    );
+
+    // Responsive 3x2 (wide) or 2x3 (narrow) skin grid
+    const cols = width >= 720 ? 3 : 2;
+    const rows = Math.ceil(skins.length / cols);
+    const gridTop = padY + backH + 40 * scale;
+    const gridBottom = height - 22 * scale;
+    const availW = Math.min(width - padX * 2, cols === 3 ? 960 : 540);
+    const availH = Math.max(240, gridBottom - gridTop);
+    const gapX = clamp(16 * scale, 10, 22);
+    const gapY = clamp(14 * scale, 8, 18);
+    const cardW = (availW - gapX * (cols - 1)) / cols;
+    const cardH = Math.min((availH - gapY * (rows - 1)) / rows, cols === 3 ? 215 * scale : 178 * scale);
+    const gridStartX = width * 0.5 - availW * 0.5;
+    const gridStartY = gridTop + Math.max(0, (availH - (cardH * rows + gapY * (rows - 1))) * 0.42);
+
+    for (let i = 0; i < skins.length; i += 1) {
+      const skin = skins[i];
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      let cxCard = gridStartX + col * (cardW + gapX);
+      const cyCard = gridStartY + row * (cardH + gapY);
+
+      if (state.ui.lockedShakeId === skin.id && state.ui.lockedShakeTimer > 0) {
+        cxCard += Math.sin(state.ui.lockedShakeTimer * 48) * 6;
+      }
+
+      const unlocked = GameState.isSkinUnlocked(state, skin.id);
+      const canUnlock = GameState.canUnlockSkin(state, skin.id);
+      const selected = state.progression.selectedSkin === skin.id;
+      const ctrlId = `skin_${skin.id}`;
+      const isHovered = state.ui.hoveredId === ctrlId;
+
+      controls[ctrlId] = {
+        type: 'rect',
+        x: cxCard,
+        y: cyCard,
+        width: cardW,
+        height: cardH,
+      };
+
+      ctx.save();
+      drawRoundedRectPath(ctx, cxCard, cyCard, cardW, cardH, 13);
+      if (selected) {
+        const cardGrad = ctx.createLinearGradient(cxCard, cyCard, cxCard, cyCard + cardH);
+        cardGrad.addColorStop(0, '#784826');
+        cardGrad.addColorStop(1, '#2b1b12');
+        ctx.fillStyle = cardGrad;
+      } else if (unlocked || canUnlock) {
+        const cardGrad = ctx.createLinearGradient(cxCard, cyCard, cxCard, cyCard + cardH);
+        cardGrad.addColorStop(0, isHovered ? '#29575f' : '#1b3e46');
+        cardGrad.addColorStop(1, isHovered ? '#12292f' : '#0b1c21');
+        ctx.fillStyle = cardGrad;
+      } else {
+        ctx.fillStyle = 'rgba(7, 20, 24, 0.88)';
+      }
+      ctx.fill();
+
+      ctx.lineWidth = selected ? 2.8 : isHovered ? 2.2 : 1.6;
+      ctx.strokeStyle = selected
+        ? PALETTE.amberBright
+        : unlocked
+          ? isHovered
+            ? PALETTE.pastelMint
+            : 'rgba(124, 201, 187, 0.55)'
+          : canUnlock
+            ? '#ffe078'
+            : 'rgba(55, 111, 116, 0.34)';
+      ctx.stroke();
+
+      const midX = cxCard + cardW * 0.5;
+      const orbR = clamp(Math.min(cardW, cardH) * 0.175, 15, 25);
+      const orbY = cyCard + cardH * 0.25;
+
+      // Skin orb preview
+      ctx.save();
+      ctx.translate(midX, orbY);
+      if (!unlocked && !canUnlock) ctx.globalAlpha = 0.45;
+      const orbGrad = ctx.createRadialGradient(-orbR * 0.3, -orbR * 0.32, orbR * 0.12, 0, 0, orbR);
+      orbGrad.addColorStop(0, skin.colors.light);
+      orbGrad.addColorStop(0.5, skin.colors.mid);
+      orbGrad.addColorStop(1, skin.colors.dark);
+      ctx.fillStyle = orbGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, orbR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = skin.colors.accent;
+      ctx.stroke();
+      drawSkinEmblem(ctx, orbR, skin.id);
+      ctx.restore();
+
+      // Skin name & power title
+      ctx.fillStyle = unlocked ? PALETTE.ivory : 'rgba(210, 224, 222, 0.78)';
+      ctx.font = `700 ${Math.round(clamp(13.5 * scale, 10.5, 15.5))}px "Palatino Linotype", Georgia, serif`;
+      ctx.fillText(skin.name.toUpperCase(), midX, cyCard + cardH * 0.49);
+
+      ctx.fillStyle = skin.id === 'ceramic' ? PALETTE.mutedText : skin.colors.light;
+      ctx.font = `600 ${Math.round(clamp(11 * scale, 9, 12.5))}px "Segoe UI", system-ui, sans-serif`;
+      const powerLine = skin.cooldown > 0 ? `${skin.powerName} (${skin.cooldown.toFixed(1)}s)` : 'Classic Glaze';
+      ctx.fillText(powerLine, midX, cyCard + cardH * 0.62);
+
+      // Power short description
+      ctx.fillStyle = 'rgba(182, 210, 206, 0.72)';
+      ctx.font = `400 ${Math.round(clamp(10 * scale, 8.5, 11.5))}px "Segoe UI", system-ui, sans-serif`;
+      ctx.fillText(skin.powerDesc, midX, cyCard + cardH * 0.73);
+
+      // Action / status pill at bottom
+      const statusY = cyCard + cardH * 0.87;
+      ctx.font = `700 ${Math.round(clamp(10.5 * scale, 8.8, 12))}px "Segoe UI", system-ui, sans-serif`;
+      if (selected) {
+        ctx.fillStyle = PALETTE.amberBright;
+        ctx.fillText('EQUIPPED', midX, statusY);
+      } else if (unlocked) {
+        ctx.fillStyle = PALETTE.pastelMint;
+        ctx.fillText('CLICK TO EQUIP', midX, statusY);
+      } else if (canUnlock) {
+        ctx.fillStyle = '#ffe58c';
+        ctx.fillText(`UNLOCK \u00b7 ${skin.cost} COINS`, midX, statusY);
+      } else {
+        const hasLevel = state.progression.completedLevelIds.includes(skin.requiredLevel);
+        const reqLabel = hasLevel
+          ? `NEED ${skin.cost} COINS`
+          : `CLEAR LVL ${skin.requiredLevel} + ${skin.cost} COINS`;
+        drawPadlockIcon(ctx, cxCard + 22, statusY - 1, clamp(10 * scale, 8, 12), 'rgba(242, 164, 68, 0.65)');
+        ctx.fillStyle = 'rgba(242, 164, 68, 0.85)';
+        ctx.fillText(reqLabel, midX + 6, statusY);
       }
 
       ctx.restore();
@@ -1200,17 +1461,20 @@
     ctx.restore();
   }
 
-  function drawCeramicAdventurer(ctx, player, time) {
+  function drawCeramicAdventurer(ctx, player, time, skinDef) {
     const r = player.radius;
     const blinkCycle = (time * 0.35 + 0.2) % 1;
     const isBlinking = blinkCycle > 0.95;
+    const activeSkin = skinDef || CeramicAperture.Levels.getSkinById('ceramic');
+    const colors = activeSkin.colors;
 
     // Subtle idle breathing & airborne velocity stretch (purely visual, zero hitbox effect)
     const isIdle = player.grounded && Math.abs(player.vx) < 8;
     const idlePulse = isIdle ? Math.sin(time * 3.2) * 0.018 : 0;
     const airStretch = !player.grounded ? clamp(Math.abs(player.vy) / 1400, 0, 0.09) : 0;
-    const renderScaleX = player.squashX * (1 - idlePulse * 0.6 - airStretch * 0.55);
-    const renderScaleY = player.squashY * (1 + idlePulse + airStretch);
+    const castKick = player.attackAnimTimer > 0 ? Math.sin((player.attackAnimTimer / 0.28) * Math.PI) * 0.14 : 0;
+    const renderScaleX = player.squashX * (1 - idlePulse * 0.6 - airStretch * 0.55 + castKick * 0.7);
+    const renderScaleY = player.squashY * (1 + idlePulse + airStretch - castKick * 0.4);
 
     ctx.save();
     ctx.translate(player.x, player.y + r * (1 - renderScaleY));
@@ -1221,33 +1485,47 @@
       ctx.globalAlpha = 0.55 + Math.sin(time * 28) * 0.35;
     }
 
-    // Soft golden-mint ground aura around adventurer
-    const aura = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.75);
-    aura.addColorStop(0, 'rgba(255, 218, 148, 0.26)');
+    // Soft skin-tinted aura around adventurer
+    const aura = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.8);
+    aura.addColorStop(0, activeSkin.id === 'ceramic' ? 'rgba(255, 218, 148, 0.26)' : `${colors.light}55`);
     aura.addColorStop(1, 'rgba(5, 16, 19, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 1.75, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 1.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Glazed ceramic sphere body
+    // Attack cast flare wave on cast
+    if (player.attackAnimTimer > 0) {
+      const castProgress = 1 - player.attackAnimTimer / 0.28;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - castProgress);
+      ctx.strokeStyle = colors.light;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(player.facing * r * 0.4, 0, r * (1.1 + castProgress * 1.15), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Glazed ceramic sphere body with active skin palette
     const bodyGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.15, 0, 0, r);
-    bodyGrad.addColorStop(0, '#99e6d8');
-    bodyGrad.addColorStop(0.45, '#3b8c8e');
-    bodyGrad.addColorStop(1, '#143c44');
+    bodyGrad.addColorStop(0, colors.light);
+    bodyGrad.addColorStop(0.45, colors.mid);
+    bodyGrad.addColorStop(1, colors.dark);
     ctx.fillStyle = bodyGrad;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rotating engraved golden ceramic band & spokes showing roll motion clearly
+    // Rotating engraved skin band & motif showing roll motion
     ctx.save();
     ctx.beginPath();
     ctx.arc(0, 0, r - 1, 0, Math.PI * 2);
     ctx.clip();
     ctx.rotate(player.rollAngle);
 
-    ctx.strokeStyle = 'rgba(242, 164, 68, 0.75)';
+    ctx.strokeStyle = colors.accent;
+    ctx.globalAlpha = 0.72;
     ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.moveTo(-r, 0);
@@ -1256,16 +1534,22 @@
     ctx.lineTo(0, r);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(255, 232, 175, 0.62)';
+    ctx.strokeStyle = colors.light;
+    ctx.globalAlpha = 0.55;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2);
     ctx.stroke();
+
+    if (activeSkin.id !== 'ceramic') {
+      ctx.globalAlpha = 0.45;
+      drawSkinEmblem(ctx, r * 0.95, activeSkin.id);
+    }
     ctx.restore();
 
     // Crisp cartoon ink outline
     ctx.lineWidth = 2.4;
-    ctx.strokeStyle = PALETTE.inkStroke;
+    ctx.strokeStyle = activeSkin.id === 'shadow' ? '#3d245e' : PALETTE.inkStroke;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
@@ -1415,7 +1699,7 @@
     ctx.restore();
   }
 
-  function drawWorldEntities(ctx, world, worldScale, camX, offsetY, hoveredId) {
+  function drawWorldEntities(ctx, world, worldScale, camX, offsetY, hoveredId, skinDef) {
     const time = world.time;
 
     // Secret Zones (render alcoves + fading shadow veil)
@@ -1589,9 +1873,51 @@
       ctx.restore();
     }
 
+    // Collectible Kiln Coins
+    if (world.coins && world.coins.length > 0) {
+      for (let i = 0; i < world.coins.length; i += 1) {
+        const coin = world.coins[i];
+        if (coin.collected) continue;
+        const bobY = coin.y + Math.sin(time * 3.4 + i * 1.1) * 3.5;
+        ctx.save();
+        ctx.translate(coin.x, bobY);
+
+        const coinGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, 17);
+        coinGlow.addColorStop(0, 'rgba(255, 224, 128, 0.45)');
+        coinGlow.addColorStop(1, 'rgba(242, 164, 68, 0)');
+        ctx.fillStyle = coinGlow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.fill();
+
+        const spinW = 0.72 + Math.abs(Math.cos(time * 3.2 + i)) * 0.28;
+        ctx.scale(spinW, 1);
+        const coinGrad = ctx.createRadialGradient(-3, -3, 1.5, 0, 0, 10);
+        coinGrad.addColorStop(0, '#fff3b8');
+        coinGrad.addColorStop(0.55, '#f2a444');
+        coinGrad.addColorStop(1, '#9c5616');
+        ctx.fillStyle = coinGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 245, 200, 0.78)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     // Hazards
     for (let i = 0; i < world.hazards.length; i += 1) {
       const h = world.hazards[i];
+      if (h.defeated) continue;
+      const isFrozen = (h.frozenTimer || 0) > 0;
       ctx.save();
       if (h.type === 'emberSpike') {
         const count = Math.max(3, Math.floor(h.w / 14));
@@ -1611,7 +1937,7 @@
         }
       } else {
         if (h.type === 'pendulum') {
-          ctx.strokeStyle = 'rgba(240, 177, 145, 0.6)';
+          ctx.strokeStyle = isFrozen ? 'rgba(165, 243, 252, 0.75)' : 'rgba(240, 177, 145, 0.6)';
           ctx.lineWidth = 2.4;
           ctx.beginPath();
           ctx.moveTo(h.baseX, h.baseY);
@@ -1619,9 +1945,9 @@
           ctx.stroke();
         }
         ctx.translate(h.curX, h.curY);
-        ctx.rotate(time * 3.4);
+        ctx.rotate(isFrozen ? (h.enemyTime || 0) * 3.4 : time * 3.4);
         const spikes = 8;
-        ctx.fillStyle = '#e85d3f';
+        ctx.fillStyle = isFrozen ? '#38bdf8' : '#e85d3f';
         ctx.beginPath();
         for (let k = 0; k < spikes * 2; k += 1) {
           const a = (k / (spikes * 2)) * Math.PI * 2;
@@ -1635,10 +1961,27 @@
         ctx.strokeStyle = PALETTE.inkStroke;
         ctx.stroke();
 
-        ctx.fillStyle = '#ffd584';
+        ctx.fillStyle = isFrozen ? '#e0f7ff' : '#ffd584';
         ctx.beginPath();
         ctx.arc(0, 0, h.radius * 0.36, 0, Math.PI * 2);
         ctx.fill();
+
+        if (isFrozen) {
+          ctx.rotate(-((h.enemyTime || 0) * 3.4));
+          ctx.fillStyle = 'rgba(186, 244, 255, 0.42)';
+          ctx.strokeStyle = '#e0f7ff';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let k = 0; k < 6; k += 1) {
+            const a = (k / 6) * Math.PI * 2;
+            const cr = h.radius * (k % 2 === 0 ? 1.32 : 1.06);
+            if (k === 0) ctx.moveTo(Math.cos(a) * cr, Math.sin(a) * cr);
+            else ctx.lineTo(Math.cos(a) * cr, Math.sin(a) * cr);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -1712,8 +2055,120 @@
     drawStarSparkle(ctx, ex, ey + 12, 14 + Math.sin(time * 3) * 3, 0.9, '#fff9e2');
     ctx.restore();
 
+    // Special elemental projectiles (Fireball, Frost Shard, Shadow Wave, Energy Leaf)
+    if (world.projectiles && world.projectiles.length > 0) {
+      for (let i = 0; i < world.projectiles.length; i += 1) {
+        const proj = world.projectiles[i];
+        const lifeRatio = clamp(proj.life / Math.max(0.01, proj.maxLife), 0, 1);
+        ctx.save();
+        ctx.translate(proj.x, proj.y);
+        if (proj.vx < 0) ctx.scale(-1, 1);
+        ctx.globalAlpha = Math.min(1, lifeRatio * 3.2);
+
+        if (proj.kind === 'fire') {
+          const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, proj.radius * 2);
+          glow.addColorStop(0, 'rgba(255, 226, 120, 0.85)');
+          glow.addColorStop(1, 'rgba(234, 88, 12, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, proj.radius * 2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ff6b2b';
+          ctx.beginPath();
+          ctx.moveTo(proj.radius * 1.25, 0);
+          ctx.quadraticCurveTo(0, -proj.radius * 0.95, -proj.radius * 1.35, -proj.radius * 0.35);
+          ctx.quadraticCurveTo(-proj.radius * 0.7, 0, -proj.radius * 1.35, proj.radius * 0.35);
+          ctx.quadraticCurveTo(0, proj.radius * 0.95, proj.radius * 1.25, 0);
+          ctx.fill();
+
+          ctx.fillStyle = '#fff3b0';
+          ctx.beginPath();
+          ctx.arc(proj.radius * 0.25, 0, proj.radius * 0.48, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (proj.kind === 'ice') {
+          ctx.rotate(proj.angle * 0.25);
+          ctx.fillStyle = '#7dd3fc';
+          ctx.strokeStyle = '#e0f7ff';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(proj.radius * 1.35, 0);
+          ctx.lineTo(0, -proj.radius * 0.72);
+          ctx.lineTo(-proj.radius * 1.15, 0);
+          ctx.lineTo(0, proj.radius * 0.72);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (proj.kind === 'shadow') {
+          const sGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, proj.radius * 1.9);
+          sGlow.addColorStop(0, 'rgba(192, 132, 252, 0.75)');
+          sGlow.addColorStop(1, 'rgba(46, 16, 101, 0)');
+          ctx.fillStyle = sGlow;
+          ctx.beginPath();
+          ctx.arc(0, 0, proj.radius * 1.9, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#9333ea';
+          ctx.strokeStyle = '#e9d5ff';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(-proj.radius * 0.25, 0, proj.radius * 1.05, -Math.PI * 0.45, Math.PI * 0.45);
+          ctx.quadraticCurveTo(proj.radius * 0.2, 0, -proj.radius * 0.25, -proj.radius * 1.02);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (proj.kind === 'nature') {
+          ctx.rotate(proj.angle);
+          ctx.fillStyle = '#4ade80';
+          ctx.strokeStyle = '#14532d';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(proj.radius * 1.3, 0);
+          ctx.quadraticCurveTo(0, -proj.radius * 0.85, -proj.radius * 1.25, 0);
+          ctx.quadraticCurveTo(0, proj.radius * 0.85, proj.radius * 1.3, 0);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-proj.radius * 0.9, 0);
+          ctx.lineTo(proj.radius * 0.95, 0);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // Instant Thunder Lightning Arcs
+    if (world.lightningArcs && world.lightningArcs.length > 0) {
+      for (let i = 0; i < world.lightningArcs.length; i += 1) {
+        const arc = world.lightningArcs[i];
+        const alpha = clamp(arc.life / Math.max(0.01, arc.maxLife), 0, 1);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 5;
+        ctx.shadowColor = '#fef08a';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        const segs = 7;
+        for (let s = 0; s <= segs; s += 1) {
+          const t = s / segs;
+          const px = arc.x0 + (arc.x1 - arc.x0) * t;
+          const jitter = s === 0 || s === segs ? 0 : Math.sin(time * 75 + s * 4.7 + i) * 14;
+          const py = arc.y0 + (arc.y1 - arc.y0) * t + jitter;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     // Playable Ceramic Adventurer
-    drawCeramicAdventurer(ctx, world.player, time);
+    drawCeramicAdventurer(ctx, world.player, time, skinDef);
 
     // FX particles (soft dust puffs + twinkling 4-point sparkles)
     for (let i = 0; i < world.fxParticles.length; i += 1) {
@@ -1872,7 +2327,7 @@
     ctx.font = `600 ${Math.round(clamp(10.5 * scale, 9, 12))}px "Segoe UI", system-ui, sans-serif`;
     drawTrackedText(
       ctx,
-      ap.solved ? 'IRIS SEAL AWAKENED!' : ap.isNear ? 'RESONANCE NEAR Â· HOLD STEADY' : 'DRAG RING TO ALIGN Â· SLIDER TO FOCUS',
+      ap.solved ? 'IRIS SEAL AWAKENED!' : ap.isNear ? 'RESONANCE NEAR \u00b7 HOLD STEADY' : 'DRAG RING TO ALIGN \u00b7 SLIDER TO FOCUS',
       irisCx,
       sliderY - 18 * scale,
       1
@@ -1924,6 +2379,7 @@
   function renderPlatformerWorld(ctx, state, width, height, scale) {
     const world = state.platformer;
     if (!world) return;
+    const activeSkin = CeramicAperture.Levels.getSkinById(state.progression.selectedSkin);
 
     const worldScale = CeramicAperture.Platformer
       ? CeramicAperture.Platformer.getWorldScale(world, height)
@@ -1938,7 +2394,7 @@
     ctx.save();
     ctx.translate(-camX * worldScale, offsetY - world.camera.y * worldScale);
     ctx.scale(worldScale, worldScale);
-    const apertureZones = drawWorldEntities(ctx, world, worldScale, camX, offsetY - world.camera.y * worldScale, state.ui.hoveredId);
+    const apertureZones = drawWorldEntities(ctx, world, worldScale, camX, offsetY - world.camera.y * worldScale, state.ui.hoveredId, activeSkin);
     ctx.restore();
 
     // Top HUD bar
@@ -1952,15 +2408,31 @@
     const headerSize = Math.round(clamp(17 * scale, 13, 21));
     ctx.fillStyle = PALETTE.amberBright;
     ctx.font = `700 ${headerSize}px "Palatino Linotype", Georgia, serif`;
-    ctx.fillText(`CHAMBER ${lvl.roman}  Â·  ${lvl.title.toUpperCase()}`, padX, padY);
+    ctx.fillText(`CHAMBER ${lvl.roman}  \u00b7  ${lvl.title.toUpperCase()}`, padX, padY);
 
     const subSize = Math.round(clamp(12 * scale, 10, 14));
     ctx.fillStyle = PALETTE.pastelMint;
     ctx.font = `600 ${subSize}px "Segoe UI", system-ui, sans-serif`;
     ctx.fillText(
-      `SYMBOLS ${world.collectedCount} / ${world.totalSymbols}  Â·  IRIS ${world.apertures.filter((a) => a.solved).length} / ${world.apertures.length}`,
+      `SYMBOLS ${world.collectedCount} / ${world.totalSymbols}  \u00b7  IRIS ${world.apertures.filter((a) => a.solved).length} / ${world.apertures.length}  \u00b7  COINS ${state.progression.coins}`,
       padX,
       padY + headerSize + 6
+    );
+
+    const powerSubSize = Math.round(clamp(11 * scale, 9.5, 13));
+    const cd = world.player.powerCooldown || 0;
+    const powerStatus =
+      activeSkin.id === 'ceramic'
+        ? 'NO SPECIAL POWER'
+        : cd > 0.05
+          ? `COOLDOWN ${cd.toFixed(1)}s`
+          : 'READY [F]';
+    ctx.fillStyle = activeSkin.id === 'ceramic' ? PALETTE.mutedText : activeSkin.colors.light;
+    ctx.font = `600 ${powerSubSize}px "Segoe UI", system-ui, sans-serif`;
+    ctx.fillText(
+      `SKIN: ${activeSkin.name.toUpperCase()}  \u00b7  POWER: ${activeSkin.powerName.toUpperCase()} (${powerStatus})`,
+      padX,
+      padY + headerSize + subSize + 11
     );
     ctx.restore();
 
@@ -2119,19 +2591,73 @@
       state.ui.controls = completeControls;
       return;
     } else {
-      // Register clickable in-world Iris pedestals & show bottom control hint
+      // Register clickable in-world Iris pedestals & special power Attack button
       Object.assign(controls, apertureZones);
+
+      const atkW = Math.round(clamp(124 * scale, 96, 146));
+      const atkH = Math.round(clamp(42 * scale, 34, 48));
+      const atkX = width - padX - atkW;
+      const atkY = height - atkH - clamp(14 * scale, 10, 20);
+      const atkRect = { type: 'rect', x: atkX, y: atkY, width: atkW, height: atkH };
+      controls.powerAttack = atkRect;
+
+      const hasPower = activeSkin.id !== 'ceramic' && CeramicAperture.GameState.isSkinUnlocked(state, activeSkin.id);
+      const cd = world.player.powerCooldown || 0;
+      const maxCd = Math.max(0.1, world.player.powerMaxCooldown || activeSkin.cooldown || 1);
+      const ready = hasPower && cd <= 0.02;
+
+      ctx.save();
+      drawRoundedRectPath(ctx, atkX, atkY, atkW, atkH, 10);
+      if (!hasPower) {
+        ctx.fillStyle = 'rgba(10, 24, 28, 0.72)';
+      } else if (ready) {
+        const atkGrad = ctx.createLinearGradient(atkX, atkY, atkX, atkY + atkH);
+        atkGrad.addColorStop(0, activeSkin.colors.mid);
+        atkGrad.addColorStop(1, activeSkin.colors.dark);
+        ctx.fillStyle = atkGrad;
+      } else {
+        ctx.fillStyle = 'rgba(12, 28, 33, 0.88)';
+      }
+      ctx.fill();
+
+      // Cooldown fill bar inside Attack button
+      if (hasPower && cd > 0) {
+        const readyRatio = clamp(1 - cd / maxCd, 0, 1);
+        ctx.save();
+        drawRoundedRectPath(ctx, atkX, atkY, atkW, atkH, 10);
+        ctx.clip();
+        ctx.fillStyle = `${activeSkin.colors.mid}66`;
+        ctx.fillRect(atkX, atkY, atkW * readyRatio, atkH);
+        ctx.restore();
+      }
+
+      ctx.lineWidth = ready && state.ui.hoveredId === 'powerAttack' ? 2.6 : 1.8;
+      ctx.strokeStyle = !hasPower
+        ? 'rgba(85, 125, 130, 0.4)'
+        : ready
+          ? activeSkin.colors.light
+          : 'rgba(155, 186, 184, 0.45)';
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = !hasPower ? PALETTE.mutedText : PALETTE.ivory;
+      ctx.font = `700 ${Math.round(clamp(12 * scale, 10, 13.5))}px "Segoe UI", system-ui, sans-serif`;
+      const atkLabel = !hasPower ? 'POWER [LOCKED]' : ready ? 'ATTACK [F]' : `WAIT ${cd.toFixed(1)}s`;
+      ctx.fillText(atkLabel, atkX + atkW * 0.5, atkY + atkH * 0.52);
+      ctx.restore();
 
       ctx.save();
       const hintText =
-        width < 540
-          ? 'A/D MOVE Â· SPACE JUMP Â· E/CLICK IRIS Â· R RETRY'
-          : 'A/D OR â†/â†’ MOVE  Â·  W/SPACE JUMP  Â·  E OR CLICK IRIS  Â·  R RETRY';
-      const hintSize = Math.round(clamp(11.5 * scale, 9.5, 13));
+        width < 640
+          ? 'A/D MOVE \u00b7 SPACE JUMP \u00b7 F POWER \u00b7 E IRIS \u00b7 R RETRY'
+          : 'A/D OR \u2190/\u2192 MOVE  \u00b7  W/SPACE JUMP  \u00b7  F POWER  \u00b7  E/CLICK IRIS  \u00b7  R RETRY';
+      const hintSize = Math.round(clamp(11 * scale, 9, 12.5));
       ctx.font = `500 ${hintSize}px "Segoe UI", system-ui, sans-serif`;
-      const bannerW = clamp(ctx.measureText(hintText).width + 38, 220, width - padX * 2);
+      const maxHintW = Math.max(180, atkX - padX * 2);
+      const bannerW = clamp(ctx.measureText(hintText).width + 30, 180, maxHintW);
       const bannerH = Math.round(clamp(34 * scale, 28, 40));
-      const bannerX = width * 0.5 - bannerW * 0.5;
+      const bannerX = Math.max(padX, Math.min(width * 0.5 - bannerW * 0.5, atkX - bannerW - 12));
       const bannerY = height - bannerH - clamp(14 * scale, 10, 20);
 
       drawRoundedRectPath(ctx, bannerX, bannerY, bannerW, bannerH, 8);
@@ -2144,7 +2670,7 @@
       ctx.fillStyle = PALETTE.ivory;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(hintText, width * 0.5, bannerY + bannerH * 0.52);
+      ctx.fillText(hintText, bannerX + bannerW * 0.5, bannerY + bannerH * 0.52, bannerW - 16);
       ctx.restore();
     }
 
@@ -2194,6 +2720,8 @@
       renderMainMenu(ctx, state, width, height, scale);
     } else if (state.scene === SCENES.LEVEL_SELECT) {
       renderLevelSelect(ctx, state, width, height, scale);
+    } else if (state.scene === SCENES.SKIN_SELECT) {
+      renderSkinSelect(ctx, state, width, height, scale);
     } else if (state.scene === SCENES.PLAYING) {
       renderPlatformerWorld(ctx, state, width, height, scale);
     }

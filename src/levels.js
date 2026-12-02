@@ -11,6 +11,75 @@
 
   const TOTAL_CHAMBERS = 10;
 
+  const SKIN_CATALOG = [
+    {
+      id: 'ceramic',
+      name: 'Ceramic Orb',
+      subtitle: 'Original Reliquary',
+      powerName: 'None',
+      powerDesc: 'Classic stoneware shell',
+      cooldown: 0,
+      requiredLevel: 0,
+      cost: 0,
+      colors: { light: '#99e6d8', mid: '#3b8c8e', dark: '#143c44', accent: '#f2a444' },
+    },
+    {
+      id: 'fire',
+      name: 'Fire Skin',
+      subtitle: 'Blazing Kiln Glaze',
+      powerName: 'Fireball',
+      powerDesc: 'Shoots fire to defeat enemies',
+      cooldown: 2.2,
+      requiredLevel: 1,
+      cost: 15,
+      colors: { light: '#ffe29a', mid: '#e86a2c', dark: '#6b1d12', accent: '#ffd56b' },
+    },
+    {
+      id: 'ice',
+      name: 'Ice Skin',
+      subtitle: 'Frost Porcelain',
+      powerName: 'Frost Shard',
+      powerDesc: 'Temporarily freezes enemies',
+      cooldown: 2.0,
+      requiredLevel: 2,
+      cost: 25,
+      colors: { light: '#e2fbff', mid: '#5cc4e8', dark: '#184b6e', accent: '#b3f4ff' },
+    },
+    {
+      id: 'thunder',
+      name: 'Thunder Skin',
+      subtitle: 'Storm-Fired Seal',
+      powerName: 'Lightning Arc',
+      powerDesc: 'Strikes enemies with lightning',
+      cooldown: 2.6,
+      requiredLevel: 4,
+      cost: 40,
+      colors: { light: '#fff6b0', mid: '#d9a426', dark: '#2d3561', accent: '#7ce8ff' },
+    },
+    {
+      id: 'shadow',
+      name: 'Shadow Skin',
+      subtitle: 'Obsidian Void',
+      powerName: 'Shadow Wave',
+      powerDesc: 'Fires dark crescent to defeat foes',
+      cooldown: 2.4,
+      requiredLevel: 6,
+      cost: 55,
+      colors: { light: '#c39cf5', mid: '#4b3078', dark: '#110b21', accent: '#8c69ff' },
+    },
+    {
+      id: 'nature',
+      name: 'Nature Skin',
+      subtitle: 'Verdant Celadon',
+      powerName: 'Energy Leaf',
+      powerDesc: 'Launches glowing leaf to defeat foes',
+      cooldown: 2.1,
+      requiredLevel: 8,
+      cost: 70,
+      colors: { light: '#d8ffb8', mid: '#46a868', dark: '#154229', accent: '#9df77c' },
+    },
+  ];
+
   const CHAMBER_DEFINITIONS = [
     // LEVEL 1: Sunlit Threshold — Gentle intro: jumping, upper secret shelf, floor switch, first Iris bridge
     {
@@ -680,6 +749,32 @@
     return currentLevelId + 1;
   }
 
+  function getSkins() {
+    return SKIN_CATALOG.slice();
+  }
+
+  function getSkinById(skinId) {
+    return SKIN_CATALOG.find((s) => s.id === skinId) || SKIN_CATALOG[0];
+  }
+
+  function getCoinsForLevel(levelDef) {
+    if (!levelDef) return [];
+    if (Array.isArray(levelDef.coins) && levelDef.coins.length > 0) {
+      return levelDef.coins;
+    }
+    // Derive 5 deterministic kiln coin placements along reachable main platforms
+    const coins = [];
+    const mainPlats = levelDef.platforms.filter((p) => !p.hiddenUntilIris && p.id !== 'p_sec' && p.id !== 'p_step');
+    for (let i = 0; i < mainPlats.length && coins.length < 5; i += 1) {
+      const p = mainPlats[i];
+      if (p.w < 120) continue;
+      const cx = Math.round(p.x + p.w * (i === 0 ? 0.62 : 0.48));
+      const cy = Math.round(p.y - 42);
+      coins.push({ id: `c_${levelDef.id}_${coins.length + 1}`, x: cx, y: cy });
+    }
+    return coins;
+  }
+
   CeramicAperture.Levels = {
     TOTAL_CHAMBERS,
     getTotalChambers,
@@ -687,5 +782,8 @@
     getLevelById,
     isLevelUnlocked,
     getNextLevelId,
+    getSkins,
+    getSkinById,
+    getCoinsForLevel,
   };
 })();
