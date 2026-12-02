@@ -296,7 +296,9 @@
         attackSkinId: null,
         hp: 100,
         maxHp: 100,
+        displayHp: 100,
         hurtInvuln: 0,
+        damageFlash: 0,
         hasRelic: false,
         checkpointX: levelDef.spawn.x,
         checkpointY: levelDef.spawn.y,
@@ -331,6 +333,7 @@
       coinsCollectedInRun: 0,
       totalSymbols: symbols.length,
       deaths: 0,
+      damageVignette: 0,
       levelComplete: false,
       completeTimer: 0,
       fxParticles: [],
@@ -415,9 +418,11 @@
     p.jumpBufferTimer = 0;
     p.squashX = 0.8;
     p.squashY = 1.2;
-    p.respawnFlash = 0.55;
-    p.hurtInvuln = 0.75;
+    p.respawnFlash = 0.65;
+    p.hurtInvuln = 1.0;
+    p.damageFlash = 0;
     p.hp = p.maxHp;
+    p.displayHp = p.maxHp;
     world.projectiles.length = 0;
     world.lightningArcs.length = 0;
     world.bossShots.length = 0;
@@ -437,13 +442,17 @@
     if (p.hurtInvuln > 0) return;
 
     p.hp = Math.max(0, p.hp - amount);
-    p.hurtInvuln = 1.05;
-    p.respawnFlash = 0.45;
+    p.hurtInvuln = 1.4;
+    p.damageFlash = 0.24;
+    p.respawnFlash = 1.4;
+    world.damageVignette = 0.45;
     const dir = knockFromX !== undefined ? (p.x >= knockFromX ? 1 : -1) : -p.facing;
-    p.vx = dir * 190;
-    p.vy = -240;
+    p.vx = dir * 205;
+    p.vy = -250;
+    p.squashX = 1.25;
+    p.squashY = 0.78;
     p.grounded = false;
-    spawnFx(world, p.x, p.y, 10, '#ff7b47', 0.9, 'sparkle');
+    spawnFx(world, p.x, p.y, 12, '#ff6b4a', 0.95, 'sparkle');
 
     if (p.hp <= 0) {
       respawnAtCheckpoint(world);
@@ -459,6 +468,7 @@
     world.player.hasRelic = true;
     world.player.maxHp = 140;
     world.player.hp = 140;
+    world.player.displayHp = 140;
     spawnFx(world, eq.x, eq.y - 16, 26, '#ffe49e', 1.25, 'sparkle');
     spawnFx(world, world.player.x, world.player.y, 20, '#7cc9bb', 1.15, 'sparkle');
     if (CeramicAperture.Audio) {
@@ -1272,6 +1282,15 @@
     }
     if (p.hurtInvuln > 0) {
       p.hurtInvuln = Math.max(0, p.hurtInvuln - dt);
+    }
+    if (p.damageFlash > 0) {
+      p.damageFlash = Math.max(0, p.damageFlash - dt);
+    }
+    if (world.damageVignette > 0) {
+      world.damageVignette = Math.max(0, world.damageVignette - dt * 1.4);
+    }
+    if (p.displayHp !== undefined) {
+      p.displayHp += (p.hp - p.displayHp) * Math.min(1, dt * 8);
     }
     if (p.attackAnimTimer > 0) {
       p.attackAnimTimer = Math.max(0, p.attackAnimTimer - dt);

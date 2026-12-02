@@ -1481,8 +1481,22 @@
     ctx.rotate(player.visualLean || 0);
     ctx.scale(renderScaleX, renderScaleY);
 
-    if (player.respawnFlash > 0) {
-      ctx.globalAlpha = 0.55 + Math.sin(time * 28) * 0.35;
+    if (player.hurtInvuln > 0 || player.respawnFlash > 0) {
+      ctx.globalAlpha = 0.58 + Math.sin(time * 26) * 0.34;
+    }
+
+    // Invulnerability protection shield bubble during recovery
+    if (player.hurtInvuln > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.55 + Math.sin(time * 16) * 0.25;
+      ctx.strokeStyle = '#7ce8ff';
+      ctx.fillStyle = 'rgba(124, 232, 255, 0.14)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Soft skin-tinted aura around adventurer
@@ -1520,11 +1534,17 @@
       ctx.restore();
     }
 
-    // Glazed ceramic sphere body with active skin palette
+    // Glazed ceramic sphere body with active skin palette (and brief coral damage flash)
     const bodyGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.15, 0, 0, r);
-    bodyGrad.addColorStop(0, colors.light);
-    bodyGrad.addColorStop(0.45, colors.mid);
-    bodyGrad.addColorStop(1, colors.dark);
+    if (player.damageFlash > 0) {
+      bodyGrad.addColorStop(0, '#ffd6cc');
+      bodyGrad.addColorStop(0.5, '#ff5e3a');
+      bodyGrad.addColorStop(1, '#7a1911');
+    } else {
+      bodyGrad.addColorStop(0, colors.light);
+      bodyGrad.addColorStop(0.45, colors.mid);
+      bodyGrad.addColorStop(1, colors.dark);
+    }
     ctx.fillStyle = bodyGrad;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -2955,22 +2975,40 @@
       padY + headerSize + subSize + 11
     );
 
-    // Player Health Bar
+    // Subtle coral screen-edge damage vignette on hit
+    if (world.damageVignette > 0) {
+      ctx.save();
+      const vig = ctx.createRadialGradient(width * 0.5, height * 0.5, Math.min(width, height) * 0.25, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
+      vig.addColorStop(0, 'rgba(255, 80, 50, 0)');
+      vig.addColorStop(1, `rgba(255, 72, 48, ${Math.min(0.42, world.damageVignette).toFixed(3)})`);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+    }
+
+    // Player Health Bar with smooth trailing damage indicator
     const hpBarY = padY + headerSize + subSize + powerSubSize + 18;
     const hpBarW = Math.round(clamp(172 * scale, 130, 210));
     const hpBarH = Math.round(clamp(12 * scale, 10, 15));
     const hpRatio = clamp(world.player.hp / Math.max(1, world.player.maxHp), 0, 1);
+    const dispHp = world.player.displayHp !== undefined ? world.player.displayHp : world.player.hp;
+    const dispRatio = clamp(dispHp / Math.max(1, world.player.maxHp), 0, 1);
 
     drawRoundedRectPath(ctx, padX, hpBarY, hpBarW, hpBarH, 6);
     ctx.fillStyle = 'rgba(5, 16, 19, 0.85)';
     ctx.fill();
+    if (dispRatio > hpRatio) {
+      drawRoundedRectPath(ctx, padX + 2, hpBarY + 2, (hpBarW - 4) * dispRatio, hpBarH - 4, 4);
+      ctx.fillStyle = 'rgba(255, 110, 82, 0.75)';
+      ctx.fill();
+    }
     if (hpRatio > 0) {
       drawRoundedRectPath(ctx, padX + 2, hpBarY + 2, (hpBarW - 4) * hpRatio, hpBarH - 4, 4);
       ctx.fillStyle = world.player.hasRelic ? '#ffe078' : hpRatio > 0.35 ? '#4ade80' : '#ff6b4a';
       ctx.fill();
     }
     ctx.lineWidth = 1.4;
-    ctx.strokeStyle = world.player.hasRelic ? PALETTE.amberBright : 'rgba(124, 201, 187, 0.55)';
+    ctx.strokeStyle = world.player.hurtInvuln > 0 ? '#7ce8ff' : world.player.hasRelic ? PALETTE.amberBright : 'rgba(124, 201, 187, 0.55)';
     drawRoundedRectPath(ctx, padX, hpBarY, hpBarW, hpBarH, 6);
     ctx.stroke();
 
