@@ -1,12 +1,16 @@
 /**
  * Input handling module for Ceramic Aperture.
- * Maps mouse, touch, and keyboard input to canvas coordinates and UI controls.
+ * Supports MENU, LEVEL_SELECT, side-scrolling platformer movement/jumping,
+ * and interactive Golden Iris Aperture tuning via mouse, touch, wheel, and keyboard.
  */
 (() => {
   const CeramicAperture = (window.CeramicAperture = window.CeramicAperture || {});
 
   function isPointInControl(x, y, control) {
     if (!control) return false;
+    if (control.type === 'circle') {
+      return Math.hypot(x - control.cx, y - control.cy) <= control.radius;
+    }
     return (
       x >= control.x &&
       x <= control.x + control.width &&
@@ -28,7 +32,19 @@
 
   function attachInput(canvas, state) {
     const GameState = CeramicAperture.GameState;
+    const Puzzle = CeramicAperture.Puzzle;
+    const Platformer = CeramicAperture.Platformer;
+    const Audio = CeramicAperture.Audio;
     const { SCENES } = GameState;
+
+    let dragStartPointerAngle = 0;
+    let dragStartPuzzleAngle = 0;
+
+    function getActiveAperture() {
+      const world = state.platformer;
+      if (!world || !world.activeApertureId) return null;
+      return world.apertures.find((a) => a.id === world.activeApertureId) || null;
+    }
 
     function getCanvasPoint(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
@@ -44,6 +60,20 @@
       };
     }
 
+    function updateCursor(hitId) {
+      if (state.ui.activeDragId === 'irisDial' || state.ui.activeDragId === 'focusSlider') {
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+      if (hitId === 'irisDial' || hitId === 'focusSlider') {
+        canvas.style.cursor = 'grab';
+      } else if (hitId && !hitId.startsWith('locked_')) {
+        canvas.style.cursor = 'pointer';
+      } else {
+        canvas.style.cursor = 'default';
+      }
+    }
+
     function updateHover(x, y) {
       if (state.transitionPhase !== 'idle') {
         state.ui.hoveredId = null;
@@ -52,14 +82,81 @@
       }
       const hitId = findHitControl(state.ui.controls, x, y);
       state.ui.hoveredId = hitId;
-      canvas.style.cursor = hitId ? 'pointer' : 'default';
+      updateCursor(hitId);
+    }
+
+    function applyFocusSliderDrag(x) {
+      const slider = state.ui.controls.focusSlider;
+      const ap = getActiveAperture();
+      if (!slider || !ap || ap.solved) return;
+      const ratio = (x - slider.trackX) / Math.max(1, slider.trackWidth);
+      Puzzle.setFocus(ap, 0.06 + Math.min(Math.max(ratio, 0), 1) * 0.88);
+      if (Audio) Audio.playDetent(ap.resonance);
+    }
+
+    function applyIrisDialDrag(x, y) {
+      const dial = state.ui.controls.irisDial;
+      const ap = getActiveAperture();
+      if (!dial || !ap || ap.solved) return;
+      const pointerAngle = Math.atan2(y - dial.cy, x - dial.cx);
+      const delta = Puzzle.shortestAngleDiff(pointerAngle, dragStartPointerAngle);
+      Puzzle.setAlignmentAngle(ap, dragStartPuzzleAngle + delta);
+      if (Audio) Audio.playDetent(ap.resonance);
     }
 
     function triggerControl(controlId) {
-      if (controlId === 'play' && state.scene === SCENES.MENU) {
-        GameState.startPlay(state);
-      } else if (controlId === 'menu' && state.scene === SCENES.PLAYING) {
-        GameState.returnToMenu(state);
+      if (Audio) Audio.unlock();
+
+      if (state.scene === SCENES.MENU) {
+        if (controlId === 'play') {
+          if (Audio) Audio.playClick();
+          GameState.startPlay(state);
+        } else if (controlId === 'levels') {
+          if (Audio) Audio.playClick();
+          GameState.openLevelSelect(state);
+        }
+        return;
+      }
+
+      if (state.scene === SCENES.LEVEL_SELECT) {
+        if (controlId === 'back') {
+          if (Audio) Audio.playClick();
+          GameState.returnToMenu(state);
+          return;
+        }
+        if (controlId && controlId.startsWith('level_')) {
+          const levelId = parseInt(controlId.slice(6), 10);
+          const started = GameState.selectAndStartLevel(state, levelId);
+          if (Audio) {
+            if (started) Audio.playClick();
+            else Audio.playLocked();
+          }
+        }
+        return;
+      }
+
+      if (state.scene === SCENES.PLAYING) {
+        if (controlId === 'menu') {
+          if (Audio) Audio.playClick();
+          GameState.returnToMenu(state);
+        } else if (controlId === 'levels') {
+          if (Audio) Audio.playClick();
+          GameState.openLevelSelect(state);
+        } else if (controlId === 'retry') {
+          if (Audio) Audio.playClick();
+          GameState.retryCurrentLevel(state);
+        } else if (controlId === 'nextLevel') {
+          if (Audio) Audio.playClick();
+          GameState.goToNextLevel(state);
+        } else if (controlId === 'closeTuner') {
+          if (Audio) Audio.playClick();
+          Platformer.closeApertureTuner(state.platformer);
+        } else if (controlId && controlId.startsWith('aperture_')) {
+          const apId = controlId.slice(9);
+          if (Platformer.openApertureTuner(state.platformer, apId)) {
+            if (Audio) Audio.playClick();
+          }
+        }
       }
     }
 
@@ -70,6 +167,17 @@
       state.pointer.normX = pt.normX;
       state.pointer.normY = pt.normY;
       state.pointer.hasMoved = true;
+
+      if (state.transitionPhase === 'idle' && state.scene === SCENES.PLAYING && state.ui.activeDragId) {
+        if (state.ui.activeDragId === 'irisDial') {
+          applyIrisDialDrag(pt.x, pt.y);
+        } else if (state.ui.activeDragId === 'focusSlider') {
+          applyFocusSliderDrag(pt.x);
+        }
+        updateCursor(state.ui.activeDragId);
+        return;
+      }
+
       updateHover(pt.x, pt.y);
     }
 
@@ -77,7 +185,9 @@
       if (event.button !== undefined && event.button !== 0) {
         return;
       }
+      if (Audio) Audio.unlock();
       canvas.focus({ preventScroll: true });
+
       const pt = getCanvasPoint(event.clientX, event.clientY);
       state.pointer.x = pt.x;
       state.pointer.y = pt.y;
@@ -90,6 +200,23 @@
       const hitId = findHitControl(state.ui.controls, pt.x, pt.y);
       state.ui.hoveredId = hitId;
       state.ui.pressedId = hitId;
+
+      if (state.scene === SCENES.PLAYING) {
+        const ap = getActiveAperture();
+        if (ap && !ap.solved) {
+          if (hitId === 'irisDial') {
+            const dial = state.ui.controls.irisDial;
+            state.ui.activeDragId = 'irisDial';
+            dragStartPointerAngle = Math.atan2(pt.y - dial.cy, pt.x - dial.cx);
+            dragStartPuzzleAngle = ap.angle;
+            updateCursor('irisDial');
+          } else if (hitId === 'focusSlider') {
+            state.ui.activeDragId = 'focusSlider';
+            applyFocusSliderDrag(pt.x);
+            updateCursor('focusSlider');
+          }
+        }
+      }
     }
 
     function onPointerUp(event) {
@@ -98,11 +225,14 @@
       state.pointer.y = pt.y;
       state.pointer.isDown = false;
 
+      const wasDragging = state.ui.activeDragId;
+      state.ui.activeDragId = null;
+
       const hitId = findHitControl(state.ui.controls, pt.x, pt.y);
       const wasPressed = state.ui.pressedId;
       state.ui.pressedId = null;
 
-      if (state.transitionPhase === 'idle' && wasPressed && hitId === wasPressed) {
+      if (!wasDragging && state.transitionPhase === 'idle' && wasPressed && hitId === wasPressed) {
         triggerControl(hitId);
       }
       updateHover(pt.x, pt.y);
@@ -112,19 +242,132 @@
       state.pointer.isDown = false;
       state.ui.hoveredId = null;
       state.ui.pressedId = null;
+      state.ui.activeDragId = null;
       canvas.style.cursor = 'default';
+    }
+
+    function onWheel(event) {
+      if (state.transitionPhase !== 'idle' || state.scene !== SCENES.PLAYING) return;
+      const ap = getActiveAperture();
+      if (!ap || ap.solved) return;
+      event.preventDefault();
+      if (Audio) Audio.unlock();
+
+      const step = -Math.sign(event.deltaY) * 0.045;
+      Puzzle.adjustFocus(ap, step);
+      if (Audio) Audio.playDetent(ap.resonance);
     }
 
     function onKeyDown(event) {
       if (state.transitionPhase !== 'idle') return;
+      if (Audio) Audio.unlock();
 
-      if (state.scene === SCENES.MENU && (event.key === 'Enter' || event.key === ' ')) {
-        event.preventDefault();
-        GameState.startPlay(state);
-      } else if (state.scene === SCENES.PLAYING && event.key === 'Escape') {
-        event.preventDefault();
-        GameState.returnToMenu(state);
+      if (state.scene === SCENES.MENU) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          if (Audio) Audio.playClick();
+          GameState.startPlay(state);
+        }
+        return;
       }
+
+      if (state.scene === SCENES.LEVEL_SELECT) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          if (Audio) Audio.playClick();
+          GameState.returnToMenu(state);
+        }
+        return;
+      }
+
+      if (state.scene !== SCENES.PLAYING || !state.platformer) return;
+
+      const world = state.platformer;
+      const activeAp = getActiveAperture();
+
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (Audio) Audio.playClick();
+        if (activeAp) {
+          Platformer.closeApertureTuner(world);
+        } else {
+          GameState.returnToMenu(state);
+        }
+        return;
+      }
+
+      if (event.key === 'r' || event.key === 'R') {
+        event.preventDefault();
+        if (Audio) Audio.playClick();
+        GameState.retryCurrentLevel(state);
+        return;
+      }
+
+      if (event.key === 'e' || event.key === 'E') {
+        event.preventDefault();
+        if (activeAp) {
+          if (Audio) Audio.playClick();
+          Platformer.closeApertureTuner(world);
+        } else if (world.nearbyApertureId) {
+          if (Audio) Audio.playClick();
+          Platformer.openApertureTuner(world, world.nearbyApertureId);
+        }
+        return;
+      }
+
+      // Iris Tuner mode controls
+      if (activeAp) {
+        if (activeAp.solved) return;
+        if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') {
+          event.preventDefault();
+          Puzzle.adjustAlignment(activeAp, -0.09);
+          if (Audio) Audio.playDetent(activeAp.resonance);
+        } else if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') {
+          event.preventDefault();
+          Puzzle.adjustAlignment(activeAp, 0.09);
+          if (Audio) Audio.playDetent(activeAp.resonance);
+        } else if (event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W') {
+          event.preventDefault();
+          Puzzle.adjustFocus(activeAp, 0.045);
+          if (Audio) Audio.playDetent(activeAp.resonance);
+        } else if (event.key === 'ArrowDown' || event.key === 's' || event.key === 'S') {
+          event.preventDefault();
+          Puzzle.adjustFocus(activeAp, -0.045);
+          if (Audio) Audio.playDetent(activeAp.resonance);
+        }
+        return;
+      }
+
+      // Platformer movement & jump controls
+      if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') {
+        event.preventDefault();
+        state.controls.left = true;
+      } else if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') {
+        event.preventDefault();
+        state.controls.right = true;
+      } else if ((event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W' || event.key === ' ') && !event.repeat) {
+        event.preventDefault();
+        Platformer.queueJump(world);
+      }
+    }
+
+    function onKeyUp(event) {
+      if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') {
+        state.controls.left = false;
+      } else if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') {
+        state.controls.right = false;
+      } else if (event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W' || event.key === ' ') {
+        if (state.platformer) {
+          Platformer.releaseJump(state.platformer);
+        }
+      }
+    }
+
+    function onBlur() {
+      state.controls.left = false;
+      state.controls.right = false;
+      state.ui.activeDragId = null;
+      state.ui.pressedId = null;
     }
 
     canvas.addEventListener('pointermove', onPointerMove);
@@ -132,7 +375,10 @@
     window.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerLeave);
     canvas.addEventListener('pointerleave', onPointerLeave);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
 
     return function detachInput() {
       canvas.removeEventListener('pointermove', onPointerMove);
@@ -140,7 +386,10 @@
       window.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerLeave);
       canvas.removeEventListener('pointerleave', onPointerLeave);
+      canvas.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
     };
   }
 

@@ -920,14 +920,19 @@
     ctx.font = `500 ${subtitleSize}px "Segoe UI", system-ui, -apple-system, sans-serif`;
     drawTrackedText(ctx, 'ANCIENT KILN PUZZLE CHAMBER', cx, subtitleY, clamp(subtitleSize * 0.24, 1.8, 3.6));
 
-    // Play button
-    const btnWidth = Math.round(clamp(236 * scale, 164, 272));
-    const btnHeight = Math.round(clamp(56 * scale, 44, 64));
+    // Play & Level Select buttons
+    const btnWidth = Math.round(clamp(236 * scale, 168, 272));
+    const btnHeight = Math.round(clamp(52 * scale, 42, 60));
+    const secWidth = Math.round(clamp(206 * scale, 152, 236));
+    const secHeight = Math.round(clamp(40 * scale, 34, 46));
     const btnX = cx - btnWidth * 0.5;
-    const btnY = Math.min(height - btnHeight - 54 * scale, subtitleY + clamp(38 * scale, 24, 50));
+    const btnY = Math.min(height - btnHeight - secHeight - 62 * scale, subtitleY + clamp(30 * scale, 18, 44));
+    const levelsX = cx - secWidth * 0.5;
+    const levelsY = btnY + btnHeight + clamp(14 * scale, 10, 18);
 
-    const playRect = { x: btnX, y: btnY, width: btnWidth, height: btnHeight };
-    state.ui.controls = { play: playRect };
+    const playRect = { type: 'rect', x: btnX, y: btnY, width: btnWidth, height: btnHeight };
+    const levelsRect = { type: 'rect', x: levelsX, y: levelsY, width: secWidth, height: secHeight };
+    state.ui.controls = { play: playRect, levels: levelsRect };
 
     const playFontSize = Math.round(clamp(19 * scale, 15, 21));
     drawCeramicButton(ctx, playRect, 'PLAY', {
@@ -939,15 +944,25 @@
       letterSpacing: clamp(playFontSize * 0.18, 2, 4),
     });
 
+    const levelsFontSize = Math.round(clamp(13.5 * scale, 11, 15));
+    drawCeramicButton(ctx, levelsRect, 'SELECT CHAMBER', {
+      hoverProgress: state.ui.levelsHover,
+      pressProgress: state.ui.levelsPress,
+      fontSize: levelsFontSize,
+      subtle: true,
+      time: state.time,
+      letterSpacing: 1.4,
+    });
+
     // Footer hint
-    const footerSize = Math.round(clamp(11.5 * scale, 9.5, 13));
+    const footerSize = Math.round(clamp(11 * scale, 9.5, 12.5));
     ctx.fillStyle = 'rgba(155, 186, 184, 0.56)';
     ctx.font = `400 ${footerSize}px "Segoe UI", system-ui, -apple-system, sans-serif`;
     drawTrackedText(
       ctx,
-      'PRESS ENTER OR CLICK PLAY  ·  PHASE I FOUNDATION',
+      'ENTER TO PLAY  Â·  10 ANCIENT KILN CHAMBERS',
       cx,
-      Math.min(height - 22, btnY + btnHeight + 28 * scale),
+      Math.min(height - 18, levelsY + secHeight + 22 * scale),
       1.1
     );
 
@@ -965,6 +980,193 @@
     }
 
     ctx.restore();
+  }
+
+  function drawPadlockIcon(ctx, x, y, size, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = Math.max(1.8, size * 0.14);
+
+    // Shackle
+    ctx.beginPath();
+    ctx.arc(0, -size * 0.22, size * 0.34, Math.PI, 0);
+    ctx.stroke();
+
+    // Lock body
+    drawRoundedRectPath(ctx, -size * 0.48, -size * 0.12, size * 0.96, size * 0.74, 4);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.inkStroke;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Keyhole
+    ctx.fillStyle = PALETTE.voidTeal;
+    ctx.beginPath();
+    ctx.arc(0, size * 0.2, size * 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function renderLevelSelect(ctx, state, width, height, scale) {
+    const Levels = CeramicAperture.Levels;
+    const levels = Levels.getDefinedLevels();
+    const anim = state.menuAnim;
+
+    drawKilnBackdrop(ctx, width, height, state.time, 0.45);
+    drawMenuKilnAtmosphere(ctx, width, height, scale, state.time, anim.parallaxX, anim.parallaxY);
+    drawKilnFog(ctx, state.fogBands, width, height, state.time, anim.parallaxX, anim.parallaxY);
+    drawParticles(ctx, state.particles, width, height, state.time, anim.parallaxX, anim.parallaxY);
+
+    const padX = clamp(28 * scale, 16, 40);
+    const padY = clamp(24 * scale, 14, 32);
+
+    // Back button top-left
+    const backW = Math.round(clamp(108 * scale, 84, 124));
+    const backH = Math.round(clamp(38 * scale, 32, 44));
+    const backRect = { type: 'rect', x: padX, y: padY, width: backW, height: backH };
+    const controls = { back: backRect };
+
+    drawCeramicButton(ctx, backRect, 'BACK', {
+      hoverProgress: state.ui.backHover,
+      pressProgress: state.ui.backPress,
+      fontSize: Math.round(clamp(13.5 * scale, 11.5, 15)),
+      subtle: true,
+      time: state.time,
+      letterSpacing: 1.5,
+    });
+
+    // Header title
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const titleSize = Math.round(clamp(30 * scale, 20, 36));
+    ctx.fillStyle = PALETTE.ivory;
+    ctx.font = `700 ${titleSize}px "Palatino Linotype", "Book Antiqua", Georgia, serif`;
+    drawTrackedText(ctx, 'SELECT CHAMBER', width * 0.5, padY + backH * 0.5, 2.4);
+
+    let totalBestSymbols = 0;
+    for (let i = 0; i < levels.length; i += 1) {
+      totalBestSymbols += state.progression.bestSymbolsByLevel[levels[i].id] || 0;
+    }
+    const subSize = Math.round(clamp(12 * scale, 10, 14));
+    ctx.fillStyle = PALETTE.pastelMint;
+    ctx.font = `500 ${subSize}px "Segoe UI", system-ui, sans-serif`;
+    drawTrackedText(
+      ctx,
+      `UNLOCKED ${state.progression.highestUnlockedLevel} / 10  Â·  SYMBOLS ${totalBestSymbols} / 30`,
+      width * 0.5,
+      padY + backH + 14 * scale,
+      1.3
+    );
+
+    // Responsive 5x2 (wide) or 2x5 (narrow) grid of all 10 chambers
+    const cols = width >= 740 ? 5 : 2;
+    const rows = Math.ceil(levels.length / cols);
+    const gridTop = padY + backH + 42 * scale;
+    const gridBottom = height - 26 * scale;
+    const availW = Math.min(width - padX * 2, cols === 5 ? 980 : 480);
+    const availH = Math.max(220, gridBottom - gridTop);
+    const gapX = clamp(16 * scale, 10, 22);
+    const gapY = clamp(16 * scale, 10, 22);
+    const cardW = (availW - gapX * (cols - 1)) / cols;
+    const cardH = Math.min((availH - gapY * (rows - 1)) / rows, cols === 5 ? 195 * scale : 112 * scale);
+    const gridStartX = width * 0.5 - availW * 0.5;
+    const gridStartY = gridTop + Math.max(0, (availH - (cardH * rows + gapY * (rows - 1))) * 0.45);
+
+    for (let i = 0; i < levels.length; i += 1) {
+      const lvl = levels[i];
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      let cxCard = gridStartX + col * (cardW + gapX);
+      const cyCard = gridStartY + row * (cardH + gapY);
+
+      if (state.ui.lockedShakeId === lvl.id && state.ui.lockedShakeTimer > 0) {
+        cxCard += Math.sin(state.ui.lockedShakeTimer * 48) * 6;
+      }
+
+      const unlocked = Levels.isLevelUnlocked(lvl.id, state.progression.highestUnlockedLevel);
+      const completed = state.progression.completedLevelIds.includes(lvl.id);
+      const bestSymbols = state.progression.bestSymbolsByLevel[lvl.id] || 0;
+      const ctrlId = `level_${lvl.id}`;
+      const isHovered = state.ui.hoveredId === ctrlId;
+
+      controls[ctrlId] = {
+        type: 'rect',
+        x: cxCard,
+        y: cyCard,
+        width: cardW,
+        height: cardH,
+      };
+
+      ctx.save();
+      drawRoundedRectPath(ctx, cxCard, cyCard, cardW, cardH, 12);
+      if (unlocked) {
+        const cardGrad = ctx.createLinearGradient(cxCard, cyCard, cxCard, cyCard + cardH);
+        cardGrad.addColorStop(0, isHovered ? '#8f5032' : '#5f3422');
+        cardGrad.addColorStop(1, isHovered ? '#3d2015' : '#26140e');
+        ctx.fillStyle = cardGrad;
+      } else {
+        ctx.fillStyle = 'rgba(8, 22, 26, 0.85)';
+      }
+      ctx.fill();
+
+      ctx.lineWidth = unlocked && isHovered ? 2.4 : 1.8;
+      ctx.strokeStyle = unlocked
+        ? isHovered
+          ? PALETTE.amberBright
+          : completed
+            ? PALETTE.pastelMint
+            : 'rgba(242, 164, 68, 0.6)'
+        : 'rgba(55, 111, 116, 0.32)';
+      ctx.stroke();
+
+      // Inner trim
+      drawRoundedRectPath(ctx, cxCard + 5, cyCard + 5, cardW - 10, cardH - 10, 8);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = unlocked ? 'rgba(255, 224, 158, 0.22)' : 'rgba(55, 111, 116, 0.14)';
+      ctx.stroke();
+
+      const midX = cxCard + cardW * 0.5;
+      if (unlocked) {
+        // Level number badge
+        ctx.fillStyle = completed ? PALETTE.pastelMint : PALETTE.amberBright;
+        ctx.font = `700 ${Math.round(clamp(22 * scale, 16, 26))}px "Palatino Linotype", Georgia, serif`;
+        ctx.fillText(`${lvl.id}`, midX, cyCard + cardH * 0.26);
+
+        // Chamber title
+        ctx.fillStyle = PALETTE.ivory;
+        ctx.font = `600 ${Math.round(clamp(12 * scale, 9.5, 13.5))}px "Segoe UI", system-ui, sans-serif`;
+        ctx.fillText(lvl.title.toUpperCase(), midX, cyCard + cardH * 0.52);
+
+        // 3 collectible Ancient Symbol pips
+        const pipGap = clamp(16 * scale, 12, 20);
+        const pipY = cyCard + cardH * 0.76;
+        for (let s = 0; s < 3; s += 1) {
+          const sx = midX + (s - 1) * pipGap;
+          const earned = s < bestSymbols;
+          drawStarSparkle(
+            ctx,
+            sx,
+            pipY,
+            clamp(7 * scale, 5, 8.5),
+            earned ? 1 : 0.24,
+            earned ? PALETTE.pastelGold : PALETTE.mutedText
+          );
+        }
+      } else {
+        drawPadlockIcon(ctx, midX, cyCard + cardH * 0.36, clamp(18 * scale, 13, 22), 'rgba(124, 201, 187, 0.45)');
+        ctx.fillStyle = 'rgba(155, 186, 184, 0.45)';
+        ctx.font = `600 ${Math.round(clamp(12 * scale, 9.5, 13))}px "Segoe UI", system-ui, sans-serif`;
+        ctx.fillText(`CHAMBER ${lvl.id} Â· LOCKED`, midX, cyCard + cardH * 0.74);
+      }
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+    state.ui.controls = controls;
   }
 
   function drawKilnFog(ctx, fogBands, width, height, time, parallaxX, parallaxY) {
@@ -998,547 +1200,926 @@
     ctx.restore();
   }
 
-  function drawChamberFarLayer(ctx, width, height, scale, parallaxX, parallaxY) {
-    const cx = width * 0.5 + parallaxX * 5;
-    const vaultY = height * 0.68 + parallaxY * 3;
-    const maxR = Math.hypot(width, height) * 0.66;
-    const step = clamp(42 * scale, 26, 52);
-
-    // Distant rounded storybook kiln brick dome courses
-    drawPlumpBrickCourses(ctx, cx, vaultY, maxR * 0.34, maxR, step, scale);
+  function drawCeramicAdventurer(ctx, player, time) {
+    const r = player.radius;
+    const blinkCycle = (time * 0.35 + 0.2) % 1;
+    const isBlinking = blinkCycle > 0.95;
 
     ctx.save();
-    // Carved rounded stone temple frieze lintel spanning upper chamber
-    const friezeY = height * 0.13 + parallaxY * 2;
-    const friezeH = clamp(26 * scale, 18, 30);
-    ctx.fillStyle = 'rgba(13, 38, 45, 0.82)';
-    ctx.fillRect(0, friezeY, width, friezeH);
-    ctx.strokeStyle = PALETTE.inkStroke;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, friezeY);
-    ctx.lineTo(width, friezeY);
-    ctx.moveTo(0, friezeY + friezeH);
-    ctx.lineTo(width, friezeY + friezeH);
-    ctx.stroke();
+    ctx.translate(player.x, player.y + r * (1 - player.squashY));
+    ctx.scale(player.squashX, player.squashY);
 
-    // Repeating rounded ceramic tile medallions along frieze
-    const motifStep = clamp(38 * scale, 24, 46);
-    for (let x = ((width * 0.5) % motifStep) - motifStep; x < width + motifStep; x += motifStep) {
-      const mx = x + parallaxX * 5;
-      drawRoundedRectPath(ctx, mx + 5, friezeY + 5, motifStep - 10, friezeH - 10, 5);
-      ctx.fillStyle = 'rgba(31, 78, 86, 0.45)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(124, 201, 187, 0.34)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
+    if (player.respawnFlash > 0) {
+      ctx.globalAlpha = 0.55 + Math.sin(time * 28) * 0.35;
     }
-    ctx.restore();
-  }
 
-  function drawChamberMidLayer(ctx, width, height, scale, time, parallaxX, parallaxY) {
-    const cx = width * 0.5 + parallaxX * 10;
-    const floorY = height * 0.76 + parallaxY * 3;
-    const archW = clamp(width * 0.34, 210, 380);
-    const archH = clamp(height * 0.45, 184, 348);
-    const archX = cx - archW * 0.5;
-    const archBottom = floorY;
-    const archTop = archBottom - archH;
-    const archRadius = archW * 0.5;
-
-    ctx.save();
-    // Rounded terracotta voussoir frame around the central kiln sanctum arch
-    const framePad = clamp(18 * scale, 12, 22);
+    // Soft golden-mint ground aura around adventurer
+    const aura = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.75);
+    aura.addColorStop(0, 'rgba(255, 218, 148, 0.26)');
+    aura.addColorStop(1, 'rgba(5, 16, 19, 0)');
+    ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.moveTo(archX - framePad, archBottom);
-    ctx.lineTo(archX - framePad, archTop + archRadius);
-    ctx.arc(cx, archTop + archRadius, archRadius + framePad, Math.PI, 0);
-    ctx.lineTo(archX + archW + framePad, archBottom);
-    ctx.closePath();
-    ctx.fillStyle = '#1b3136';
+    ctx.arc(0, 0, r * 1.75, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 2.4;
-    ctx.strokeStyle = PALETTE.inkStroke;
-    ctx.stroke();
 
-    // Soft pastel-peach glaze rim on the outer arch frame
+    // Glazed ceramic sphere body
+    const bodyGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.15, 0, 0, r);
+    bodyGrad.addColorStop(0, '#99e6d8');
+    bodyGrad.addColorStop(0.45, '#3b8c8e');
+    bodyGrad.addColorStop(1, '#143c44');
+    ctx.fillStyle = bodyGrad;
     ctx.beginPath();
-    ctx.arc(cx, archTop + archRadius, archRadius + framePad - 3, Math.PI * 1.05, Math.PI * 1.95);
-    ctx.strokeStyle = 'rgba(240, 177, 145, 0.32)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Recessed sanctum alcove interior
-    ctx.beginPath();
-    ctx.moveTo(archX, archBottom);
-    ctx.lineTo(archX, archTop + archRadius);
-    ctx.arc(cx, archTop + archRadius, archRadius, Math.PI, 0);
-    ctx.lineTo(archX + archW, archBottom);
-    ctx.closePath();
-
-    const alcoveGrad = ctx.createLinearGradient(0, archTop, 0, archBottom);
-    alcoveGrad.addColorStop(0, '#040e12');
-    alcoveGrad.addColorStop(0.55, '#0d2930');
-    alcoveGrad.addColorStop(1, '#20494b');
-    ctx.fillStyle = alcoveGrad;
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 2.4;
-    ctx.strokeStyle = 'rgba(242, 164, 68, 0.42)';
-    ctx.stroke();
 
-    // Plump rounded ceramic keystone with pastel-mint cabochon gem
-    const keyW = clamp(28 * scale, 18, 34);
-    const keyH = clamp(28 * scale, 18, 34);
-    drawRoundedRectPath(ctx, cx - keyW * 0.5, archTop - framePad * 0.78, keyW, keyH, 8);
-    ctx.fillStyle = PALETTE.clayWarm;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = PALETTE.inkStroke;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx, archTop - framePad * 0.78 + keyH * 0.5, keyW * 0.22, 0, Math.PI * 2);
-    ctx.fillStyle = PALETTE.pastelMint;
-    ctx.fill();
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-
-    // Subtle concentric sanctuary grooves & veiled cute ceramic guardian silhouette inside the alcove
+    // Rotating engraved golden ceramic band & iris emblem showing roll physics
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(archX, archBottom);
-    ctx.lineTo(archX, archTop + archRadius);
-    ctx.arc(cx, archTop + archRadius, archRadius, Math.PI, 0);
-    ctx.lineTo(archX + archW, archBottom);
-    ctx.closePath();
+    ctx.arc(0, 0, r - 1, 0, Math.PI * 2);
     ctx.clip();
+    ctx.rotate(player.rollAngle);
 
-    const silCenterY = archTop + archH * 0.46;
-    ctx.strokeStyle = 'rgba(124, 201, 187, 0.1)';
-    ctx.lineWidth = 1.2;
-    for (let r = 1; r <= 3; r += 1) {
-      ctx.beginPath();
-      ctx.arc(cx, silCenterY, 38 * r * scale, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    const silhouettePulse = 0.16 + Math.sin(time * 1.4) * 0.04;
-    drawChubbyCeramicPot(
-      ctx,
-      cx,
-      silCenterY + 6 * scale,
-      58 * scale,
-      86 * scale,
-      `rgba(242, 164, 68, ${silhouettePulse.toFixed(3)})`,
-      `rgba(124, 201, 187, ${(silhouettePulse * 0.8).toFixed(3)})`,
-      true
-    );
-    ctx.restore();
-
-    // Flanking rounded temple niches with hand-painted chubby ceramic pots (wide/medium screens)
-    if (width >= 680) {
-      const nicheOffset = clamp(width * 0.39, 240, 500);
-      const nicheW = clamp(78 * scale, 50, 96);
-      const nicheH = clamp(128 * scale, 84, 152);
-      for (let dir = -1; dir <= 1; dir += 2) {
-        const nx = cx + dir * nicheOffset;
-        const ny = floorY - nicheH - 26 * scale;
-        const nr = nicheW * 0.5;
-
-        ctx.beginPath();
-        ctx.moveTo(nx - nr, ny + nicheH);
-        ctx.lineTo(nx - nr, ny + nr);
-        ctx.arc(nx, ny + nr, nr, Math.PI, 0);
-        ctx.lineTo(nx + nr, ny + nicheH);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(4, 12, 15, 0.86)';
-        ctx.fill();
-        ctx.strokeStyle = PALETTE.inkStroke;
-        ctx.lineWidth = 2.2;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(nx, ny + nr, nr - 3, Math.PI, 0);
-        ctx.strokeStyle = 'rgba(124, 201, 187, 0.25)';
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-
-        // Cute glazed ceramic pot guardian resting in the niche
-        drawChubbyCeramicPot(
-          ctx,
-          nx,
-          ny + nicheH - 28 * scale,
-          34 * scale,
-          50 * scale,
-          dir < 0 ? '#235962' : '#6c3e2c',
-          dir < 0 ? 'rgba(240, 177, 145, 0.45)' : 'rgba(124, 201, 187, 0.45)',
-          true
-        );
-      }
-    }
-
-    // Hanging swaying magical ceramic bell-lanterns beside the central arch
-    const sconceOffset = archW * 0.5 + clamp(42 * scale, 24, 54);
-    const lanternAnchorY = height * 0.13 + parallaxY * 2 + clamp(26 * scale, 18, 30);
-    const lanternLen = Math.max(24 * scale, archTop + archH * 0.27 - lanternAnchorY);
-    for (let dir = -1; dir <= 1; dir += 2) {
-      const sx = cx + dir * sconceOffset;
-      if (sx < 24 || sx > width - 24) continue;
-      drawCeramicLantern(ctx, sx, lanternAnchorY, lanternLen, scale, time, dir < 0 ? 0.4 : 2.1);
-    }
-    ctx.restore();
-  }
-
-  function drawApertureLightRays(ctx, cx, cy, irisRadius, scale, time) {
-    const rayCount = 8;
-    const baseLen = clamp(240 * scale, 150, 310);
-    const shimmer = 0.88 + Math.sin(time * 2.1) * 0.08 + Math.sin(time * 4.7) * 0.04;
-
-    ctx.save();
-    ctx.translate(cx, cy);
-
-    // Warm radial aureole centered behind the iris
-    const aureole = ctx.createRadialGradient(0, 0, irisRadius * 0.4, 0, 0, baseLen * 0.85);
-    aureole.addColorStop(0, `rgba(255, 220, 146, ${(0.26 * shimmer).toFixed(3)})`);
-    aureole.addColorStop(0.4, `rgba(242, 164, 68, ${(0.12 * shimmer).toFixed(3)})`);
-    aureole.addColorStop(1, 'rgba(242, 164, 68, 0)');
-    ctx.fillStyle = aureole;
+    ctx.strokeStyle = 'rgba(242, 164, 68, 0.72)';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(0, 0, baseLen * 0.85, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Soft rotating golden-amber light rays fanning around the iris aperture
-    for (let i = 0; i < rayCount; i += 1) {
-      const angle = time * 0.06 + (i / rayCount) * Math.PI * 2;
-      const spread = 0.14 + (i % 2) * 0.05;
-      const len = baseLen * (i % 2 === 0 ? 1 : 0.78) * shimmer;
-
-      const rayGrad = ctx.createRadialGradient(0, 0, irisRadius * 0.5, 0, 0, len);
-      rayGrad.addColorStop(0, `rgba(255, 228, 164, ${(0.18 * shimmer).toFixed(3)})`);
-      rayGrad.addColorStop(0.45, `rgba(242, 164, 68, ${(0.07 * shimmer).toFixed(3)})`);
-      rayGrad.addColorStop(1, 'rgba(242, 164, 68, 0)');
-
-      ctx.fillStyle = rayGrad;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(Math.cos(angle - spread) * len, Math.sin(angle - spread) * len);
-      ctx.lineTo(Math.cos(angle + spread) * len, Math.sin(angle + spread) * len);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    ctx.restore();
-  }
-
-  function drawChamberForegroundLayer(ctx, width, height, scale, time, parallaxX, parallaxY) {
-    const cx = width * 0.5 + parallaxX * 16;
-    const floorY = height * 0.76 + parallaxY * 4;
-
-    // Carved charcoal-teal stone slab floor
-    const floorGrad = ctx.createLinearGradient(0, floorY, 0, height);
-    floorGrad.addColorStop(0, '#0d262d');
-    floorGrad.addColorStop(0.32, '#07171c');
-    floorGrad.addColorStop(1, '#030a0c');
-    ctx.fillStyle = floorGrad;
-    ctx.fillRect(0, floorY, width, height - floorY);
-
-    // Subtle stone floor rim & perspective slab lines
-    ctx.save();
-    ctx.strokeStyle = 'rgba(242, 164, 68, 0.2)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(0, floorY);
-    ctx.lineTo(width, floorY);
+    ctx.moveTo(-r, 0);
+    ctx.lineTo(r, 0);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(31, 78, 86, 0.22)';
-    ctx.lineWidth = 1;
-    for (let i = -4; i <= 4; i += 1) {
-      if (i === 0) continue;
-      ctx.beginPath();
-      ctx.moveTo(cx + i * 74 * scale, floorY);
-      ctx.lineTo(cx + i * 168 * scale, height);
-      ctx.stroke();
-    }
-
-    // Inlaid golden-amber ritual rings centered around the pedestal
-    ctx.strokeStyle = 'rgba(242, 164, 68, 0.17)';
-    ctx.lineWidth = 1.2;
-    for (let i = 1; i <= 3; i += 1) {
-      ctx.beginPath();
-      ctx.ellipse(cx, floorY + 24 * scale, 118 * i * scale, 22 * i * scale, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    ctx.strokeStyle = 'rgba(255, 232, 175, 0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.52, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
 
-    // Flanking handcrafted rounded stone & ceramic temple columns
-    const pillarOffset = clamp(width * 0.29, 168, 392);
-    const pillarW = clamp(52 * scale, 30, 62);
-    const pillarTop = height * 0.08 + parallaxY * 4;
-    const pillarPositions = [cx - pillarOffset - pillarW * 0.5, cx + pillarOffset - pillarW * 0.5];
+    // Crisp cartoon ink outline
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = PALETTE.inkStroke;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
 
-    for (let i = 0; i < pillarPositions.length; i += 1) {
-      const px = pillarPositions[i];
-      if (px + pillarW < 0 || px > width) continue;
-
-      const pGrad = ctx.createLinearGradient(px, 0, px + pillarW, 0);
-      pGrad.addColorStop(0, '#08181d');
-      pGrad.addColorStop(0.45, '#1d4951');
-      pGrad.addColorStop(0.78, '#113037');
-      pGrad.addColorStop(1, '#061114');
-      ctx.fillStyle = pGrad;
-      drawRoundedRectPath(ctx, px, pillarTop, pillarW, floorY - pillarTop + 8, 10);
-      ctx.fill();
-      ctx.strokeStyle = PALETTE.inkStroke;
+    // Expressive cartoon eyes facing movement direction
+    const eyeOffsetX = player.facing * 3.5;
+    const eyeY = -3;
+    const eyeSpacing = 5.2;
+    if (isBlinking) {
+      ctx.strokeStyle = '#07171b';
       ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(eyeOffsetX - eyeSpacing - 2.5, eyeY);
+      ctx.lineTo(eyeOffsetX - eyeSpacing + 2.5, eyeY);
+      ctx.moveTo(eyeOffsetX + eyeSpacing - 2.5, eyeY);
+      ctx.lineTo(eyeOffsetX + eyeSpacing + 2.5, eyeY);
       ctx.stroke();
-
-      // Rounded cushion capital & terracotta glaze collar bands on each column
-      const bandYs = [pillarTop + 42 * scale, floorY - 52 * scale];
-      for (let b = 0; b < bandYs.length; b += 1) {
-        ctx.fillStyle = b === 0 ? PALETTE.clayWarm : PALETTE.clayMid;
-        drawRoundedRectPath(ctx, px - 4, bandYs[b], pillarW + 8, 12 * scale, 5);
+    } else {
+      for (let side = -1; side <= 1; side += 2) {
+        const ex = eyeOffsetX + side * eyeSpacing;
+        ctx.fillStyle = '#fff9eb';
+        ctx.beginPath();
+        ctx.ellipse(ex, eyeY, 3.6, 4.4, 0, 0, Math.PI * 2);
         ctx.fill();
+        ctx.lineWidth = 1.2;
         ctx.strokeStyle = PALETTE.inkStroke;
-        ctx.lineWidth = 1.6;
         ctx.stroke();
+
+        ctx.fillStyle = '#0b1e23';
+        ctx.beginPath();
+        ctx.arc(ex + player.facing * 0.9, eyeY + 0.4, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex + player.facing * 0.4 - 0.6, eyeY - 0.8, 0.8, 0, Math.PI * 2);
+        ctx.fill();
       }
-
-      // Glowing pastel-mint spirit rune dot on column shaft
-      const runePulse = 0.45 + Math.sin(time * 1.8 + i * 1.4) * 0.25;
-      ctx.fillStyle = `rgba(124, 201, 187, ${runePulse.toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(px + pillarW * 0.5, (pillarTop + floorY) * 0.52, 4 * scale, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Plump rounded stone column plinth base
-      const baseW = pillarW + 18 * scale;
-      const baseH = 18 * scale;
-      ctx.fillStyle = '#14343c';
-      drawRoundedRectPath(ctx, px - 9 * scale, floorY - baseH + 8, baseW, baseH, 7);
-      ctx.fill();
-      ctx.strokeStyle = PALETTE.inkStroke;
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-
-      // Warm amber edge highlight facing the central kiln hearth
-      const innerEdgeX = i === 0 ? px + pillarW - 2 : px + 2;
-      ctx.strokeStyle = 'rgba(255, 224, 158, 0.34)';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(innerEdgeX, pillarTop + 14);
-      ctx.lineTo(innerEdgeX, floorY - 12);
-      ctx.stroke();
     }
 
-    // Twin cute rounded ceramic brazier vents casting warm firelight
-    const ventOffset = clamp(width * 0.18, 92, 224);
-    const flicker = 0.88 + Math.sin(time * 4.2) * 0.08 + Math.sin(time * 7.1) * 0.04;
-    for (let dir = -1; dir <= 1; dir += 2) {
-      const vx = cx + dir * ventOffset;
-      const vy = floorY + 8 * scale;
-      const ventGrad = ctx.createRadialGradient(vx, vy, 2, vx, vy, 102 * scale * flicker);
-      ventGrad.addColorStop(0, 'rgba(255, 224, 156, 0.66)');
-      ventGrad.addColorStop(0.32, 'rgba(242, 164, 68, 0.24)');
-      ventGrad.addColorStop(1, 'rgba(242, 164, 68, 0)');
-      ctx.fillStyle = ventGrad;
-      ctx.beginPath();
-      ctx.arc(vx, vy, 102 * scale * flicker, 0, Math.PI * 2);
+    // Glossy porcelain highlight crescent
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.78, Math.PI * 1.15, Math.PI * 1.55);
+    ctx.strokeStyle = 'rgba(255, 248, 228, 0.48)';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawPlatformerBackground(ctx, world, width, height, scale) {
+    drawKilnBackdrop(ctx, width, height, world.time, 0.56);
+    const camX = world.camera.x;
+
+    // Far parallax masonry dome arches
+    const farSpan = 720;
+    const farScroll = -(camX * 0.16) % farSpan;
+    for (let x = farScroll - farSpan; x < width + farSpan; x += farSpan) {
+      drawPlumpBrickCourses(ctx, x + farSpan * 0.5, height * 0.76, 140 * scale, 420 * scale, 46 * scale, scale);
+    }
+
+    // Midground parallax temple pillars, niches & hanging swaying lanterns
+    const midSpan = 480 * scale;
+    const midScroll = -(camX * 0.42) % midSpan;
+    for (let x = midScroll - midSpan; x < width + midSpan; x += midSpan) {
+      const px = x + midSpan * 0.18;
+      ctx.fillStyle = 'rgba(12, 34, 40, 0.65)';
+      drawRoundedRectPath(ctx, px, height * 0.08, 36 * scale, height * 0.82, 8);
       ctx.fill();
 
-      // Plump clay brazier rim & glowing ember heart
-      ctx.fillStyle = PALETTE.clayMid;
-      ctx.beginPath();
-      ctx.ellipse(vx, vy, 20 * scale, 7 * scale, 0, 0, Math.PI * 2);
+      drawCeramicLantern(
+        ctx,
+        x + midSpan * 0.62,
+        0,
+        height * 0.16,
+        scale * 0.85,
+        world.time,
+        (x + camX) * 0.01
+      );
+    }
+
+    drawKilnFog(ctx, CeramicAperture.instance ? CeramicAperture.instance.state.fogBands : [], width, height, world.time, 0, 0);
+  }
+
+  function drawWorldPlatform(ctx, plat, time) {
+    if (plat.hiddenUntilIris) {
+      if (plat.revealedAlpha < 0.05) {
+        // Faint dashed golden-mint ghost hint while locked
+        ctx.save();
+        ctx.setLineDash([7, 6]);
+        drawRoundedRectPath(ctx, plat.x, plat.y, plat.w, plat.h, 8);
+        ctx.strokeStyle = `rgba(124, 201, 187, ${(0.28 + Math.sin(time * 2.5) * 0.08).toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      // Luminous revealed golden bridge
+      ctx.save();
+      ctx.globalAlpha = plat.revealedAlpha;
+      const gGrad = ctx.createLinearGradient(plat.x, plat.y, plat.x, plat.y + plat.h);
+      gGrad.addColorStop(0, '#ffe49c');
+      gGrad.addColorStop(0.55, '#e89d3e');
+      gGrad.addColorStop(1, '#8c4b22');
+      ctx.fillStyle = gGrad;
+      drawRoundedRectPath(ctx, plat.x, plat.y, plat.w, plat.h, 8);
       ctx.fill();
+      ctx.lineWidth = 2.2;
       ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 246, 214, 0.45)';
+      drawRoundedRectPath(ctx, plat.x + 6, plat.y + 3, plat.w - 12, 4, 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    const isClay = plat.style === 'clay';
+    const bodyGrad = ctx.createLinearGradient(plat.x, plat.y, plat.x, plat.y + plat.h);
+    if (isClay) {
+      bodyGrad.addColorStop(0, '#965436');
+      bodyGrad.addColorStop(0.35, '#623522');
+      bodyGrad.addColorStop(1, '#26140d');
+    } else {
+      bodyGrad.addColorStop(0, '#224e56');
+      bodyGrad.addColorStop(0.3, '#123139');
+      bodyGrad.addColorStop(1, '#061216');
+    }
+
+    ctx.save();
+    drawRoundedRectPath(ctx, plat.x, plat.y, plat.w, plat.h, 10);
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = PALETTE.inkStroke;
+    ctx.stroke();
+
+    // Glazed top lip cap
+    drawRoundedRectPath(ctx, plat.x + 2, plat.y + 2, plat.w - 4, Math.min(12, plat.h * 0.45), 6);
+    ctx.fillStyle = isClay ? 'rgba(240, 177, 145, 0.36)' : 'rgba(124, 201, 187, 0.28)';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawWorldEntities(ctx, world, worldScale, camX, offsetY, hoveredId) {
+    const time = world.time;
+
+    // Secret Zones (render alcoves + fading shadow veil)
+    for (let i = 0; i < world.secretZones.length; i += 1) {
+      const sec = world.secretZones[i];
+      ctx.save();
+      drawRoundedRectPath(ctx, sec.x, sec.y, sec.w, sec.h, 16);
+      ctx.fillStyle = 'rgba(12, 34, 38, 0.55)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(124, 201, 187, 0.28)';
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
-      ctx.fillStyle = '#ffe59c';
-      ctx.beginPath();
-      ctx.ellipse(vx, vy - 0.5 * scale, 13 * scale, 4.2 * scale, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (sec.veilAlpha > 0.03) {
+        drawRoundedRectPath(ctx, sec.x, sec.y, sec.w, sec.h, 16);
+        ctx.fillStyle = `rgba(4, 12, 15, ${(sec.veilAlpha * 0.78).toFixed(3)})`;
+        ctx.fill();
+        drawStarSparkle(
+          ctx,
+          sec.x + sec.w * 0.5,
+          sec.y + sec.h * 0.48,
+          10,
+          sec.veilAlpha * (0.45 + Math.sin(time * 2.5) * 0.2),
+          PALETTE.pastelMint
+        );
+      } else {
+        ctx.fillStyle = 'rgba(124, 201, 187, 0.6)';
+        ctx.font = '600 11px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`SECRET: ${sec.label.toUpperCase()}`, sec.x + sec.w * 0.5, sec.y + 20);
+      }
+      ctx.restore();
     }
 
-    // Plump stepped ceramic & carved-stone aperture altar pedestal
-    const plinthW = clamp(148 * scale, 100, 178);
-    const plinthH = clamp(22 * scale, 15, 26);
-    const pedW = clamp(110 * scale, 76, 132);
-    const pedH = clamp(76 * scale, 54, 92);
-    const pedX = cx - pedW * 0.5;
-    const pedY = floorY - pedH + 8 * scale;
+    // Platforms
+    for (let i = 0; i < world.platforms.length; i += 1) {
+      drawWorldPlatform(ctx, world.platforms[i], time);
+    }
 
-    // Lower rounded stone cushion plinth
-    ctx.fillStyle = '#183940';
-    drawRoundedRectPath(ctx, cx - plinthW * 0.5, floorY - plinthH + 12 * scale, plinthW, plinthH, 9);
-    ctx.fill();
-    ctx.strokeStyle = PALETTE.inkStroke;
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    // Moving Platforms
+    for (let i = 0; i < world.movingPlatforms.length; i += 1) {
+      const mp = world.movingPlatforms[i];
+      ctx.save();
+      // Amber hovering glow beneath raft
+      const thruster = ctx.createRadialGradient(
+        mp.x + mp.w * 0.5,
+        mp.y + mp.h + 4,
+        2,
+        mp.x + mp.w * 0.5,
+        mp.y + mp.h + 4,
+        mp.w * 0.55
+      );
+      thruster.addColorStop(0, 'rgba(255, 213, 132, 0.38)');
+      thruster.addColorStop(1, 'rgba(242, 164, 68, 0)');
+      ctx.fillStyle = thruster;
+      ctx.beginPath();
+      ctx.arc(mp.x + mp.w * 0.5, mp.y + mp.h + 4, mp.w * 0.55, 0, Math.PI * 2);
+      ctx.fill();
 
-    // Rounded terracotta altar body with glossy pastel-peach highlight
-    const pedGrad = ctx.createLinearGradient(pedX, pedY, pedX + pedW, pedY + pedH);
-    pedGrad.addColorStop(0, '#c0764e');
-    pedGrad.addColorStop(0.48, PALETTE.clayMid);
-    pedGrad.addColorStop(1, '#2b160e');
-    ctx.fillStyle = pedGrad;
-    drawRoundedRectPath(ctx, pedX, pedY, pedW, pedH, 12);
-    ctx.fill();
-    ctx.strokeStyle = PALETTE.inkStroke;
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
+      drawRoundedRectPath(ctx, mp.x, mp.y, mp.w, mp.h, 8);
+      ctx.fillStyle = '#8b4e32';
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
 
-    // Incised rounded inlay frame & pastel-mint center gem on pedestal front
-    drawRoundedRectPath(ctx, pedX + 10 * scale, pedY + 12 * scale, pedW - 20 * scale, pedH - 28 * scale, 6);
-    ctx.strokeStyle = 'rgba(255, 224, 158, 0.36)';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
+      ctx.fillStyle = PALETTE.pastelGold;
+      drawRoundedRectPath(ctx, mp.x + 8, mp.y + 4, mp.w - 16, 4, 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
-    ctx.fillStyle = PALETTE.pastelMint;
+    // Gates
+    for (let i = 0; i < world.gates.length; i += 1) {
+      const g = world.gates[i];
+      const curH = g.h * (1 - g.openProgress);
+      if (curH <= 2) continue;
+      ctx.save();
+      drawRoundedRectPath(ctx, g.x, g.y, g.w, curH, 6);
+      ctx.fillStyle = '#1b4149';
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
+
+      ctx.fillStyle = g.openedByIris ? PALETTE.amberBright : PALETTE.pastelMint;
+      ctx.beginPath();
+      ctx.arc(g.x + g.w * 0.5, g.y + curH * 0.5, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Switches
+    for (let i = 0; i < world.switches.length; i += 1) {
+      const sw = world.switches[i];
+      const h = sw.pressed ? 6 : 12;
+      ctx.save();
+      drawRoundedRectPath(ctx, sw.x - 20, sw.y + (12 - h), 40, h, 4);
+      ctx.fillStyle = sw.pressed ? PALETTE.pastelMint : PALETTE.amber;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Checkpoints
+    for (let i = 0; i < world.checkpoints.length; i += 1) {
+      const cp = world.checkpoints[i];
+      ctx.save();
+      drawRoundedRectPath(ctx, cp.x - 10, cp.y, 20, 48, 6);
+      ctx.fillStyle = '#1f4950';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
+
+      if (cp.activated) {
+        const glow = ctx.createRadialGradient(cp.x, cp.y - 6, 2, cp.x, cp.y - 6, 36);
+        glow.addColorStop(0, 'rgba(255, 228, 158, 0.72)');
+        glow.addColorStop(1, 'rgba(242, 164, 68, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cp.x, cp.y - 6, 36, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = cp.activated ? '#ffe8a8' : '#3a5f64';
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y - 6, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Collectible Ancient Symbols
+    for (let i = 0; i < world.symbols.length; i += 1) {
+      const sym = world.symbols[i];
+      if (sym.collected) continue;
+      const bobY = sym.y + Math.sin(time * 2.8 + i) * 5;
+      ctx.save();
+      ctx.translate(sym.x, bobY);
+
+      const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
+      halo.addColorStop(0, 'rgba(255, 224, 152, 0.55)');
+      halo.addColorStop(1, 'rgba(124, 201, 187, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.rotate(Math.sin(time * 1.8 + i) * 0.16);
+      ctx.fillStyle = PALETTE.pastelGold;
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(12, 0);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(-12, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.pastelMint;
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Hazards
+    for (let i = 0; i < world.hazards.length; i += 1) {
+      const h = world.hazards[i];
+      ctx.save();
+      if (h.type === 'emberSpike') {
+        const count = Math.max(3, Math.floor(h.w / 14));
+        const step = h.w / count;
+        for (let s = 0; s < count; s += 1) {
+          const sx = h.x + s * step;
+          ctx.fillStyle = '#ff7b47';
+          ctx.beginPath();
+          ctx.moveTo(sx, h.y + h.h);
+          ctx.lineTo(sx + step * 0.5, h.y);
+          ctx.lineTo(sx + step, h.y + h.h);
+          ctx.closePath();
+          ctx.fill();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = PALETTE.inkStroke;
+          ctx.stroke();
+        }
+      } else {
+        if (h.type === 'pendulum') {
+          ctx.strokeStyle = 'rgba(240, 177, 145, 0.6)';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(h.baseX, h.baseY);
+          ctx.lineTo(h.curX, h.curY);
+          ctx.stroke();
+        }
+        ctx.translate(h.curX, h.curY);
+        ctx.rotate(time * 3.4);
+        const spikes = 8;
+        ctx.fillStyle = '#e85d3f';
+        ctx.beginPath();
+        for (let k = 0; k < spikes * 2; k += 1) {
+          const a = (k / (spikes * 2)) * Math.PI * 2;
+          const rad = k % 2 === 0 ? h.radius + 3 : h.radius * 0.68;
+          if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffd584';
+        ctx.beginPath();
+        ctx.arc(0, 0, h.radius * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Golden Iris Aperture Pedestals in world
+    const apertureZones = {};
+    for (let i = 0; i < world.apertures.length; i += 1) {
+      const ap = world.apertures[i];
+      ctx.save();
+      drawRoundedRectPath(ctx, ap.x - 24, ap.y + 12, 48, 36, 8);
+      ctx.fillStyle = '#75412b';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
+
+      const isNearby = world.nearbyApertureId === ap.id;
+      const apGlow = ap.solved ? 1.15 : isNearby ? 1.05 : 0.78;
+      drawIrisEmblem(ctx, ap.x, ap.y - 6, 26, ap.displayAngle, ap.displayFocus, apGlow);
+
+      if (!ap.solved && isNearby) {
+        ctx.fillStyle = 'rgba(6, 18, 22, 0.9)';
+        drawRoundedRectPath(ctx, ap.x - 54, ap.y - 58, 108, 22, 8);
+        ctx.fill();
+        ctx.strokeStyle = PALETTE.amberBright;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = PALETTE.pastelGold;
+        ctx.font = '600 10.5px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('E / CLICK TO TUNE', ap.x, ap.y - 47);
+      }
+      ctx.restore();
+
+      if (!ap.solved) {
+        const sx = (ap.x - camX) * worldScale;
+        const sy = (ap.y - 6) * worldScale + offsetY;
+        apertureZones[`aperture_${ap.id}`] = {
+          type: 'circle',
+          cx: sx,
+          cy: sy,
+          radius: 44 * worldScale,
+        };
+      }
+    }
+
+    // Exit Portal
+    ctx.save();
+    const ex = world.exit.x;
+    const ey = world.exit.y;
+    const portalR = 34;
     ctx.beginPath();
-    ctx.arc(cx, pedY + pedH * 0.45, 5 * scale, 0, Math.PI * 2);
+    ctx.moveTo(ex - portalR, ey + 80);
+    ctx.lineTo(ex - portalR, ey);
+    ctx.arc(ex, ey, portalR, Math.PI, 0);
+    ctx.lineTo(ex + portalR, ey + 80);
+    ctx.closePath();
+
+    const pGrad = ctx.createRadialGradient(ex, ey + 15, 4, ex, ey + 15, 62);
+    pGrad.addColorStop(0, '#fff5d1');
+    pGrad.addColorStop(0.45, '#7cc9bb');
+    pGrad.addColorStop(1, '#18444b');
+    ctx.fillStyle = pGrad;
     ctx.fill();
+    ctx.lineWidth = 2.6;
     ctx.strokeStyle = PALETTE.inkStroke;
-    ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // Warm amber light rays radiating around the central magical iris artifact
-    const irisY = pedY - 24 * scale;
-    const irisRadius = clamp(42 * scale, 29, 50);
-    drawApertureLightRays(ctx, cx, irisY, irisRadius, scale, time);
+    drawStarSparkle(ctx, ex, ey + 12, 14 + Math.sin(time * 3) * 3, 0.9, '#fff9e2');
+    ctx.restore();
 
-    // Central magical iris aperture artifact resting on the pedestal
+    // Playable Ceramic Adventurer
+    drawCeramicAdventurer(ctx, world.player, time);
+
+    // FX particles
+    for (let i = 0; i < world.fxParticles.length; i += 1) {
+      const fx = world.fxParticles[i];
+      const alpha = clamp(1 - fx.life / fx.maxLife, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = fx.color;
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, fx.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    return apertureZones;
+  }
+
+  function renderIrisTunerOverlay(ctx, state, world, ap, width, height, scale, controls) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(4, 11, 14, 0.72)';
+    ctx.fillRect(0, 0, width, height);
+
+    const cardW = clamp(430 * scale, 268, width - 32);
+    const cardH = clamp(370 * scale, 285, height - 40);
+    const cardX = width * 0.5 - cardW * 0.5;
+    const cardY = height * 0.5 - cardH * 0.5;
+
+    drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 16);
+    ctx.fillStyle = 'rgba(9, 27, 32, 0.96)';
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = ap.solved || ap.isNear ? PALETTE.pastelMint : PALETTE.amberBright;
+    ctx.stroke();
+
+    // Header & Close button
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = PALETTE.pastelGold;
+    ctx.font = `700 ${Math.round(clamp(17 * scale, 13, 19))}px "Palatino Linotype", Georgia, serif`;
+    drawTrackedText(ctx, ap.label.toUpperCase(), width * 0.5, cardY + 28 * scale, 1.8);
+
+    const closeW = Math.round(clamp(74 * scale, 58, 84));
+    const closeH = Math.round(clamp(28 * scale, 24, 32));
+    const closeRect = {
+      type: 'rect',
+      x: cardX + cardW - closeW - 14 * scale,
+      y: cardY + 14 * scale,
+      width: closeW,
+      height: closeH,
+    };
+    controls.closeTuner = closeRect;
+    drawCeramicButton(ctx, closeRect, 'EXIT', {
+      hoverProgress: state.ui.closeTunerHover,
+      pressProgress: state.ui.closeTunerPress,
+      fontSize: Math.round(clamp(11 * scale, 9.5, 12)),
+      subtle: true,
+      time: state.time,
+      letterSpacing: 1.2,
+    });
+
+    // Interactive Golden Iris Artifact Dial
+    const irisCx = width * 0.5;
+    const irisCy = cardY + cardH * 0.44;
+    const irisRadius = clamp(76 * scale, 52, 86);
+
+    if (ap.isNear && !ap.solved) {
+      const pulsePhase = (state.time * 1.7) % 1;
+      ctx.beginPath();
+      ctx.arc(irisCx, irisCy, irisRadius * (1.1 + pulsePhase * 0.38), 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(124, 201, 187, ${((1 - pulsePhase) * 0.75).toFixed(3)})`;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    }
+
+    // Stone target notch outside iris bezel
+    const targetScreenAngle = ap.targetAngle - Math.PI * 0.5;
+    const notchDist = irisRadius + 12 * scale;
+    ctx.fillStyle = ap.solved || ap.isNear ? PALETTE.pastelMint : PALETTE.amberBright;
+    ctx.beginPath();
+    ctx.arc(
+      irisCx + Math.cos(targetScreenAngle) * notchDist,
+      irisCy + Math.sin(targetScreenAngle) * notchDist,
+      5.5 * scale,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = PALETTE.inkStroke;
+    ctx.stroke();
+
     drawIrisEmblem(
       ctx,
-      cx,
-      irisY,
+      irisCx,
+      irisCy,
       irisRadius,
-      Math.sin(time * 0.4) * 0.14,
-      0.21 + Math.sin(time * 0.85) * 0.035,
-      0.92
+      ap.displayAngle,
+      ap.displayFocus,
+      0.85 + ap.resonance * 0.45
     );
 
-    // Friendly animated Kiln Pip spirits inhabiting the chamber
-    drawKilnSprite(
-      ctx,
-      cx - ventOffset - 44 * scale,
-      floorY - 16 * scale,
-      clamp(scale * 0.88, 0.68, 1.05),
-      time,
-      0.2,
-      'amber'
+    // Golden alignment pointer crest on bezel
+    const pointerScreenAngle = ap.displayAngle - Math.PI * 0.5;
+    const crestDist = irisRadius * 0.93;
+    ctx.save();
+    ctx.translate(
+      irisCx + Math.cos(pointerScreenAngle) * crestDist,
+      irisCy + Math.sin(pointerScreenAngle) * crestDist
     );
-    drawKilnSprite(
+    ctx.rotate(pointerScreenAngle + Math.PI * 0.5);
+    ctx.fillStyle = ap.isNear || ap.solved ? '#fff4c8' : PALETTE.amberBright;
+    ctx.beginPath();
+    ctx.moveTo(0, -8 * scale);
+    ctx.lineTo(5.5 * scale, 4.5 * scale);
+    ctx.lineTo(-5.5 * scale, 4.5 * scale);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = PALETTE.inkStroke;
+    ctx.stroke();
+    ctx.restore();
+
+    if (ap.lockHoldTimer > 0 && !ap.solved) {
+      const prog = clamp(ap.lockHoldTimer / ap.holdDuration, 0, 1);
+      ctx.beginPath();
+      ctx.arc(irisCx, irisCy, irisRadius + 6 * scale, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
+      ctx.strokeStyle = PALETTE.pastelGold;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+    }
+
+    controls.irisDial = {
+      type: 'circle',
+      cx: irisCx,
+      cy: irisCy,
+      radius: irisRadius + 20 * scale,
+    };
+
+    // Focus Slider inside tuner
+    const sliderW = clamp(cardW - 96 * scale, 160, 300);
+    const sliderY = cardY + cardH - 68 * scale;
+    const trackX = irisCx - sliderW * 0.5;
+    const trackH = 10 * scale;
+    const normFocus = clamp((ap.displayFocus - 0.06) / 0.88, 0, 1);
+    const targetNorm = clamp((ap.targetFocus - 0.06) / 0.88, 0, 1);
+
+    ctx.fillStyle = PALETTE.mutedText;
+    ctx.font = `600 ${Math.round(clamp(10.5 * scale, 9, 12))}px "Segoe UI", system-ui, sans-serif`;
+    drawTrackedText(
       ctx,
-      cx + pillarOffset - pillarW * 0.8,
-      floorY - 20 * scale,
-      clamp(scale * 0.82, 0.64, 0.98),
-      time,
-      2.6,
-      'mint'
+      ap.solved ? 'IRIS SEAL AWAKENED!' : ap.isNear ? 'RESONANCE NEAR Â· HOLD STEADY' : 'DRAG RING TO ALIGN Â· SLIDER TO FOCUS',
+      irisCx,
+      sliderY - 18 * scale,
+      1
     );
+
+    drawRoundedRectPath(ctx, trackX, sliderY - trackH * 0.5, sliderW, trackH, trackH * 0.5);
+    ctx.fillStyle = '#061317';
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = PALETTE.inkStroke;
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(124, 201, 187, 0.5)';
+    ctx.fillRect(trackX + targetNorm * sliderW - 1.5, sliderY - trackH * 0.5, 3, trackH);
+
+    drawRoundedRectPath(
+      ctx,
+      trackX + 1,
+      sliderY - trackH * 0.5 + 1,
+      Math.max(trackH, normFocus * sliderW - 2),
+      trackH - 2,
+      trackH * 0.5
+    );
+    ctx.fillStyle = ap.isNear || ap.solved ? PALETTE.pastelGold : PALETTE.amber;
+    ctx.fill();
+
+    const knobX = trackX + normFocus * sliderW;
+    ctx.beginPath();
+    ctx.arc(knobX, sliderY, 11 * scale, 0, Math.PI * 2);
+    ctx.fillStyle = PALETTE.pastelMint;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = PALETTE.inkStroke;
+    ctx.stroke();
+
+    controls.focusSlider = {
+      type: 'rect',
+      x: trackX - 16,
+      y: sliderY - 22,
+      width: sliderW + 32,
+      height: 44,
+      trackX,
+      trackWidth: sliderW,
+    };
+
+    ctx.restore();
   }
 
-  function drawChamberArchitecture(ctx, state, width, height, scale) {
-    const px = state.menuAnim.parallaxX;
-    const py = state.menuAnim.parallaxY;
+  function renderPlatformerWorld(ctx, state, width, height, scale) {
+    const world = state.platformer;
+    if (!world) return;
 
-    // Layered depth composition: far vault -> mid alcove/sconces -> fog -> foreground floor/pedestal
-    drawChamberFarLayer(ctx, width, height, scale, px, py);
-    drawChamberMidLayer(ctx, width, height, scale, state.time, px, py);
-    drawKilnFog(ctx, state.fogBands, width, height, state.time, px, py);
-    drawChamberForegroundLayer(ctx, width, height, scale, state.time, px, py);
-  }
+    const worldScale = clamp(height / world.worldHeight, 0.52, 1.35);
+    const offsetY = Math.max(0, (height - world.worldHeight * worldScale) * 0.5);
+    const camX = world.camera.x;
 
-  function renderPlaceholderChamber(ctx, state, width, height, scale) {
-    const Levels = CeramicAperture.Levels;
-    const currentLevel = Levels.getLevelById(state.progression.currentLevelId);
+    drawPlatformerBackground(ctx, world, width, height, scale);
+    drawParticles(ctx, state.particles, width, height, state.time, 0, 0);
 
-    drawKilnBackdrop(ctx, width, height, state.time, 0.62);
-    drawChamberArchitecture(ctx, state, width, height, scale);
-    drawParticles(
-      ctx,
-      state.particles,
-      width,
-      height,
-      state.time,
-      state.menuAnim.parallaxX,
-      state.menuAnim.parallaxY
-    );
+    // Draw world entities in camera transform
+    ctx.save();
+    ctx.translate(-camX * worldScale, offsetY);
+    ctx.scale(worldScale, worldScale);
+    const apertureZones = drawWorldEntities(ctx, world, worldScale, camX, offsetY, state.ui.hoveredId);
+    ctx.restore();
 
     // Top HUD bar
-    const padX = clamp(28 * scale, 16, 40);
-    const padY = clamp(24 * scale, 14, 32);
+    const padX = clamp(24 * scale, 14, 34);
+    const padY = clamp(20 * scale, 12, 28);
+    const lvl = world.levelDef;
 
     ctx.save();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-
-    const chamberRoman = currentLevel ? currentLevel.roman : 'I';
-    const chamberTitle = currentLevel ? currentLevel.title.toUpperCase() : 'THRESHOLD KILN';
-
-    const headerSize = Math.round(clamp(18 * scale, 14, 22));
+    const headerSize = Math.round(clamp(17 * scale, 13, 21));
     ctx.fillStyle = PALETTE.amberBright;
-    ctx.font = `700 ${headerSize}px "Palatino Linotype", "Book Antiqua", Georgia, serif`;
-    ctx.fillText(`CHAMBER ${chamberRoman}  ·  ${chamberTitle}`, padX, padY);
+    ctx.font = `700 ${headerSize}px "Palatino Linotype", Georgia, serif`;
+    ctx.fillText(`CHAMBER ${lvl.roman}  Â·  ${lvl.title.toUpperCase()}`, padX, padY);
 
-    const progressSize = Math.round(clamp(12 * scale, 10, 14));
-    ctx.fillStyle = PALETTE.mutedText;
-    ctx.font = `500 ${progressSize}px "Segoe UI", system-ui, -apple-system, sans-serif`;
+    const subSize = Math.round(clamp(12 * scale, 10, 14));
+    ctx.fillStyle = PALETTE.pastelMint;
+    ctx.font = `600 ${subSize}px "Segoe UI", system-ui, sans-serif`;
     ctx.fillText(
-      `UNLOCKED ${state.progression.highestUnlockedLevel} / ${state.progression.totalLevels} CHAMBERS`,
+      `SYMBOLS ${world.collectedCount} / ${world.totalSymbols}  Â·  IRIS ${world.apertures.filter((a) => a.solved).length} / ${world.apertures.length}`,
       padX,
       padY + headerSize + 6
     );
     ctx.restore();
 
-    // Top-right Menu button
-    const menuBtnW = Math.round(clamp(108 * scale, 84, 126));
-    const menuBtnH = Math.round(clamp(38 * scale, 32, 44));
-    const menuRect = {
-      x: width - padX - menuBtnW,
-      y: padY,
-      width: menuBtnW,
-      height: menuBtnH,
-    };
-    state.ui.controls = { menu: menuRect };
+    // Top-right HUD buttons: RETRY, LEVELS, MENU
+    const btnH = Math.round(clamp(34 * scale, 28, 40));
+    const gap = Math.round(clamp(8 * scale, 6, 12));
+    const menuW = Math.round(clamp(82 * scale, 66, 94));
+    const levelsW = Math.round(clamp(88 * scale, 70, 102));
+    const retryW = Math.round(clamp(84 * scale, 68, 96));
 
+    const menuRect = { type: 'rect', x: width - padX - menuW, y: padY, width: menuW, height: btnH };
+    const levelsRect = { type: 'rect', x: menuRect.x - gap - levelsW, y: padY, width: levelsW, height: btnH };
+    const retryRect = { type: 'rect', x: levelsRect.x - gap - retryW, y: padY, width: retryW, height: btnH };
+
+    const controls = {
+      menu: menuRect,
+      levels: levelsRect,
+      retry: retryRect,
+    };
+
+    const hudBtnFont = Math.round(clamp(12 * scale, 10, 14));
+    drawCeramicButton(ctx, retryRect, 'RETRY', {
+      hoverProgress: state.ui.retryHover,
+      pressProgress: state.ui.retryPress,
+      fontSize: hudBtnFont,
+      subtle: true,
+      time: state.time,
+      letterSpacing: 1.1,
+    });
+    drawCeramicButton(ctx, levelsRect, 'LEVELS', {
+      hoverProgress: state.ui.levelsHover,
+      pressProgress: state.ui.levelsPress,
+      fontSize: hudBtnFont,
+      subtle: true,
+      time: state.time,
+      letterSpacing: 1.1,
+    });
     drawCeramicButton(ctx, menuRect, 'MENU', {
       hoverProgress: state.ui.menuHover,
       pressProgress: state.ui.menuPress,
-      fontSize: Math.round(clamp(14 * scale, 12, 16)),
+      fontSize: hudBtnFont,
       subtle: true,
       time: state.time,
-      letterSpacing: 1.4,
+      letterSpacing: 1.1,
     });
 
-    // Bottom atmospheric placeholder plaque
-    ctx.save();
-    const bannerText =
-      width < 460
-        ? 'KILN CHAMBER  ·  PHASE I  ·  ESC: MENU'
-        : 'ANCIENT KILN CHAMBER  ·  PHASE I PLACEHOLDER  ·  ESC FOR MENU';
-    const bannerTextSize = Math.round(clamp(12 * scale, 10, 14));
-    ctx.font = `500 ${bannerTextSize}px "Segoe UI", system-ui, -apple-system, sans-serif`;
-    const measuredBannerW = ctx.measureText(bannerText).width + 48;
-    const bannerW = clamp(Math.max(measuredBannerW, 380 * scale), 220, width - padX * 2);
-    const bannerH = Math.round(clamp(44 * scale, 36, 50));
-    const bannerX = width * 0.5 - bannerW * 0.5;
-    const bannerY = height - bannerH - clamp(22 * scale, 14, 30);
+    // Active Iris Tuner Overlay OR Level Complete Overlay OR World Interactions
+    if (world.activeApertureId) {
+      const activeAp = world.apertures.find((a) => a.id === world.activeApertureId);
+      if (activeAp) {
+        renderIrisTunerOverlay(ctx, state, world, activeAp, width, height, scale, controls);
+      }
+    } else if (world.levelComplete) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(4, 11, 14, 0.62)';
+      ctx.fillRect(0, 0, width, height);
 
-    drawRoundedRectPath(ctx, bannerX, bannerY, bannerW, bannerH, 8);
-    ctx.fillStyle = 'rgba(6, 17, 20, 0.78)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(242, 164, 68, 0.3)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+      const cardW = clamp(440 * scale, 268, width - 32);
+      const cardH = clamp(185 * scale, 152, 210);
+      const cardX = width * 0.5 - cardW * 0.5;
+      const cardY = height * 0.5 - cardH * 0.5;
 
-    ctx.fillStyle = PALETTE.ivory;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(bannerText, width * 0.5, bannerY + bannerH * 0.52);
-    ctx.restore();
+      drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 16);
+      ctx.fillStyle = 'rgba(7, 22, 26, 0.95)';
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = PALETTE.amberBright;
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = PALETTE.pastelGold;
+      ctx.font = `700 ${Math.round(clamp(22 * scale, 16, 26))}px "Palatino Linotype", Georgia, serif`;
+      drawTrackedText(
+        ctx,
+        lvl.id === 10 ? 'ALL 10 CHAMBERS AWAKENED!' : `CHAMBER ${lvl.roman} COMPLETE!`,
+        width * 0.5,
+        cardY + 38 * scale,
+        1.8
+      );
+
+      ctx.fillStyle = PALETTE.pastelMint;
+      ctx.font = `600 ${Math.round(clamp(13 * scale, 11, 15))}px "Segoe UI", system-ui, sans-serif`;
+      ctx.fillText(
+        `ANCIENT SYMBOLS COLLECTED: ${world.collectedCount} / ${world.totalSymbols}`,
+        width * 0.5,
+        cardY + 74 * scale
+      );
+
+      const hasNext = lvl.id < CeramicAperture.Levels.getTotalChambers();
+      const bW = Math.round(clamp(hasNext ? 124 * scale : 140 * scale, 88, 146));
+      const bH = Math.round(clamp(40 * scale, 34, 46));
+      const bY = cardY + cardH - bH - 22 * scale;
+      const bGap = 12 * scale;
+
+      if (hasNext) {
+        const totalW = bW * 3 + bGap * 2;
+        const startX = width * 0.5 - totalW * 0.5;
+        controls.nextLevel = { type: 'rect', x: startX, y: bY, width: bW, height: bH };
+        controls.retry = { type: 'rect', x: startX + bW + bGap, y: bY, width: bW, height: bH };
+        controls.levels = { type: 'rect', x: startX + (bW + bGap) * 2, y: bY, width: bW, height: bH };
+
+        drawCeramicButton(ctx, controls.nextLevel, 'NEXT', {
+          hoverProgress: state.ui.nextHover,
+          pressProgress: state.ui.nextPress,
+          fontSize: Math.round(clamp(13 * scale, 11, 15)),
+          subtle: false,
+          time: state.time,
+          letterSpacing: 1.4,
+        });
+        drawCeramicButton(ctx, controls.retry, 'RETRY', {
+          hoverProgress: state.ui.retryHover,
+          pressProgress: state.ui.retryPress,
+          fontSize: Math.round(clamp(13 * scale, 11, 15)),
+          subtle: true,
+          time: state.time,
+          letterSpacing: 1.2,
+        });
+        drawCeramicButton(ctx, controls.levels, 'LEVELS', {
+          hoverProgress: state.ui.levelsHover,
+          pressProgress: state.ui.levelsPress,
+          fontSize: Math.round(clamp(13 * scale, 11, 15)),
+          subtle: true,
+          time: state.time,
+          letterSpacing: 1.2,
+        });
+      } else {
+        const totalW = bW * 2 + bGap;
+        const startX = width * 0.5 - totalW * 0.5;
+        controls.retry = { type: 'rect', x: startX, y: bY, width: bW, height: bH };
+        controls.levels = { type: 'rect', x: startX + bW + bGap, y: bY, width: bW, height: bH };
+
+        drawCeramicButton(ctx, controls.retry, 'REPLAY', {
+          hoverProgress: state.ui.retryHover,
+          pressProgress: state.ui.retryPress,
+          fontSize: Math.round(clamp(13 * scale, 11, 15)),
+          subtle: false,
+          time: state.time,
+          letterSpacing: 1.4,
+        });
+        drawCeramicButton(ctx, controls.levels, 'LEVELS', {
+          hoverProgress: state.ui.levelsHover,
+          pressProgress: state.ui.levelsPress,
+          fontSize: Math.round(clamp(13 * scale, 11, 15)),
+          subtle: true,
+          time: state.time,
+          letterSpacing: 1.2,
+        });
+      }
+      ctx.restore();
+    } else {
+      // Register clickable in-world Iris pedestals & show bottom control hint
+      Object.assign(controls, apertureZones);
+
+      ctx.save();
+      const hintText =
+        width < 540
+          ? 'A/D MOVE Â· SPACE JUMP Â· E/CLICK IRIS Â· R RETRY'
+          : 'A/D OR â†/â†’ MOVE  Â·  W/SPACE JUMP  Â·  E OR CLICK IRIS  Â·  R RETRY';
+      const hintSize = Math.round(clamp(11.5 * scale, 9.5, 13));
+      ctx.font = `500 ${hintSize}px "Segoe UI", system-ui, sans-serif`;
+      const bannerW = clamp(ctx.measureText(hintText).width + 38, 220, width - padX * 2);
+      const bannerH = Math.round(clamp(34 * scale, 28, 40));
+      const bannerX = width * 0.5 - bannerW * 0.5;
+      const bannerY = height - bannerH - clamp(14 * scale, 10, 20);
+
+      drawRoundedRectPath(ctx, bannerX, bannerY, bannerW, bannerH, 8);
+      ctx.fillStyle = 'rgba(6, 17, 20, 0.78)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(242, 164, 68, 0.3)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.ivory;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(hintText, width * 0.5, bannerY + bannerH * 0.52);
+      ctx.restore();
+    }
+
+    state.ui.controls = controls;
   }
 
   function renderTransitionVeil(ctx, width, height, alpha) {
@@ -1582,8 +2163,10 @@
 
     if (state.scene === SCENES.MENU) {
       renderMainMenu(ctx, state, width, height, scale);
+    } else if (state.scene === SCENES.LEVEL_SELECT) {
+      renderLevelSelect(ctx, state, width, height, scale);
     } else if (state.scene === SCENES.PLAYING) {
-      renderPlaceholderChamber(ctx, state, width, height, scale);
+      renderPlatformerWorld(ctx, state, width, height, scale);
     }
 
     renderTransitionVeil(ctx, width, height, state.transitionAlpha);

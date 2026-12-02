@@ -1,33 +1,656 @@
 /**
- * Level registry and sequential progression schema for Ceramic Aperture.
+ * Level registry and all 10 sequentially unlockable puzzle-platformer chambers
+ * for Ceramic Aperture.
  *
- * Phase 1 defines Chamber I as a placeholder while establishing the
- * 10-chamber sequential unlock contract for subsequent development phases.
+ * Coordinate convention:
+ * - World Y: ~0 (ceiling) to 640 (chasm floor), standard ground top at y = 500
+ * - Player radius: 18px; max jump height ~128px; max flat jump span ~250px
  */
 (() => {
   const CeramicAperture = (window.CeramicAperture = window.CeramicAperture || {});
 
   const TOTAL_CHAMBERS = 10;
 
-  /**
-   * Ordered list of implemented chambers.
-   * Future phases append Chambers 2..10 here with iris-aperture puzzle configs.
-   */
   const CHAMBER_DEFINITIONS = [
+    // LEVEL 1: Sunlit Threshold — Introduces movement, jumping, switch, iris hidden bridge, secret alcove
     {
       id: 1,
       roman: 'I',
-      title: 'Threshold Kiln',
+      title: 'Sunlit Threshold',
       subtitle: 'Outer Firing Vault',
-      isPlaceholder: true,
-      atmosphere: {
-        ambientTeal: '#0d262c',
-        hearthAmber: '#f2a444',
-        clayTone: '#7a462e',
-      },
-      // Reserved for upcoming phases: aperture nodes, light sources, target silhouettes
-      mechanisms: [],
-      silhouettes: [],
+      worldWidth: 2150,
+      worldHeight: 640,
+      spawn: { x: 110, y: 460 },
+      exit: { x: 1990, y: 420 },
+      platforms: [
+        { id: 'p1', x: 0, y: 500, w: 520, h: 160, style: 'stone' },
+        { id: 'p2', x: 630, y: 460, w: 220, h: 200, style: 'clay' },
+        { id: 'p3', x: 950, y: 500, w: 380, h: 160, style: 'stone' },
+        // Hidden bridge revealed by Iris Aperture #1 across the wide chasm (1330..1650)
+        { id: 'hb1', x: 1365, y: 470, w: 245, h: 26, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
+        { id: 'p4', x: 1645, y: 500, w: 505, h: 160, style: 'stone' },
+        // Elevated secret ledge accessible from p2
+        { id: 'p_sec', x: 540, y: 315, w: 190, h: 24, style: 'clay' },
+        { id: 'p_step', x: 760, y: 375, w: 120, h: 24, style: 'clay' },
+      ],
+      movingPlatforms: [],
+      hazards: [],
+      gates: [
+        { id: 'g1', x: 1180, y: 370, w: 30, h: 130, openedBySwitch: 'sw1' },
+      ],
+      switches: [
+        { id: 'sw1', x: 1030, y: 488, targetGateId: 'g1' },
+      ],
+      apertures: [
+        {
+          id: 'ap1',
+          x: 1275,
+          y: 452,
+          initialAngle: -0.9,
+          initialFocus: 0.22,
+          targetAngle: 0.78,
+          targetFocus: 0.64,
+          revealsIds: ['hb1'],
+          unlocksGateIds: [],
+          label: 'Bridge Seal',
+        },
+      ],
+      checkpoints: [
+        { id: 'cp1', x: 995, y: 452 },
+      ],
+      symbols: [
+        { id: 's1', x: 740, y: 415 },
+        { id: 's2', x: 615, y: 270, secret: true },
+        { id: 's3', x: 1490, y: 422 },
+      ],
+      secretZones: [
+        { id: 'sec1', x: 525, y: 220, w: 220, h: 105, label: 'Sunlit Ledge' },
+      ],
+    },
+
+    // LEVEL 2: Terracotta Steps — Stepped platforms, moving clay lift, secret lower vault
+    {
+      id: 2,
+      roman: 'II',
+      title: 'Terracotta Steps',
+      subtitle: 'Kiln Stairway',
+      worldWidth: 2350,
+      worldHeight: 640,
+      spawn: { x: 100, y: 460 },
+      exit: { x: 2200, y: 360 },
+      platforms: [
+        { id: 'p1', x: 0, y: 500, w: 420, h: 160, style: 'stone' },
+        { id: 'p2', x: 520, y: 430, w: 170, h: 230, style: 'clay' },
+        { id: 'p3', x: 790, y: 370, w: 190, h: 290, style: 'clay' },
+        { id: 'p4', x: 1320, y: 450, w: 360, h: 210, style: 'stone' },
+        // Secret sunken shelf tucked below p4's left lip
+        { id: 'p_sec', x: 1030, y: 525, w: 220, h: 28, style: 'clay' },
+        { id: 'hb1', x: 1730, y: 425, w: 195, h: 26, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
+        { id: 'p5', x: 1970, y: 440, w: 380, h: 220, style: 'stone' },
+      ],
+      movingPlatforms: [
+        { id: 'mp1', x: 1020, y: 385, w: 130, h: 24, axis: 'x', range: 170, speed: 1.35 },
+      ],
+      hazards: [
+        { id: 'hz1', type: 'emberSpike', x: 1475, y: 434, w: 54, h: 16 },
+      ],
+      gates: [
+        { id: 'g1', x: 2050, y: 310, w: 30, h: 130, openedByIris: 'ap1' },
+      ],
+      switches: [],
+      apertures: [
+        {
+          id: 'ap1',
+          x: 1615,
+          y: 402,
+          initialAngle: 1.9,
+          initialFocus: 0.85,
+          targetAngle: -0.65,
+          targetFocus: 0.52,
+          revealsIds: ['hb1'],
+          unlocksGateIds: ['g1'],
+          label: 'Stairway Seal',
+        },
+      ],
+      checkpoints: [
+        { id: 'cp1', x: 1375, y: 402 },
+      ],
+      symbols: [
+        { id: 's1', x: 605, y: 385 },
+        { id: 's2', x: 1140, y: 480, secret: true },
+        { id: 's3', x: 1828, y: 380 },
+      ],
+      secretZones: [
+        { id: 'sec1', x: 1015, y: 450, w: 250, h: 90, label: 'Under-Kiln Shelf' },
+      ],
+    },
+
+    // LEVEL 3: Ember Pendulums — Swinging obsidian-amber hazards, secret upper alcove
+    {
+      id: 3,
+      roman: 'III',
+      title: 'Ember Pendulums',
+      subtitle: 'Censer Corridor',
+      worldWidth: 2450,
+      worldHeight: 640,
+      spawn: { x: 100, y: 460 },
+      exit: { x: 2295, y: 420 },
+      platforms: [
+        { id: 'p1', x: 0, y: 500, w: 460, h: 160, style: 'stone' },
+        { id: 'p2', x: 580, y: 470, w: 340, h: 190, style: 'clay' },
+        { id: 'p3', x: 1040, y: 440, w: 380, h: 220, style: 'stone' },
+        // Secret elevated shelf revealed by Iris #1
+        { id: 'hb_sec', x: 1125, y: 330, w: 140, h: 22, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
+        { id: 'p_sec', x: 920, y: 250, w: 185, h: 24, style: 'clay' },
+        { id: 'p4', x: 1540, y: 470, w: 340, h: 190, style: 'clay' },
+        { id: 'p5', x: 1995, y: 500, w: 455, h: 160, style: 'stone' },
+      ],
+      movingPlatforms: [],
+      hazards: [
+        { id: 'hz1', type: 'pendulum', x: 750, y: 240, length: 170, amplitude: 0.72, speed: 2.0, radius: 19 },
+        { id: 'hz2', type: 'pendulum', x: 1710, y: 240, length: 170, amplitude: 0.78, speed: 2.25, radius: 19 },
+      ],
+      gates: [
+        { id: 'g1', x: 2110, y: 370, w: 30, h: 130, openedBySwitch: 'sw1' },
+      ],
+      switches: [
+        { id: 'sw1', x: 1815, y: 458, targetGateId: 'g1' },
+      ],
+      apertures: [
+        {
+          id: 'ap1',
+          x: 1345,
+          y: 392,
+          initialAngle: -1.4,
+          initialFocus: 0.16,
+          targetAngle: 0.42,
+          targetFocus: 0.72,
+          revealsIds: ['hb_sec'],
+          unlocksGateIds: [],
+          label: 'Sanctum Beam',
+        },
+      ],
+      checkpoints: [
+        { id: 'cp1', x: 1095, y: 392 },
+      ],
+      symbols: [
+        { id: 's1', x: 750, y: 418 },
+        { id: 's2', x: 1012, y: 205, secret: true },
+        { id: 's3', x: 1710, y: 418 },
+      ],
+      secretZones: [
+        { id: 'sec1', x: 905, y: 165, w: 215, h: 95, label: 'Lantern Loft' },
+      ],
+    },
+
+    // LEVEL 4: Twin Kiln Chambers — Dual Iris Apertures & moving vertical lift
+    {
+      id: 4,
+      roman: 'IV',
+      title: 'Twin Kiln Chambers',
+      subtitle: 'Harmonic Flues',
+      worldWidth: 2600,
+      worldHeight: 640,
+      spawn: { x: 100, y: 460 },
+      exit: { x: 2440, y: 360 },
+      platforms: [
+        { id: 'p1', x: 0, y: 500, w: 460, h: 160, style: 'stone' },
+        { id: 'hb1', x: 515, y: 475, w: 210, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
+        { id: 'p2', x: 775, y: 460, w: 380, h: 200, style: 'clay' },
+        { id: 'p_sec', x: 640, y: 315, w: 185, h: 24, style: 'clay' },
+        { id: 'p3', x: 1410, y: 480, w: 420, h: 180, style: 'stone' },
+        { id: 'hb2', x: 1885, y: 445, w: 225, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap2' },
+        { id: 'p4', x: 2160, y: 440, w: 440, h: 220, style: 'stone' },
+      ],
+      movingPlatforms: [
+        { id: 'mp1', x: 1205, y: 410, w: 130, h: 24, axis: 'y', range: 75, speed: 1.6 },
+      ],
+      hazards: [
+        { id: 'hz1', type: 'emberSpike', x: 955, y: 444, w: 56, h: 16 },
+        { id: 'hz2', type: 'patrolOrb', x: 1620, y: 458, range: 115, speed: 1.8, radius: 17 },
+      ],
+      gates: [
+        { id: 'g1', x: 2270, y: 310, w: 30, h: 130, openedByIris: 'ap2' },
+      ],
+      switches: [],
+      apertures: [
+        {
+          id: 'ap1',
+          x: 385,
+          y: 452,
+          initialAngle: 2.1,
+          initialFocus: 0.18,
+          targetAngle: -0.35,
+          targetFocus: 0.56,
+          revealsIds: ['hb1'],
+          unlocksGateIds: [],
+          label: 'West Flue Seal',
+        },
+        {
+          id: 'ap2',
+          x: 1765,
+          y: 432,
+          initialAngle: -1.7,
+          initialFocus: 0.88,
+          targetAngle: 1.05,
+          targetFocus: 0.44,
+          revealsIds: ['hb2'],
+          unlocksGateIds: ['g1'],
+          label: 'East Flue Seal',
+        },
+      ],
+      checkpoints: [
+        { id: 'cp1', x: 1465, y: 432 },
+      ],
+      symbols: [
+        { id: 's1', x: 620, y: 430 },
+        { id: 's2', x: 730, y: 270, secret: true },
+        { id: 's3', x: 1995, y: 400 },
+      ],
+      secretZones: [
+        { id: 'sec1', x: 625, y: 225, w: 215, h: 95, label: 'Chimney Perch' },
+      ],
+    },
+
+    // LEVEL 5: Glazed Aqueduct — Elevated ceramic arches, double switches, moving bridges
+    {
+      id: 5,
+      roman: 'V',
+      title: 'Glazed Aqueduct',
+      subtitle: 'Celadon Arches',
+      worldWidth: 2700,
+      worldHeight: 640,
+      spawn: { x: 100, y: 460 },
+      exit: { x: 2540, y: 340 },
+      platforms: [
+        { id: 'p1', x: 0, y: 500, w: 380, h: 160, style: 'stone' },
+        { id: 'p2', x: 490, y: 430, w: 220, h: 230, style: 'clay' },
+        { id: 'p3', x: 1120, y: 410, w: 360, h: 250, style: 'stone' },
+        { id: 'p4', x: 1590, y: 460, w: 330, h: 200, style: 'clay' },
+        { id: 'hb1', x: 1965, y: 425, w: 215, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
+        { id: 'p5', x: 2230, y: 420, w: 470, h: 240, style: 'stone' },
+        // Secret balcony above p3
+        { id: 'p_sec', x: 1190, y: 265, w: 210, h: 24, style: 'clay' },
+      ],
+      movingPlatforms: [
+        { id: 'mp1', x: 760, y: 390, w: 125, h: 24, axis: 'x', range: 170, speed: 1.55 },
+        { id: 'mp2', x: 1370, y: 335, w: 110, h: 22, axis: 'y', range: 55, speed: 1.5 },
+      ],
+      hazards: [
+        { id: 'hz1', type: 'pendulum', x: 920, y: 185, length: 165, amplitude: 0.72, speed: 1.9, radius: 18 },
+        { id: 'hz2', type: 'emberSpike', x: 1740, y: 444, w: 58, h: 16 },
+      ],
+      gates: [
+        { id: 'g1', x: 1410, y: 280, w: 30, h: 130, openedBySwitch: 'sw1' },
+        { id: 'g2', x: 2350, y: 290, w: 30, h: 130, openedByIris: 'ap1' },
+      ],
+      switches: [
+        { id: 'sw1', x: 600, y: 418, targetGateId: 'g1' },
+      ],
+      apertures: [
+        {
+          id: 'ap1',
+          x: 1860,
+          y: 412,
+          initialAngle: 1.4,
+          initialFocus: 0.2,
+          targetAngle: -0.9,
+          targetFocus: 0.68,
+          revealsIds: ['hb1'],
+          unlocksGateIds: ['g2'],
+          label: 'Aqueduct Seal',
+        },
+      ],
+      checkpoints: [
+        { id: 'cp1', x: 1185, y: 362 },
+      ],
+      symbols: [
+        { id: 's1', x: 890, y: 335 },
+        { id: 's2', x: 1295, y: 220, secret: true },
+        { id: 's3', x: 2075, y: 380 },
+      ],
+      secretZones: [
+        { id: 'sec1', x: 1175, y: 175, w: 240, h: 100, label: 'Aqueduct Crest' },
+      ],
+    },
+
+    // LEVEL 6: Brazier Gauntlet — Ember patrols, double checkpoints, secret ceiling cove
+    {
+      id: 6,
+      roman: 'VI',
+      title: 'Brazier Gauntlet',
+      subtitle: 'Cinder Walk',
+      worldWidth: 2750,
+      worldHeight: 640,
+      spawn: { x: 100, y: 460 },
+      exit: { x: 2590, y: 420 },
+      platforms: [
+        { id: 'p1', x: 0, y: 500, w: 420, h: 160, style: 'stone' },
+        { id: 'p2', x: 520, y: 465, w: 360, h: 195, style: 'clay' },
+        { id: 'p3', x: 990, y: 430, w: 360, h: 230, style: 'stone' },
+        { id: 'hb1', x: 1400, y: 410, w: 210, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
+        { id: 'p4', x: 1660, y: 440, w: 410, h: 220, style: 'clay' },
+        { id: 'p5', x: 2200, y: 500, w: 550, h: 160, style: 'stone' },
+        { id: 'p_sec', x: 1750, y: 280, w: 210, h: 24, style: 'clay' },
+        { id: 'p_step', x: 1990, y: 355, w: 100, h: 22, style: 'clay' },
+      ],
+      movingPlatforms: [
+        { id: 'mp1', x: 2080, y: 455, w: 100, h: 22, axis: 'y', range: 50, speed: 1.8 },
+      ],
+      hazards: [
+        { id: 'hz1', type: 'patrolOrb', x: 700, y: 443, range: 120, speed: 2.1, radius: 17 },
+        { id: 'hz2', type: 'emberSpike', x: 1160, y: 414, w: 62, h: 16 },
+        { id: 'hz3', type: 'pendulum', x: 1860, y: 215, length: 165, amplitude: 0.78, speed: 2.35, radius: 19 },
+      ],
+      gates: [
+        { id: 'g1', x: 2355, y: 370, w: 30, h: 130, openedBySwitch: 'sw1' },
+      ],
+      switches: [
+        { id: 'sw1', x: 1705, y: 428, targetGateId: 'g1' },
+      ],
+      apertures: [
+        {
+          id: 'ap1',
+          x: 1290,
+          y: 382,
+          initialAngle: -2.2,
+          initialFocus: 0.82,
+          targetAngle: 0.25,
+          targetFocus: 0.58,
+          revealsIds: ['hb1'],
+          unlocksGateIds: [],
+          label: 'Cinder Span',
+        },
+      ],
+      checkpoints: [
+        { id: 'cp1', x: 1045, y: 382 },
+        { id: 'cp2', x: 2255, y: 452 },
+      ],
+      symbols: [
+        { id: 's1', x: 700, y: 390 },
+        { id: 's2', x: 1505, y: 365 },
+        { id: 's3', x: 1855, y: 235, secret: true },
+      ],
+      secretZones: [
+        { id: 'sec1', x: 1735, y: 190, w: 240, h: 98, label: 'Brazier Alcove' },
+      ],
+    },
+
+    // LEVEL 7: Whispering Alcoves — Vertical ceramic towers & dual hidden bridges
+    {
+      id: 7,
+      roman: 'VII',
+      title: 'Whispering Alcoves',
+      subtitle: 'Echoing Galleries',
+      worldWidth: 2800,
+      worldHeight: 640,
+      spawn: { x: 100, y: 460 },
+      exit: { x: 2635, y: 330 },
+      platforms: [
+        { id: 'p1', x: 0, y: 500, w: 390, h: 160, style: 'stone' },
+        { id: 'p2', x: 495, y: 430, w: 190, h: 230, style: 'clay' },
+        { id: 'p3', x: 785, y: 355, w: 240, h: 305, style: 'stone' },
+        { id: 'hb1', x: 1075, y: 355, w: 200, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
+        { id: 'p4', x: 1325, y: 385, w: 370, h: 275, style: 'clay' },
+        { id: 'p_sec', x: 1380, y: 485, w: 240, h: 26, style: 'stone' },
+        { id: 'p5', x: 2040, y: 430, w: 320, h: 230, style: 'stone' },
+        { id: 'hb2', x: 2390, y: 410, w: 140, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
+        { id: 'p6', x: 2530, y: 410, w: 270, h: 250, style: 'clay' },
+      ],
+      movingPlatforms: [
+        { id: 'mp1', x: 1750, y: 395, w: 130, h: 24, axis: 'x', range: 170, speed: 1.75 },
+      ],
+      hazards: [
+        { id: 'hz1', type: 'emberSpike', x: 1500, y: 369, w: 54, h: 16 },
+        { id: 'hz2', type: 'pendulum', x: 1875, y: 175, length: 165, amplitude: 0.78, speed: 2.3, radius: 18 },
+        { id: 'hz3', type: 'patrolOrb', x: 2195, y: 408, range: 95, speed: 2.2, radius: 17 },
+      ],
+      gates: [
+        { id: 'g1', x: 2280, y: 300, w: 30, h: 130, openedBySwitch: 'sw1' },
+      ],
+      switches: [
+        { id: 'sw1', x: 1630, y: 373, targetGateId: 'g1' },
+      ],
+      apertures: [
+        {
+          id: 'ap1',
+          x: 940,
+          y: 307,
+          initialAngle: 1.1,
+          initialFocus: 0.16,
+          targetAngle: -1.15,
+          targetFocus: 0.62,
+          revealsIds: ['hb1', 'hb2'],
+          unlocksGateIds: [],
+          label: 'Echo Alignment',
+        },
+      ],
+      checkpoints: [
+        { id: 'cp1', x: 1380, y: 337 },
+        { id: 'cp2', x: 2095, y: 382 },
+      ],
+      symbols: [
+        { id: 's1', x: 1175, y: 310 },
+        { id: 's2', x: 1500, y: 442, secret: true },
+        { id: 's3', x: 2460, y: 365 },
+      ],
+      secretZones: [
+        { id: 'sec1', x: 1365, y: 415, w: 270, h: 95, label: 'Hidden Cistern' },
+      ],
+    },
+
+    // LEVEL 8: Obsidian Foundry — Dual moving platforms, spinners, Iris + Switch combo
+    {
+      id: 8,
+      roman: 'VIII',
+      title: 'Obsidian Foundry',
+      subtitle: 'Molten Heart',
+      worldWidth: 2900,
+      worldHeight: 640,
+      spawn: { x: 100, y: 460 },
+      exit: { x: 2740, y: 400 },
+      platforms: [
+        { id: 'p1', x: 0, y: 500, w: 360, h: 160, style: 'stone' },
+        { id: 'p2', x: 750, y: 460, w: 350, h: 200, style: 'clay' },
+        { id: 'p3', x: 1470, y: 440, w: 390, h: 220, style: 'stone' },
+        { id: 'hb1', x: 1915, y: 435, w: 215, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
+        { id: 'p4', x: 2180, y: 480, w: 720, h: 180, style: 'stone' },
+        { id: 'p_sec', x: 1560, y: 290, w: 190, h: 24, style: 'clay' },
+        { id: 'p_step', x: 1775, y: 365, w: 95, h: 22, style: 'clay' },
+      ],
+      movingPlatforms: [
+        { id: 'mp1', x: 410, y: 455, w: 125, h: 24, axis: 'x', range: 200, speed: 1.85 },
+        { id: 'mp2', x: 1150, y: 425, w: 125, h: 24, axis: 'x', range: 190, speed: 1.95 },
+      ],
+      hazards: [
+        { id: 'hz1', type: 'patrolOrb', x: 925, y: 438, range: 110, speed: 2.35, radius: 17 },
+        { id: 'hz2', type: 'pendulum', x: 1650, y: 205, length: 165, amplitude: 0.82, speed: 2.4, radius: 19 },
+        { id: 'hz3', type: 'emberSpike', x: 2380, y: 464, w: 68, h: 16 },
+      ],
+      gates: [
+        { id: 'g1', x: 2530, y: 350, w: 30, h: 130, openedBySwitch: 'sw1' },
+        { id: 'g2', x: 2605, y: 350, w: 30, h: 130, openedByIris: 'ap1' },
+      ],
+      switches: [
+        { id: 'sw1', x: 2255, y: 468, targetGateId: 'g1' },
+      ],
+      apertures: [
+        {
+          id: 'ap1',
+          x: 1805,
+          y: 392,
+          initialAngle: -0.4,
+          initialFocus: 0.86,
+          targetAngle: 1.45,
+          targetFocus: 0.48,
+          revealsIds: ['hb1'],
+          unlocksGateIds: ['g2'],
+          label: 'Foundry Seal',
+        },
+      ],
+      checkpoints: [
+        { id: 'cp1', x: 805, y: 412 },
+        { id: 'cp2', x: 1525, y: 392 },
+      ],
+      symbols: [
+        { id: 's1', x: 560, y: 380 },
+        { id: 's2', x: 1655, y: 245, secret: true },
+        { id: 's3', x: 2020, y: 390 },
+      ],
+      secretZones: [
+        { id: 'sec1', x: 1545, y: 200, w: 220, h: 98, label: 'Foundry Rafters' },
+      ],
+    },
+
+    // LEVEL 9: Celestial Dome — High-altitude arches, rhythmic lifts, twin Iris Seals
+    {
+      id: 9,
+      roman: 'IX',
+      title: 'Celestial Dome',
+      subtitle: 'Starlit Kiln',
+      worldWidth: 2950,
+      worldHeight: 640,
+      spawn: { x: 100, y: 460 },
+      exit: { x: 2790, y: 300 },
+      platforms: [
+        { id: 'p1', x: 0, y: 500, w: 360, h: 160, style: 'stone' },
+        { id: 'p2', x: 460, y: 425, w: 200, h: 235, style: 'clay' },
+        { id: 'hb1', x: 710, y: 385, w: 195, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
+        { id: 'p3', x: 960, y: 365, w: 330, h: 295, style: 'stone' },
+        { id: 'p_step', x: 900, y: 290, w: 95, h: 22, style: 'clay' },
+        { id: 'p_sec', x: 1015, y: 215, w: 210, h: 24, style: 'clay' },
+        { id: 'p4', x: 1660, y: 390, w: 350, h: 270, style: 'clay' },
+        { id: 'hb2', x: 2310, y: 365, w: 185, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap2' },
+        { id: 'p5', x: 2545, y: 380, w: 405, h: 280, style: 'stone' },
+      ],
+      movingPlatforms: [
+        { id: 'mp1', x: 1350, y: 355, w: 120, h: 24, axis: 'x', range: 175, speed: 1.95 },
+        { id: 'mp2', x: 2070, y: 360, w: 120, h: 24, axis: 'y', range: 70, speed: 1.85 },
+      ],
+      hazards: [
+        { id: 'hz1', type: 'pendulum', x: 1125, y: 155, length: 155, amplitude: 0.78, speed: 2.4, radius: 18 },
+        { id: 'hz2', type: 'patrolOrb', x: 1835, y: 368, range: 115, speed: 2.45, radius: 17 },
+        { id: 'hz3', type: 'emberSpike', x: 2635, y: 364, w: 54, h: 16 },
+      ],
+      gates: [
+        { id: 'g1', x: 2685, y: 250, w: 30, h: 130, openedByIris: 'ap2' },
+      ],
+      switches: [],
+      apertures: [
+        {
+          id: 'ap1',
+          x: 560,
+          y: 377,
+          initialAngle: 2.3,
+          initialFocus: 0.18,
+          targetAngle: -0.75,
+          targetFocus: 0.74,
+          revealsIds: ['hb1'],
+          unlocksGateIds: [],
+          label: 'Dome Arch I',
+        },
+        {
+          id: 'ap2',
+          x: 1955,
+          y: 342,
+          initialAngle: -1.9,
+          initialFocus: 0.24,
+          targetAngle: 0.62,
+          targetFocus: 0.36,
+          revealsIds: ['hb2'],
+          unlocksGateIds: ['g1'],
+          label: 'Dome Arch II',
+        },
+      ],
+      checkpoints: [
+        { id: 'cp1', x: 1015, y: 317 },
+        { id: 'cp2', x: 1715, y: 342 },
+      ],
+      symbols: [
+        { id: 's1', x: 805, y: 340 },
+        { id: 's2', x: 1120, y: 170, secret: true },
+        { id: 's3', x: 2400, y: 320 },
+      ],
+      secretZones: [
+        { id: 'sec1', x: 1000, y: 125, w: 240, h: 98, label: 'Starlit Crown' },
+      ],
+    },
+
+    // LEVEL 10: Heart of the Ancient Kiln — Grand finale combining all mechanics
+    {
+      id: 10,
+      roman: 'X',
+      title: 'Heart of the Kiln',
+      subtitle: 'Grand Master Chamber',
+      worldWidth: 3150,
+      worldHeight: 640,
+      spawn: { x: 100, y: 460 },
+      exit: { x: 2985, y: 360 },
+      platforms: [
+        { id: 'p1', x: 0, y: 500, w: 380, h: 160, style: 'stone' },
+        { id: 'p2', x: 485, y: 440, w: 280, h: 220, style: 'clay' },
+        { id: 'hb1', x: 815, y: 420, w: 195, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
+        { id: 'p3', x: 1060, y: 425, w: 380, h: 235, style: 'stone' },
+        { id: 'p_sec', x: 1120, y: 270, w: 220, h: 24, style: 'clay' },
+        { id: 'p4', x: 1840, y: 455, w: 390, h: 205, style: 'clay' },
+        { id: 'hb2', x: 2285, y: 435, w: 225, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap2' },
+        { id: 'p5', x: 2560, y: 440, w: 590, h: 220, style: 'stone' },
+      ],
+      movingPlatforms: [
+        { id: 'mp1', x: 1500, y: 405, w: 125, h: 24, axis: 'x', range: 205, speed: 2.0 },
+        { id: 'mp2', x: 1270, y: 335, w: 95, h: 22, axis: 'y', range: 52, speed: 1.7 },
+      ],
+      hazards: [
+        { id: 'hz1', type: 'patrolOrb', x: 625, y: 418, range: 95, speed: 2.4, radius: 17 },
+        { id: 'hz2', type: 'pendulum', x: 1640, y: 190, length: 170, amplitude: 0.8, speed: 2.45, radius: 19 },
+        { id: 'hz3', type: 'emberSpike', x: 2015, y: 439, w: 62, h: 16 },
+        { id: 'hz4', type: 'patrolOrb', x: 2710, y: 418, range: 95, speed: 2.5, radius: 17 },
+      ],
+      gates: [
+        { id: 'g1', x: 1385, y: 295, w: 30, h: 130, openedBySwitch: 'sw1' },
+        { id: 'g2', x: 2845, y: 310, w: 30, h: 130, openedByIris: 'ap2' },
+      ],
+      switches: [
+        { id: 'sw1', x: 1120, y: 413, targetGateId: 'g1' },
+      ],
+      apertures: [
+        {
+          id: 'ap1',
+          x: 700,
+          y: 392,
+          initialAngle: -2.0,
+          initialFocus: 0.2,
+          targetAngle: 0.55,
+          targetFocus: 0.66,
+          revealsIds: ['hb1'],
+          unlocksGateIds: [],
+          label: 'Outer Heart Seal',
+        },
+        {
+          id: 'ap2',
+          x: 2170,
+          y: 407,
+          initialAngle: 2.1,
+          initialFocus: 0.85,
+          targetAngle: -0.48,
+          targetFocus: 0.54,
+          revealsIds: ['hb2'],
+          unlocksGateIds: ['g2'],
+          label: 'Master Iris Seal',
+        },
+      ],
+      checkpoints: [
+        { id: 'cp1', x: 1175, y: 377 },
+        { id: 'cp2', x: 1895, y: 407 },
+      ],
+      symbols: [
+        { id: 's1', x: 912, y: 375 },
+        { id: 's2', x: 1230, y: 225, secret: true },
+        { id: 's3', x: 2395, y: 390 },
+      ],
+      secretZones: [
+        { id: 'sec1', x: 1105, y: 180, w: 250, h: 98, label: 'Heart Relic Vault' },
+      ],
     },
   ];
 

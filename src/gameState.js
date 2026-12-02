@@ -1,18 +1,20 @@
 /**
  * Game state management for Ceramic Aperture.
- * Tracks active scene, smooth scene transitions, viewport metrics,
- * sequential 10-level progression state, and ambient kiln particles.
+ * Tracks active scene (MENU, LEVEL_SELECT, PLAYING), smooth scene transitions,
+ * persistent 10-level sequential unlock progression, and platformer world state.
  */
 (() => {
   const CeramicAperture = (window.CeramicAperture = window.CeramicAperture || {});
 
   const SCENES = Object.freeze({
     MENU: 'MENU',
+    LEVEL_SELECT: 'LEVEL_SELECT',
     PLAYING: 'PLAYING',
   });
 
-  const TRANSITION_SPEED = 2.15; // Raw progress units per second (~0.93s full crossfade)
-  const AMBIENT_PARTICLE_COUNT = 68;
+  const SAVE_KEY = 'ceramic_aperture_save_v1';
+  const TRANSITION_SPEED = 2.4;
+  const AMBIENT_PARTICLE_COUNT = 64;
   const FOG_BAND_COUNT = 5;
 
   function easeInOutCubic(t) {
@@ -21,6 +23,57 @@
 
   function damp(current, target, lambda, dt) {
     return current + (target - current) * (1 - Math.exp(-lambda * dt));
+  }
+
+  function loadProgression(totalLevels) {
+    const fallback = {
+      totalLevels,
+      currentLevelId: 1,
+      highestUnlockedLevel: 1,
+      completedLevelIds: [],
+      bestSymbolsByLevel: {},
+    };
+    try {
+      const raw = window.localStorage && window.localStorage.getItem(SAVE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      const highest = Math.min(
+        Math.max(1, Number.isInteger(parsed.highestUnlockedLevel) ? parsed.highestUnlockedLevel : 1),
+        totalLevels
+      );
+      const completed = Array.isArray(parsed.completedLevelIds)
+        ? parsed.completedLevelIds.filter((id) => Number.isInteger(id) && id >= 1 && id <= totalLevels)
+        : [];
+      const bestSymbols =
+        parsed.bestSymbolsByLevel && typeof parsed.bestSymbolsByLevel === 'object'
+          ? parsed.bestSymbolsByLevel
+          : {};
+      return {
+        totalLevels,
+        currentLevelId: 1,
+        highestUnlockedLevel: highest,
+        completedLevelIds: completed,
+        bestSymbolsByLevel: bestSymbols,
+      };
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveProgression(prog) {
+    try {
+      if (!window.localStorage) return;
+      window.localStorage.setItem(
+        SAVE_KEY,
+        JSON.stringify({
+          highestUnlockedLevel: prog.highestUnlockedLevel,
+          completedLevelIds: prog.completedLevelIds,
+          bestSymbolsByLevel: prog.bestSymbolsByLevel,
+        })
+      );
+    } catch {
+      // Ignore storage quota / privacy errors
+    }
   }
 
   function createFogBands(count) {
@@ -67,10 +120,12 @@
 
   function createGameState() {
     const Levels = CeramicAperture.Levels;
+    const progression = loadProgression(Levels.getTotalChambers());
 
     return {
       scene: SCENES.MENU,
       pendingScene: null,
+      pendingLevelId: null,
       transitionRaw: 0,
       transitionAlpha: 0,
       transitionPhase: 'idle', // 'idle' | 'out' | 'in'
@@ -88,14 +143,31 @@
         isDown: false,
         hasMoved: false,
       },
+      controls: {
+        left: false,
+        right: false,
+      },
       ui: {
         hoveredId: null,
         pressedId: null,
         controls: {},
         playHover: 0,
         playPress: 0,
+        levelsHover: 0,
+        levelsPress: 0,
+        backHover: 0,
+        backPress: 0,
         menuHover: 0,
         menuPress: 0,
+        retryHover: 0,
+        retryPress: 0,
+        nextHover: 0,
+        nextPress: 0,
+        closeTunerHover: 0,
+        closeTunerPress: 0,
+        activeDragId: null,
+        lockedShakeId: null,
+        lockedShakeTimer: 0,
       },
       menuAnim: {
         irisOpenness: 0.34,
@@ -104,12 +176,8 @@
         parallaxX: 0,
         parallaxY: 0,
       },
-      progression: {
-        totalLevels: Levels.getTotalChambers(),
-        currentLevelId: 1,
-        highestUnlockedLevel: 1,
-        completedLevelIds: [],
-      },
+      progression,
+      platformer: null,
       particles: createAmbientParticles(AMBIENT_PARTICLE_COUNT),
       fogBands: createFogBands(FOG_BAND_COUNT),
     };
@@ -121,47 +189,83 @@
     state.viewport.dpr = Math.max(1, dpr || 1);
   }
 
-  function transitionTo(state, targetScene) {
-    if (state.transitionPhase !== 'idle' || state.scene === targetScene) {
+  function loadLevelIntoWorld(state, levelId) {
+    const Levels = CeramicAperture.Levels;
+    const Platformer = CeramicAperture.Platformer;
+    const levelDef = Levels.getLevelById(levelId) || Levels.getLevelById(1);
+    state.progression.currentLevelId = levelDef.id;
+    state.controls.left = false;
+    state.controls.right = false;
+    state.ui.activeDragId = null;
+    state.platformer = Platformer.createWorld(levelDef);
+  }
+
+  function transitionTo(state, targetScene, targetLevelId) {
+    if (state.transitionPhase !== 'idle') {
+      return false;
+    }
+    if (state.scene === targetScene && !targetLevelId) {
       return false;
     }
     state.pendingScene = targetScene;
+    state.pendingLevelId = targetLevelId || null;
     state.transitionPhase = 'out';
     state.ui.hoveredId = null;
     state.ui.pressedId = null;
+    state.ui.activeDragId = null;
+    state.controls.left = false;
+    state.controls.right = false;
     return true;
   }
 
   function startPlay(state) {
     const Levels = CeramicAperture.Levels;
-    const targetLevelId = Levels.isLevelUnlocked(
+    const targetId = Levels.isLevelUnlocked(
       state.progression.currentLevelId,
       state.progression.highestUnlockedLevel
     )
       ? state.progression.currentLevelId
       : 1;
+    return transitionTo(state, SCENES.PLAYING, targetId);
+  }
 
-    state.progression.currentLevelId = targetLevelId;
-    return transitionTo(state, SCENES.PLAYING);
+  function openLevelSelect(state) {
+    return transitionTo(state, SCENES.LEVEL_SELECT);
   }
 
   function returnToMenu(state) {
     return transitionTo(state, SCENES.MENU);
   }
 
-  function selectLevel(state, levelId) {
+  function selectAndStartLevel(state, levelId) {
     const Levels = CeramicAperture.Levels;
     if (!Levels.isLevelUnlocked(levelId, state.progression.highestUnlockedLevel)) {
+      state.ui.lockedShakeId = levelId;
+      state.ui.lockedShakeTimer = 0.4;
       return false;
     }
     if (!Levels.getLevelById(levelId)) {
       return false;
     }
-    state.progression.currentLevelId = levelId;
+    return transitionTo(state, SCENES.PLAYING, levelId);
+  }
+
+  function retryCurrentLevel(state) {
+    if (state.transitionPhase !== 'idle') return false;
+    loadLevelIntoWorld(state, state.progression.currentLevelId);
     return true;
   }
 
-  function completeCurrentLevel(state) {
+  function goToNextLevel(state) {
+    const Levels = CeramicAperture.Levels;
+    const nextId = Levels.getNextLevelId(state.progression.currentLevelId);
+    if (!nextId || !Levels.isLevelUnlocked(nextId, state.progression.highestUnlockedLevel)) {
+      return false;
+    }
+    return transitionTo(state, SCENES.PLAYING, nextId);
+  }
+
+  function completeCurrentLevel(state, collectedSymbols) {
     const Levels = CeramicAperture.Levels;
     const currentId = state.progression.currentLevelId;
 
@@ -169,11 +273,17 @@
       state.progression.completedLevelIds.push(currentId);
     }
 
+    const prevBest = state.progression.bestSymbolsByLevel[currentId] || 0;
+    if (typeof collectedSymbols === 'number' && collectedSymbols > prevBest) {
+      state.progression.bestSymbolsByLevel[currentId] = collectedSymbols;
+    }
+
     const nextId = Levels.getNextLevelId(currentId);
     if (nextId !== null && nextId > state.progression.highestUnlockedLevel) {
       state.progression.highestUnlockedLevel = nextId;
     }
 
+    saveProgression(state.progression);
     return nextId;
   }
 
@@ -185,7 +295,11 @@
         state.transitionRaw = 1;
         state.transitionAlpha = 1;
         state.scene = state.pendingScene || state.scene;
+        if (state.scene === SCENES.PLAYING) {
+          loadLevelIntoWorld(state, state.pendingLevelId || state.progression.currentLevelId);
+        }
         state.pendingScene = null;
+        state.pendingLevelId = null;
         state.ui.controls = {};
         state.transitionPhase = 'in';
       }
@@ -223,16 +337,32 @@
     }
   }
 
-  function updateMenuAnimations(state, dt) {
-    const isPlayHovered = state.scene === SCENES.MENU && state.ui.hoveredId === 'play';
-    const isPlayPressed = state.scene === SCENES.MENU && state.ui.pressedId === 'play';
-    const isMenuHovered = state.scene === SCENES.PLAYING && state.ui.hoveredId === 'menu';
-    const isMenuPressed = state.scene === SCENES.PLAYING && state.ui.pressedId === 'menu';
+  function updateUiDamping(state, dt) {
+    const hover = state.ui.hoveredId;
+    const press = state.ui.pressedId;
 
-    state.ui.playHover = damp(state.ui.playHover, isPlayHovered ? 1 : 0, 10, dt);
-    state.ui.playPress = damp(state.ui.playPress, isPlayPressed ? 1 : 0, 18, dt);
-    state.ui.menuHover = damp(state.ui.menuHover, isMenuHovered ? 1 : 0, 10, dt);
-    state.ui.menuPress = damp(state.ui.menuPress, isMenuPressed ? 1 : 0, 18, dt);
+    const pairs = [
+      ['play', 'playHover', 'playPress'],
+      ['levels', 'levelsHover', 'levelsPress'],
+      ['back', 'backHover', 'backPress'],
+      ['menu', 'menuHover', 'menuPress'],
+      ['retry', 'retryHover', 'retryPress'],
+      ['nextLevel', 'nextHover', 'nextPress'],
+      ['closeTuner', 'closeTunerHover', 'closeTunerPress'],
+    ];
+
+    for (let i = 0; i < pairs.length; i += 1) {
+      const [id, hKey, pKey] = pairs[i];
+      state.ui[hKey] = damp(state.ui[hKey], hover === id ? 1 : 0, 10, dt);
+      state.ui[pKey] = damp(state.ui[pKey], press === id ? 1 : 0, 18, dt);
+    }
+
+    if (state.ui.lockedShakeTimer > 0) {
+      state.ui.lockedShakeTimer = Math.max(0, state.ui.lockedShakeTimer - dt);
+      if (state.ui.lockedShakeTimer === 0) {
+        state.ui.lockedShakeId = null;
+      }
+    }
 
     const anim = state.menuAnim;
     const targetParallaxX = state.pointer.hasMoved ? state.pointer.normX : 0;
@@ -240,10 +370,9 @@
     anim.parallaxX = damp(anim.parallaxX, targetParallaxX, 4.5, dt);
     anim.parallaxY = damp(anim.parallaxY, targetParallaxY, 4.5, dt);
 
-    const hoverTarget = isPlayHovered ? 1 : 0;
-    anim.hoverFocus = damp(anim.hoverFocus, hoverTarget, 6, dt);
+    const isPlayHovered = state.scene === SCENES.MENU && hover === 'play';
+    anim.hoverFocus = damp(anim.hoverFocus, isPlayHovered ? 1 : 0, 6, dt);
 
-    // Smooth breathing aperture cycle; gracefully widens on Play hover and constricts during transition out
     const breathing = 0.31 + Math.sin(state.time * 0.9) * 0.065 + Math.sin(state.time * 0.37) * 0.025;
     let targetOpenness = breathing + anim.hoverFocus * 0.16;
     if (state.transitionPhase === 'out' && state.scene === SCENES.MENU) {
@@ -260,12 +389,16 @@
   }
 
   function updateGameState(state, dt) {
-    const clampedDt = Math.min(Math.max(dt, 0), 0.1);
+    const clampedDt = Math.min(Math.max(dt, 0), 0.05);
     state.time += clampedDt;
     updateTransition(state, clampedDt);
     updateParticles(state, clampedDt);
     updateFog(state, clampedDt);
-    updateMenuAnimations(state, clampedDt);
+    updateUiDamping(state, clampedDt);
+
+    if (state.scene === SCENES.PLAYING && CeramicAperture.Platformer) {
+      CeramicAperture.Platformer.updatePlatformer(state, clampedDt);
+    }
   }
 
   CeramicAperture.GameState = {
@@ -274,8 +407,11 @@
     setViewport,
     transitionTo,
     startPlay,
+    openLevelSelect,
     returnToMenu,
-    selectLevel,
+    selectAndStartLevel,
+    retryCurrentLevel,
+    goToNextLevel,
     completeCurrentLevel,
     updateGameState,
   };
