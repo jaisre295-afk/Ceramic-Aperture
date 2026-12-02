@@ -11,23 +11,35 @@
     PLAYING: 'PLAYING',
   });
 
-  const TRANSITION_SPEED = 2.6; // Alpha units per second
-  const AMBIENT_PARTICLE_COUNT = 38;
+  const TRANSITION_SPEED = 2.15; // Raw progress units per second (~0.93s full crossfade)
+  const AMBIENT_PARTICLE_COUNT = 58;
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function damp(current, target, lambda, dt) {
+    return current + (target - current) * (1 - Math.exp(-lambda * dt));
+  }
 
   function createAmbientParticles(count) {
     const particles = [];
     for (let i = 0; i < count; i += 1) {
+      const isEmber = i < Math.round(count * 0.56);
       particles.push({
-        x: Math.random(),
+        x: isEmber ? 0.18 + Math.random() * 0.64 : Math.random(),
         y: Math.random(),
-        radius: 0.9 + Math.random() * 2.1,
-        speedY: 0.012 + Math.random() * 0.026,
-        driftAmp: 0.006 + Math.random() * 0.014,
-        driftFreq: 0.4 + Math.random() * 0.9,
+        radius: isEmber ? 1.0 + Math.random() * 2.2 : 0.7 + Math.random() * 1.4,
+        speedY: isEmber ? 0.018 + Math.random() * 0.032 : 0.004 + Math.random() * 0.011,
+        speedX: isEmber ? (Math.random() - 0.5) * 0.006 : (Math.random() - 0.5) * 0.009,
+        driftAmp: isEmber ? 0.008 + Math.random() * 0.016 : 0.004 + Math.random() * 0.012,
+        driftFreq: isEmber ? 0.65 + Math.random() * 1.15 : 0.25 + Math.random() * 0.55,
         phase: Math.random() * Math.PI * 2,
-        alpha: 0.16 + Math.random() * 0.48,
-        // Warm amber embers vs cool teal kiln dust
-        isEmber: Math.random() < 0.62,
+        twinkleFreq: isEmber ? 2.2 + Math.random() * 3.4 : 0.8 + Math.random() * 1.4,
+        twinklePhase: Math.random() * Math.PI * 2,
+        alpha: isEmber ? 0.34 + Math.random() * 0.52 : 0.12 + Math.random() * 0.24,
+        depth: 0.35 + Math.random() * 0.65,
+        isEmber,
       });
     }
     return particles;
@@ -39,6 +51,7 @@
     return {
       scene: SCENES.MENU,
       pendingScene: null,
+      transitionRaw: 0,
       transitionAlpha: 0,
       transitionPhase: 'idle', // 'idle' | 'out' | 'in'
       time: 0,
@@ -59,6 +72,17 @@
         hoveredId: null,
         pressedId: null,
         controls: {},
+        playHover: 0,
+        playPress: 0,
+        menuHover: 0,
+        menuPress: 0,
+      },
+      menuAnim: {
+        irisOpenness: 0.34,
+        irisRotation: 0,
+        hoverFocus: 0,
+        parallaxX: 0,
+        parallaxY: 0,
       },
       progression: {
         totalLevels: Levels.getTotalChambers(),
@@ -134,16 +158,21 @@
 
   function updateTransition(state, dt) {
     if (state.transitionPhase === 'out') {
-      state.transitionAlpha = Math.min(1, state.transitionAlpha + dt * TRANSITION_SPEED);
-      if (state.transitionAlpha >= 1) {
+      state.transitionRaw = Math.min(1, state.transitionRaw + dt * TRANSITION_SPEED);
+      state.transitionAlpha = easeInOutCubic(state.transitionRaw);
+      if (state.transitionRaw >= 1) {
+        state.transitionRaw = 1;
+        state.transitionAlpha = 1;
         state.scene = state.pendingScene || state.scene;
         state.pendingScene = null;
         state.ui.controls = {};
         state.transitionPhase = 'in';
       }
     } else if (state.transitionPhase === 'in') {
-      state.transitionAlpha = Math.max(0, state.transitionAlpha - dt * TRANSITION_SPEED);
-      if (state.transitionAlpha <= 0) {
+      state.transitionRaw = Math.max(0, state.transitionRaw - dt * TRANSITION_SPEED);
+      state.transitionAlpha = easeInOutCubic(state.transitionRaw);
+      if (state.transitionRaw <= 0) {
+        state.transitionRaw = 0;
         state.transitionAlpha = 0;
         state.transitionPhase = 'idle';
       }
@@ -154,11 +183,50 @@
     for (let i = 0; i < state.particles.length; i += 1) {
       const p = state.particles[i];
       p.y -= p.speedY * dt;
-      if (p.y < -0.04) {
-        p.y = 1.04;
-        p.x = Math.random();
+      p.x += p.speedX * dt;
+      if (p.y < -0.05) {
+        p.y = 1.05;
+        p.x = p.isEmber ? 0.16 + Math.random() * 0.68 : Math.random();
       }
+      if (p.x < -0.04) p.x = 1.04;
+      if (p.x > 1.04) p.x = -0.04;
     }
+  }
+
+  function updateMenuAnimations(state, dt) {
+    const isPlayHovered = state.scene === SCENES.MENU && state.ui.hoveredId === 'play';
+    const isPlayPressed = state.scene === SCENES.MENU && state.ui.pressedId === 'play';
+    const isMenuHovered = state.scene === SCENES.PLAYING && state.ui.hoveredId === 'menu';
+    const isMenuPressed = state.scene === SCENES.PLAYING && state.ui.pressedId === 'menu';
+
+    state.ui.playHover = damp(state.ui.playHover, isPlayHovered ? 1 : 0, 10, dt);
+    state.ui.playPress = damp(state.ui.playPress, isPlayPressed ? 1 : 0, 18, dt);
+    state.ui.menuHover = damp(state.ui.menuHover, isMenuHovered ? 1 : 0, 10, dt);
+    state.ui.menuPress = damp(state.ui.menuPress, isMenuPressed ? 1 : 0, 18, dt);
+
+    const anim = state.menuAnim;
+    const targetParallaxX = state.pointer.hasMoved ? state.pointer.normX : 0;
+    const targetParallaxY = state.pointer.hasMoved ? state.pointer.normY : 0;
+    anim.parallaxX = damp(anim.parallaxX, targetParallaxX, 4.5, dt);
+    anim.parallaxY = damp(anim.parallaxY, targetParallaxY, 4.5, dt);
+
+    const hoverTarget = isPlayHovered ? 1 : 0;
+    anim.hoverFocus = damp(anim.hoverFocus, hoverTarget, 6, dt);
+
+    // Smooth breathing aperture cycle; gracefully widens on Play hover and constricts during transition out
+    const breathing = 0.31 + Math.sin(state.time * 0.9) * 0.065 + Math.sin(state.time * 0.37) * 0.025;
+    let targetOpenness = breathing + anim.hoverFocus * 0.16;
+    if (state.transitionPhase === 'out' && state.scene === SCENES.MENU) {
+      targetOpenness = Math.max(0.02, targetOpenness * (1 - state.transitionAlpha * 0.95));
+    }
+    anim.irisOpenness = damp(anim.irisOpenness, targetOpenness, 7, dt);
+
+    const targetRotation =
+      state.time * 0.075 +
+      anim.parallaxX * 0.12 +
+      anim.hoverFocus * 0.18 +
+      (state.transitionPhase !== 'idle' ? state.transitionAlpha * 0.45 : 0);
+    anim.irisRotation = damp(anim.irisRotation, targetRotation, 5.5, dt);
   }
 
   function updateGameState(state, dt) {
@@ -166,6 +234,7 @@
     state.time += clampedDt;
     updateTransition(state, clampedDt);
     updateParticles(state, clampedDt);
+    updateMenuAnimations(state, clampedDt);
   }
 
   CeramicAperture.GameState = {
