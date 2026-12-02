@@ -804,14 +804,26 @@
 
     const gates = levelDef.gates || [];
     const spikes = (levelDef.hazards || []).filter((h) => h.type === 'emberSpike');
+    const apertures = levelDef.apertures || [];
     const maxCount = Math.min(4, 2 + Math.floor((levelDef.id - 1) / 3));
 
     for (let i = 0; i < mainPlats.length && monsters.length < maxCount; i += 1) {
       const plat = mainPlats[i];
       // Leave player initial spawn area calm on platform p1
-      const safeLeft = i === 0 ? Math.max(plat.x + 260, 280) : plat.x + 36;
-      const safeRight = plat.x + plat.w - 36;
-      if (safeRight - safeLeft < 110) continue;
+      let safeLeft = i === 0 ? Math.max(plat.x + 260, 280) : plat.x + 36;
+      let safeRight = plat.x + plat.w - 36;
+      // Keep patrol bounds clear of any Golden Iris pedestal on this platform
+      for (let a = 0; a < apertures.length; a += 1) {
+        const ap = apertures[a];
+        if (ap.x >= plat.x && ap.x <= plat.x + plat.w && Math.abs((plat.y - 48) - ap.y) <= 16) {
+          if (ap.x - safeLeft > safeRight - ap.x) {
+            safeRight = Math.min(safeRight, ap.x - 68);
+          } else {
+            safeLeft = Math.max(safeLeft, ap.x + 68);
+          }
+        }
+      }
+      if (safeRight - safeLeft < 85) continue;
 
       let cx = Math.round((safeLeft + safeRight) * 0.5);
       // Avoid sitting directly on top of a closed gate or emberSpike
@@ -827,7 +839,7 @@
       }
 
       const kind = archetypes[(monsters.length + levelDef.id) % archetypes.length];
-      const range = Math.min(82, Math.max(38, (safeRight - safeLeft) * 0.34));
+      const range = Math.min(82, Math.max(32, (safeRight - safeLeft) * 0.34));
       const radius = kind === 'glazeBeetle' ? 18 : 17;
       const hp = kind === 'glazeBeetle' ? 3 : 2;
       monsters.push({
@@ -837,8 +849,8 @@
         x: cx,
         y: plat.y - radius,
         groundY: plat.y,
-        minX: plat.x + 26,
-        maxX: plat.x + plat.w - 26,
+        minX: safeLeft,
+        maxX: safeRight,
         range,
         speed: kind === 'glazeBeetle' ? 105 + levelDef.id * 4 : kind === 'cinderImp' ? 128 + levelDef.id * 5 : 88 + levelDef.id * 4,
         phase: monsters.length * 1.3,
