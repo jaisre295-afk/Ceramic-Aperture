@@ -28,12 +28,12 @@
     for (let i = 0; i < count; i += 1) {
       bands.push({
         x: Math.random(),
-        y: i < 3 ? 0.68 + i * 0.08 : 0.24 + (i - 3) * 0.16,
-        widthRatio: 0.42 + Math.random() * 0.28,
+        y: i < 3 ? 0.69 + i * 0.07 : 0.24 + (i - 3) * 0.16,
+        widthRatio: 0.44 + Math.random() * 0.28,
         heightRatio: 0.11 + Math.random() * 0.08,
         speedX: (i % 2 === 0 ? 1 : -1) * (0.008 + Math.random() * 0.01),
         phase: Math.random() * Math.PI * 2,
-        alpha: i < 3 ? 0.075 + Math.random() * 0.04 : 0.045 + Math.random() * 0.03,
+        alpha: i < 3 ? 0.095 + Math.random() * 0.05 : 0.055 + Math.random() * 0.035,
         depth: 0.3 + (i / count) * 0.65,
         warmTint: i === 1,
       });
@@ -46,7 +46,7 @@
     for (let i = 0; i < count; i += 1) {
       const isEmber = i < Math.round(count * 0.56);
       particles.push({
-        x: isEmber ? 0.18 + Math.random() * 0.64 : Math.random(),
+        x: isEmber ? 0.06 + Math.random() * 0.88 : Math.random(),
         y: Math.random(),
         radius: isEmber ? 1.0 + Math.random() * 2.2 : 0.7 + Math.random() * 1.4,
         speedY: isEmber ? 0.018 + Math.random() * 0.032 : 0.004 + Math.random() * 0.011,
@@ -206,7 +206,7 @@
       p.x += p.speedX * dt;
       if (p.y < -0.05) {
         p.y = 1.05;
-        p.x = p.isEmber ? 0.16 + Math.random() * 0.68 : Math.random();
+        p.x = p.isEmber ? 0.06 + Math.random() * 0.88 : Math.random();
       }
       if (p.x < -0.04) p.x = 1.04;
       if (p.x > 1.04) p.x = -0.04;
