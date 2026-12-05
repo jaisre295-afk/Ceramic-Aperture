@@ -2538,7 +2538,7 @@
         ctx.lineWidth = 2.4;
         for (let k = 0; k < world.platforms.length; k += 1) {
           const plat = world.platforms[k];
-          if (plat.hiddenUntilIris === ap.id) {
+          if (plat.hiddenUntilIris === ap.id || (ap.revealsIds && ap.revealsIds.indexOf(plat.id) !== -1)) {
             ctx.beginPath();
             ctx.moveTo(ap.x, ap.y - 6);
             ctx.lineTo(plat.x + plat.w * 0.5, plat.y + plat.h * 0.5);
@@ -2547,7 +2547,7 @@
         }
         for (let k = 0; k < world.gates.length; k += 1) {
           const gate = world.gates[k];
-          if (gate.openedByIris === ap.id) {
+          if (gate.openedByIris === ap.id || (ap.unlocksGateIds && ap.unlocksGateIds.indexOf(gate.id) !== -1)) {
             ctx.beginPath();
             ctx.moveTo(ap.x, ap.y - 6);
             ctx.lineTo(gate.x + gate.w * 0.5, gate.y + gate.h * 0.5);
@@ -2881,6 +2881,26 @@
           ? `rgba(255, 224, 130, ${Math.min(1, ap.stepFlash * 1.8).toFixed(3)})`
           : `rgba(124, 201, 187, ${((1 - pulsePhase) * 0.75).toFixed(3)})`;
       ctx.lineWidth = 2.4;
+      ctx.stroke();
+    }
+
+    if (ap.solved && ap.solveBurstTimer > 0) {
+      const solveProg = 1 - clamp(ap.solveBurstTimer / 1.15, 0, 1);
+      const burstAlpha = 1 - solveProg;
+      const bloomR = irisRadius * (1.35 + solveProg * 0.45);
+      const solveBloom = ctx.createRadialGradient(irisCx, irisCy, irisRadius * 0.2, irisCx, irisCy, bloomR);
+      solveBloom.addColorStop(0, `rgba(255, 236, 170, ${(0.34 * burstAlpha).toFixed(3)})`);
+      solveBloom.addColorStop(0.65, `rgba(124, 201, 187, ${(0.22 * burstAlpha).toFixed(3)})`);
+      solveBloom.addColorStop(1, 'rgba(5, 16, 19, 0)');
+      ctx.fillStyle = solveBloom;
+      ctx.beginPath();
+      ctx.arc(irisCx, irisCy, bloomR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(irisCx, irisCy, irisRadius * (1.02 + solveProg * 0.65), 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 232, 166, ${(0.9 * burstAlpha).toFixed(3)})`;
+      ctx.lineWidth = 3.2 * (1 - solveProg * 0.5);
       ctx.stroke();
     }
 

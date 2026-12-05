@@ -384,11 +384,39 @@
     return !!(sw && sw.pressed);
   }
 
+  function isPlatformRevealed(world, plat) {
+    if (!plat.hiddenUntilIris) return true;
+    if (isApertureSolved(world, plat.hiddenUntilIris)) return true;
+    for (let i = 0; i < world.apertures.length; i += 1) {
+      const ap = world.apertures[i];
+      if (ap.solved && ap.revealsIds && ap.revealsIds.indexOf(plat.id) !== -1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function isGateUnlocked(world, gate) {
+    if (gate.openedBySwitch && isSwitchPressed(world, gate.openedBySwitch)) return true;
+    if (gate.openedByIris && isApertureSolved(world, gate.openedByIris)) return true;
+    for (let i = 0; i < world.switches.length; i += 1) {
+      const sw = world.switches[i];
+      if (sw.pressed && sw.targetGateId === gate.id) return true;
+    }
+    for (let i = 0; i < world.apertures.length; i += 1) {
+      const ap = world.apertures[i];
+      if (ap.solved && ap.unlocksGateIds && ap.unlocksGateIds.indexOf(gate.id) !== -1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function getActiveSolids(world) {
     const solids = [];
     for (let i = 0; i < world.platforms.length; i += 1) {
       const p = world.platforms[i];
-      if (!p.hiddenUntilIris || isApertureSolved(world, p.hiddenUntilIris)) {
+      if (isPlatformRevealed(world, p)) {
         solids.push(p);
       }
     }
@@ -880,7 +908,7 @@
     for (let i = 0; i < world.platforms.length; i += 1) {
       const p = world.platforms[i];
       if (p.hiddenUntilIris) {
-        const targetAlpha = isApertureSolved(world, p.hiddenUntilIris) ? 1 : 0;
+        const targetAlpha = isPlatformRevealed(world, p) ? 1 : 0;
         p.revealedAlpha += (targetAlpha - p.revealedAlpha) * (1 - Math.exp(-5.5 * dt));
         if (Math.abs(targetAlpha - p.revealedAlpha) < 0.01) {
           p.revealedAlpha = targetAlpha;
@@ -891,10 +919,7 @@
     // Update gates
     for (let i = 0; i < world.gates.length; i += 1) {
       const g = world.gates[i];
-      const shouldOpen =
-        (g.openedBySwitch && isSwitchPressed(world, g.openedBySwitch)) ||
-        (g.openedByIris && isApertureSolved(world, g.openedByIris));
-      g.isOpen = !!shouldOpen;
+      g.isOpen = isGateUnlocked(world, g);
       const target = g.isOpen ? 1 : 0;
       g.openProgress += (target - g.openProgress) * (1 - Math.exp(-7 * dt));
     }
@@ -933,6 +958,12 @@
       if (!sw.pressed && Math.abs(p.x - sw.x) < 28 && Math.abs(p.y + p.radius - sw.y) < 22) {
         sw.pressed = true;
         spawnFx(world, sw.x, sw.y - 4, 14, '#7cc9bb', 0.9);
+        for (let gIdx = 0; gIdx < world.gates.length; gIdx += 1) {
+          const gate = world.gates[gIdx];
+          if (gate.openedBySwitch === sw.id || sw.targetGateId === gate.id) {
+            spawnFx(world, gate.x + gate.w * 0.5, gate.y + gate.h * 0.5, 16, '#7cc9bb', 1.0);
+          }
+        }
         if (Audio) Audio.playSwitch();
       }
     }
@@ -1285,13 +1316,19 @@
             // Sparkle burst on any newly revealed hidden platforms & Iris-unlocked gates
             for (let i = 0; i < world.platforms.length; i += 1) {
               const plat = world.platforms[i];
-              if (plat.hiddenUntilIris === solvedAp.id) {
+              if (
+                plat.hiddenUntilIris === solvedAp.id ||
+                (solvedAp.revealsIds && solvedAp.revealsIds.indexOf(plat.id) !== -1)
+              ) {
                 spawnFx(world, plat.x + plat.w * 0.5, plat.y + plat.h * 0.5, 20, '#7cc9bb', 1.15);
               }
             }
             for (let i = 0; i < world.gates.length; i += 1) {
               const gate = world.gates[i];
-              if (gate.openedByIris === solvedAp.id) {
+              if (
+                gate.openedByIris === solvedAp.id ||
+                (solvedAp.unlocksGateIds && solvedAp.unlocksGateIds.indexOf(gate.id) !== -1)
+              ) {
                 spawnFx(world, gate.x + gate.w * 0.5, gate.y + gate.h * 0.5, 16, '#ffe49e', 1.0);
               }
             }
@@ -1315,7 +1352,7 @@
 
     // Update all solved apertures' timers gently
     for (let i = 0; i < world.apertures.length; i += 1) {
-      if (world.apertures[i].solved) {
+      if (world.apertures[i].solved && world.apertures[i].id !== world.activeApertureId) {
         world.apertures[i].solveTimer += dt;
       }
     }
