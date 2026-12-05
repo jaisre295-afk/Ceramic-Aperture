@@ -24,7 +24,7 @@
 
     const platforms = levelDef.platforms.map((p) => ({
       ...p,
-      revealedAlpha: p.hiddenUntilIris ? 0 : 1,
+      revealedAlpha: p.hiddenUntilIris || p.hiddenUntilPuzzle ? 0 : 1,
     }));
 
     // Append dedicated Boss Sanctuary Arena past the original final ledge (preserving all level layouts)
@@ -93,10 +93,14 @@
         baseY: m.y,
         curX: m.x,
         curY: m.y,
-        vx: (i % 2 === 0 ? 1 : -1) * m.speed * 0.75,
+        vx: (i % 2 === 0 ? 1 : -1) * m.speed * 0.65,
         vy: 0,
         facing: i % 2 === 0 ? 1 : -1,
-        hopTimer: 0.7 + (i % 3) * 0.55,
+        hopTimer: 0.9 + (i % 3) * 0.55,
+        hopCharge: 0,
+        alertTimer: 0,
+        wasChasing: false,
+        turnPause: 0,
         angle: 0,
         enemyTime: 0,
         frozenTimer: 0,
@@ -138,11 +142,15 @@
           minX: arenaStartX + 80,
           maxX: arenaStartX + 290,
           range: 75,
-          speed: 95,
-          vx: 75,
+          speed: 74,
+          vx: 56,
           vy: 0,
           facing: 1,
-          hopTimer: 0.6,
+          hopTimer: 0.85,
+          hopCharge: 0,
+          alertTimer: 0,
+          wasChasing: false,
+          turnPause: 0,
           radius: 16,
           hp: 2,
           maxHp: 2,
@@ -167,11 +175,15 @@
           minX: arenaStartX + 255,
           maxX: arenaStartX + 375,
           range: 48,
-          speed: 110,
-          vx: -80,
+          speed: 82,
+          vx: -54,
           vy: 0,
           facing: -1,
           hopTimer: 1.0,
+          hopCharge: 0,
+          alertTimer: 0,
+          wasChasing: false,
+          turnPause: 0,
           radius: 16,
           hp: 2,
           maxHp: 2,
@@ -216,8 +228,9 @@
       facing: -1,
       hp: bossCfg.maxHp,
       maxHp: bossCfg.maxHp,
-      shotTimer: 1.35,
-      jumpTimer: 1.9,
+      shotTimer: 1.45,
+      jumpTimer: 2.0,
+      telegraphTimer: 0,
       hitFlash: 0,
       frozenTimer: 0,
       engaged: false,
@@ -262,6 +275,68 @@
     const coins = Levels.getCoinsForLevel(levelDef).map((c) => ({
       ...c,
       collected: false,
+    }));
+
+    const irisRings = (levelDef.irisRings || []).map((r) => ({
+      ...r,
+      radius: r.radius || 22,
+      active: false,
+      solved: false,
+      timer: 0,
+      pulse: 0,
+    }));
+
+    const ceramicBells = (levelDef.ceramicBells || []).map((b) => ({
+      ...b,
+      rung: false,
+      solved: false,
+      swingTimer: 0,
+      ringWave: 0,
+      cooldown: 0,
+    }));
+
+    const relicShards = (levelDef.relicShards || []).map((s) => ({
+      ...s,
+      collected: false,
+      delivered: false,
+    }));
+
+    const relicPedestals = (levelDef.relicPedestals || []).map((rp) => ({
+      ...rp,
+      restored: false,
+      restoreAnim: 0,
+    }));
+
+    const energyChannels = (levelDef.energyChannels || []).map((ch) => ({
+      ...ch,
+      powered: false,
+      beamPoints: [],
+      mirrors: (ch.mirrors || []).map((m) => ({
+        ...m,
+        state: m.initialState || 0,
+        cooldown: 0,
+        flash: 0,
+      })),
+    }));
+
+    const pushUrns = (levelDef.pushUrns || []).map((u) => ({
+      ...u,
+      vx: 0,
+      vy: 0,
+      w: u.w || 30,
+      h: u.h || 32,
+      onPlateId: null,
+    }));
+
+    const pressurePlates = (levelDef.pressurePlates || []).map((pl) => ({
+      ...pl,
+      pressed: false,
+      pressAnim: 0,
+    }));
+
+    const updraftVents = (levelDef.updraftVents || []).map((v) => ({
+      ...v,
+      active: v.alwaysOn !== false,
     }));
 
     return {
@@ -324,6 +399,15 @@
       gates,
       switches,
       apertures,
+      irisRings,
+      ceramicBells,
+      relicShards,
+      relicPedestals,
+      energyChannels,
+      pushUrns,
+      pressurePlates,
+      updraftVents,
+      solvedPuzzleTriggers: {},
       checkpoints,
       symbols,
       coins,
@@ -384,9 +468,35 @@
     return !!(sw && sw.pressed);
   }
 
+  function unlockPuzzleTrigger(world, triggerId, revealsIds, unlocksGateIds) {
+    if (!triggerId) return;
+    const already = !!world.solvedPuzzleTriggers[triggerId];
+    world.solvedPuzzleTriggers[triggerId] = true;
+    if (already) return;
+    if (revealsIds && revealsIds.length) {
+      for (let i = 0; i < world.platforms.length; i += 1) {
+        const plat = world.platforms[i];
+        if (plat.hiddenUntilPuzzle === triggerId || revealsIds.indexOf(plat.id) !== -1) {
+          spawnFx(world, plat.x + plat.w * 0.5, plat.y + plat.h * 0.5, 18, '#7cc9bb', 1.1);
+        }
+      }
+    }
+    if (unlocksGateIds && unlocksGateIds.length) {
+      for (let i = 0; i < world.gates.length; i += 1) {
+        const gate = world.gates[i];
+        if (gate.openedByPuzzle === triggerId || unlocksGateIds.indexOf(gate.id) !== -1) {
+          spawnFx(world, gate.x + gate.w * 0.5, gate.y + gate.h * 0.5, 16, '#ffe49e', 1.0);
+        }
+      }
+    }
+  }
+
   function isPlatformRevealed(world, plat) {
-    if (!plat.hiddenUntilIris) return true;
-    if (isApertureSolved(world, plat.hiddenUntilIris)) return true;
+    if (!plat.hiddenUntilIris && !plat.hiddenUntilPuzzle) return true;
+    if (plat.hiddenUntilIris && isApertureSolved(world, plat.hiddenUntilIris)) return true;
+    if (plat.hiddenUntilPuzzle && world.solvedPuzzleTriggers && world.solvedPuzzleTriggers[plat.hiddenUntilPuzzle]) {
+      return true;
+    }
     for (let i = 0; i < world.apertures.length; i += 1) {
       const ap = world.apertures[i];
       if (ap.solved && ap.revealsIds && ap.revealsIds.indexOf(plat.id) !== -1) {
@@ -399,6 +509,9 @@
   function isGateUnlocked(world, gate) {
     if (gate.openedBySwitch && isSwitchPressed(world, gate.openedBySwitch)) return true;
     if (gate.openedByIris && isApertureSolved(world, gate.openedByIris)) return true;
+    if (gate.openedByPuzzle && world.solvedPuzzleTriggers && world.solvedPuzzleTriggers[gate.openedByPuzzle]) {
+      return true;
+    }
     for (let i = 0; i < world.switches.length; i += 1) {
       const sw = world.switches[i];
       if (sw.pressed && sw.targetGateId === gate.id) return true;
@@ -695,8 +808,25 @@
         const groundY = h.groundY !== undefined ? h.groundY : h.baseY + h.radius;
 
         if (h.monsterType === 'kilnHopper') {
-          // Patrolling + periodic bouncy hop
-          h.curX += h.vx * dt;
+          // Celadon Urn Hopper: telegraphed crouch-and-hop patrol
+          const onGround = h.curY >= groundY - h.radius - 1;
+          if (onGround) {
+            h.hopTimer -= dt;
+            if (h.hopTimer <= 0.32 && h.hopTimer > 0) {
+              h.hopCharge = clamp(1 - h.hopTimer / 0.32, 0, 1);
+            } else {
+              h.hopCharge = 0;
+              h.curX += h.vx * 0.55 * dt;
+            }
+            if (h.hopTimer <= 0) {
+              h.vy = -305;
+              h.hopTimer = 1.25 + ((i * 0.37) % 0.55);
+              h.hopCharge = 0;
+            }
+          } else {
+            h.hopCharge = 0;
+            h.curX += h.vx * dt;
+          }
           if (h.curX <= minX) {
             h.curX = minX;
             h.vx = Math.abs(h.vx);
@@ -705,48 +835,59 @@
             h.vx = -Math.abs(h.vx);
           }
           h.facing = h.vx >= 0 ? 1 : -1;
-          h.hopTimer -= dt;
-          if (h.hopTimer <= 0 && h.curY >= groundY - h.radius - 1) {
-            h.vy = -340;
-            h.hopTimer = 1.1 + ((i * 0.37) % 0.6);
-          }
-          h.vy += GRAVITY * 0.72 * dt;
+          h.vy += GRAVITY * 0.68 * dt;
           h.curY += h.vy * dt;
           if (h.curY >= groundY - h.radius) {
             h.curY = groundY - h.radius;
             h.vy = 0;
           }
         } else if (h.monsterType === 'cinderImp') {
-          // Chases player when within range on same tier, otherwise patrols
+          // Terracotta Kiln Sprite: calm patrol, brief alert telegraph, then measured chase
           const dxP = world.player.x - h.curX;
           const dyP = Math.abs(world.player.y - h.curY);
-          const seesPlayer = Math.abs(dxP) < 280 && dyP < 125;
-          const targetVx = seesPlayer
-            ? Math.sign(dxP || h.facing) * h.speed * 1.15
-            : h.facing * h.speed * 0.65;
-          h.vx += (targetVx - h.vx) * Math.min(1, dt * 6);
+          const seesPlayer = !world.activeApertureId && Math.abs(dxP) < 230 && dyP < 110;
+          if (seesPlayer && !h.wasChasing) {
+            h.alertTimer = 0.28;
+          }
+          h.wasChasing = seesPlayer;
+          if (h.alertTimer > 0) {
+            h.alertTimer = Math.max(0, h.alertTimer - dt);
+            h.vx *= Math.exp(-10 * dt);
+            h.facing = dxP >= 0 ? 1 : -1;
+          } else {
+            const targetVx = seesPlayer
+              ? Math.sign(dxP || h.facing) * h.speed * 0.95
+              : h.facing * h.speed * 0.55;
+            h.vx += (targetVx - h.vx) * Math.min(1, dt * 5.2);
+          }
           h.curX += h.vx * dt;
           if (h.curX <= minX) {
             h.curX = minX;
-            h.vx = Math.abs(h.speed * 0.7);
+            h.vx = Math.abs(h.speed * 0.55);
             h.facing = 1;
           } else if (h.curX >= maxX) {
             h.curX = maxX;
-            h.vx = -Math.abs(h.speed * 0.7);
+            h.vx = -Math.abs(h.speed * 0.55);
             h.facing = -1;
-          } else if (Math.abs(h.vx) > 8) {
+          } else if (Math.abs(h.vx) > 8 && h.alertTimer <= 0) {
             h.facing = h.vx >= 0 ? 1 : -1;
           }
-          h.curY = groundY - h.radius - Math.abs(Math.sin(h.enemyTime * 7)) * (seesPlayer ? 6 : 2);
+          h.curY = groundY - h.radius - Math.abs(Math.sin(h.enemyTime * 5.5)) * (seesPlayer ? 5 : 2);
         } else {
-          // Glaze Beetle: steady brisk patrol
-          h.curX += h.vx * dt;
-          if (h.curX <= minX) {
-            h.curX = minX;
-            h.vx = Math.abs(h.speed * 0.85);
-          } else if (h.curX >= maxX) {
-            h.curX = maxX;
-            h.vx = -Math.abs(h.speed * 0.85);
+          // Glaze Beetle: steady armored march with predictable edge turn pauses
+          if (h.turnPause > 0) {
+            h.turnPause = Math.max(0, h.turnPause - dt);
+          } else {
+            h.curX += h.vx * dt;
+            if (h.curX <= minX) {
+              h.curX = minX;
+              h.vx = Math.abs(h.speed * 0.78);
+              h.turnPause = 0.26;
+            } else if (h.curX >= maxX) {
+              h.curX = maxX;
+              h.vx = -Math.abs(h.speed * 0.78);
+              h.turnPause = 0.26;
+            }
           }
           h.facing = h.vx >= 0 ? 1 : -1;
           h.curY = groundY - h.radius;
@@ -797,10 +938,12 @@
         }
 
         boss.shotTimer -= dt * speedMult;
+        boss.telegraphTimer = boss.shotTimer > 0 && boss.shotTimer <= 0.35 ? 1 - boss.shotTimer / 0.35 : 0;
         if (boss.shotTimer <= 0) {
           boss.shotTimer = boss.shotInterval;
+          boss.telegraphTimer = 0;
           const aimAngle = Math.atan2(world.player.y - boss.y, world.player.x - boss.x);
-          const shotSpd = 245 + world.levelId * 12;
+          const shotSpd = 215 + world.levelId * 9;
           world.bossShots.push({
             x: boss.x + boss.facing * (boss.radius * 0.65),
             y: boss.y - 6,
@@ -871,6 +1014,31 @@
         }
       }
 
+      if (!removeProj && world.ceramicBells) {
+        for (let bIdx = 0; bIdx < world.ceramicBells.length; bIdx += 1) {
+          const bell = world.ceramicBells[bIdx];
+          if (Math.hypot(proj.x - bell.x, proj.y - bell.y) <= proj.radius + 22) {
+            ringCeramicBell(world, bell);
+            removeProj = true;
+            break;
+          }
+        }
+      }
+
+      if (!removeProj && world.energyChannels) {
+        for (let cIdx = 0; cIdx < world.energyChannels.length && !removeProj; cIdx += 1) {
+          const ch = world.energyChannels[cIdx];
+          for (let mIdx = 0; mIdx < ch.mirrors.length; mIdx += 1) {
+            const m = ch.mirrors[mIdx];
+            if (Math.hypot(proj.x - m.x, proj.y - m.y) <= proj.radius + 24) {
+              flipMirror(world, ch, m);
+              removeProj = true;
+              break;
+            }
+          }
+        }
+      }
+
       if (removeProj) {
         world.projectiles.splice(i, 1);
       }
@@ -907,7 +1075,7 @@
     // Update hidden platform reveal/hide fades smoothly
     for (let i = 0; i < world.platforms.length; i += 1) {
       const p = world.platforms[i];
-      if (p.hiddenUntilIris) {
+      if (p.hiddenUntilIris || p.hiddenUntilPuzzle) {
         const targetAlpha = isPlatformRevealed(world, p) ? 1 : 0;
         p.revealedAlpha += (targetAlpha - p.revealedAlpha) * (1 - Math.exp(-5.5 * dt));
         if (Math.abs(targetAlpha - p.revealedAlpha) < 0.01) {
@@ -915,6 +1083,8 @@
         }
       }
     }
+
+    updateCeramicPuzzles(world, dt);
 
     // Update gates
     for (let i = 0; i < world.gates.length; i += 1) {
@@ -944,6 +1114,348 @@
       fx.vy += (fx.gravity !== undefined ? fx.gravity : 260) * dt;
       if (fx.life >= fx.maxLife) {
         world.fxParticles.splice(i, 1);
+      }
+    }
+  }
+
+  function ringCeramicBell(world, bell) {
+    if (!bell || bell.cooldown > 0) return false;
+    bell.cooldown = 0.42;
+    bell.swingTimer = 0.75;
+    bell.ringWave = 1.0;
+
+    const Audio = CeramicAperture.Audio;
+    const groupBells = (world.ceramicBells || []).filter((b) => b.groupId === bell.groupId);
+    const hasOrder = groupBells.some((b) => (b.order || 0) > 0);
+
+    if (hasOrder) {
+      const nextExpected = groupBells
+        .filter((b) => !b.rung)
+        .sort((a, b) => (a.order || 0) - (b.order || 0))[0];
+      if (!bell.rung && nextExpected && bell.id === nextExpected.id) {
+        bell.rung = true;
+        spawnFx(world, bell.x, bell.y, 12, '#ffe49e', 0.9, 'sparkle');
+        if (Audio) Audio.playNearChime();
+      } else if (!bell.rung) {
+        // Out-of-order chime: gently reset sequence so player can retry immediately
+        for (let i = 0; i < groupBells.length; i += 1) {
+          groupBells[i].rung = false;
+        }
+        spawnFx(world, bell.x, bell.y, 10, '#ff8e72', 0.75, 'sparkle');
+        if (Audio) Audio.playClick();
+        return true;
+      }
+    } else if (!bell.rung) {
+      bell.rung = true;
+      spawnFx(world, bell.x, bell.y, 12, '#ffe49e', 0.9, 'sparkle');
+      if (Audio) Audio.playNearChime();
+    }
+
+    const allRung = groupBells.length > 0 && groupBells.every((b) => b.rung);
+    if (allRung) {
+      for (let i = 0; i < groupBells.length; i += 1) {
+        groupBells[i].solved = true;
+      }
+      unlockPuzzleTrigger(world, bell.groupId, bell.revealsIds, bell.unlocksGateIds);
+      if (Audio) Audio.playSolveFanfare();
+    }
+    return true;
+  }
+
+  function flipMirror(world, ch, mirror) {
+    if (!mirror || mirror.cooldown > 0) return false;
+    mirror.cooldown = 0.3;
+    mirror.flash = 0.45;
+    mirror.state = (mirror.state + 1) % 2;
+    spawnFx(world, mirror.x, mirror.y, 10, '#7ce8ff', 0.8, 'sparkle');
+    if (CeramicAperture.Audio) CeramicAperture.Audio.playSwitch();
+    recomputeEnergyChannel(world, ch);
+    return true;
+  }
+
+  function recomputeEnergyChannel(world, ch) {
+    if (!ch || !ch.emitter || !ch.receptor) return;
+    const pts = [{ x: ch.emitter.x, y: ch.emitter.y }];
+    let cx = ch.emitter.x;
+    let cy = ch.emitter.y;
+    let dir = ch.emitter.dir || 'right';
+    let hitReceptor = false;
+    const visited = {};
+
+    for (let step = 0; step < 8; step += 1) {
+      const dx = dir === 'right' ? 1 : dir === 'left' ? -1 : 0;
+      const dy = dir === 'down' ? 1 : dir === 'up' ? -1 : 0;
+
+      let bestDist = 1400;
+      let hitType = null;
+      let hitObj = null;
+
+      // Check mirrors along ray
+      for (let i = 0; i < ch.mirrors.length; i += 1) {
+        const m = ch.mirrors[i];
+        const rx = m.x - cx;
+        const ry = m.y - cy;
+        if (dx !== 0 && Math.abs(ry) <= 18 && rx * dx > 8 && Math.abs(rx) < bestDist) {
+          bestDist = Math.abs(rx);
+          hitType = 'mirror';
+          hitObj = m;
+        } else if (dy !== 0 && Math.abs(rx) <= 18 && ry * dy > 8 && Math.abs(ry) < bestDist) {
+          bestDist = Math.abs(ry);
+          hitType = 'mirror';
+          hitObj = m;
+        }
+      }
+
+      // Check receptor along ray
+      const rec = ch.receptor;
+      const rrx = rec.x - cx;
+      const rry = rec.y - cy;
+      const recRad = rec.radius || 22;
+      if (dx !== 0 && Math.abs(rry) <= recRad && rrx * dx > 8 && Math.abs(rrx) < bestDist) {
+        bestDist = Math.abs(rrx);
+        hitType = 'receptor';
+        hitObj = rec;
+      } else if (dy !== 0 && Math.abs(rrx) <= recRad && rry * dy > 8 && Math.abs(rry) < bestDist) {
+        bestDist = Math.abs(rry);
+        hitType = 'receptor';
+        hitObj = rec;
+      }
+
+      if (hitType === 'mirror') {
+        pts.push({ x: hitObj.x, y: hitObj.y });
+        if (visited[hitObj.id]) break;
+        visited[hitObj.id] = true;
+        cx = hitObj.x;
+        cy = hitObj.y;
+        // state 0 = '/', state 1 = '\'
+        if (hitObj.state === 0) {
+          dir = dir === 'right' ? 'up' : dir === 'left' ? 'down' : dir === 'up' ? 'right' : 'left';
+        } else {
+          dir = dir === 'right' ? 'down' : dir === 'left' ? 'up' : dir === 'up' ? 'left' : 'right';
+        }
+      } else if (hitType === 'receptor') {
+        pts.push({ x: hitObj.x, y: hitObj.y });
+        hitReceptor = true;
+        break;
+      } else {
+        // Terminate beam after a clean distance
+        const endDist = Math.min(bestDist, 420);
+        pts.push({ x: cx + dx * endDist, y: cy + dy * endDist });
+        break;
+      }
+    }
+
+    ch.beamPoints = pts;
+    const wasPowered = ch.powered;
+    ch.powered = hitReceptor;
+    if (hitReceptor && !wasPowered) {
+      spawnFx(world, ch.receptor.x, ch.receptor.y, 18, '#ffe49e', 1.1, 'sparkle');
+      unlockPuzzleTrigger(world, ch.id, ch.revealsIds, ch.unlocksGateIds);
+      if (CeramicAperture.Audio) CeramicAperture.Audio.playSolveFanfare();
+    }
+  }
+
+  function interactNearby(world) {
+    if (!world || world.levelComplete) return false;
+    const p = world.player;
+    if (world.energyChannels) {
+      for (let i = 0; i < world.energyChannels.length; i += 1) {
+        const ch = world.energyChannels[i];
+        for (let m = 0; m < ch.mirrors.length; m += 1) {
+          const mirror = ch.mirrors[m];
+          if (Math.hypot(p.x - mirror.x, p.y - mirror.y) < 74) {
+            return flipMirror(world, ch, mirror);
+          }
+        }
+      }
+    }
+    if (world.ceramicBells) {
+      for (let i = 0; i < world.ceramicBells.length; i += 1) {
+        const bell = world.ceramicBells[i];
+        if (Math.hypot(p.x - bell.x, p.y - bell.y) < 72) {
+          return ringCeramicBell(world, bell);
+        }
+      }
+    }
+    return false;
+  }
+
+  function updateCeramicPuzzles(world, dt) {
+    const p = world.player;
+    const Audio = CeramicAperture.Audio;
+
+    // 1. Golden Iris Rings
+    if (world.irisRings && world.irisRings.length) {
+      const groups = {};
+      for (let i = 0; i < world.irisRings.length; i += 1) {
+        const ring = world.irisRings[i];
+        ring.pulse = (ring.pulse || 0) + dt * 3;
+        if (!groups[ring.groupId]) groups[ring.groupId] = [];
+        groups[ring.groupId].push(ring);
+
+        if (!ring.solved && !ring.active && Math.hypot(p.x - ring.x, p.y - ring.y) <= p.radius + ring.radius) {
+          ring.active = true;
+          ring.timer = ring.timeLimit || 0;
+          spawnFx(world, ring.x, ring.y, 10, '#ffe49e', 0.85, 'sparkle');
+          if (Audio) Audio.playNearChime();
+        }
+      }
+      const gKeys = Object.keys(groups);
+      for (let k = 0; k < gKeys.length; k += 1) {
+        const gId = gKeys[k];
+        const list = groups[gId];
+        if (list.every((r) => r.solved)) continue;
+
+        if (list.every((r) => r.active)) {
+          for (let i = 0; i < list.length; i += 1) {
+            list[i].solved = true;
+          }
+          unlockPuzzleTrigger(world, gId, list[0].revealsIds, list[0].unlocksGateIds);
+          if (Audio) Audio.playSolveFanfare();
+        } else {
+          // Timed ring decay if any active ring has timeLimit > 0
+          for (let i = 0; i < list.length; i += 1) {
+            const r = list[i];
+            if (r.active && r.timeLimit > 0) {
+              r.timer -= dt;
+              if (r.timer <= 0) {
+                for (let j = 0; j < list.length; j += 1) {
+                  list[j].active = false;
+                  list[j].timer = 0;
+                }
+                break;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Ceramic Bells (cooldown + player touch)
+    if (world.ceramicBells && world.ceramicBells.length) {
+      for (let i = 0; i < world.ceramicBells.length; i += 1) {
+        const bell = world.ceramicBells[i];
+        if (bell.cooldown > 0) bell.cooldown = Math.max(0, bell.cooldown - dt);
+        if (bell.swingTimer > 0) bell.swingTimer = Math.max(0, bell.swingTimer - dt);
+        if (bell.ringWave > 0) bell.ringWave = Math.max(0, bell.ringWave - dt * 1.8);
+        if (Math.hypot(p.x - bell.x, p.y - bell.y) <= p.radius + 22) {
+          ringCeramicBell(world, bell);
+        }
+      }
+    }
+
+    // 3. Broken Relics (shards + pedestal restoration)
+    if (world.relicShards && world.relicShards.length) {
+      for (let i = 0; i < world.relicShards.length; i += 1) {
+        const sh = world.relicShards[i];
+        if (!sh.collected && Math.hypot(p.x - sh.x, p.y - sh.y) < p.radius + 20) {
+          sh.collected = true;
+          spawnFx(world, sh.x, sh.y, 12, '#ffe49e', 0.9, 'sparkle');
+          if (Audio) Audio.playCollectSymbol();
+        }
+      }
+    }
+    if (world.relicPedestals && world.relicPedestals.length) {
+      for (let i = 0; i < world.relicPedestals.length; i += 1) {
+        const ped = world.relicPedestals[i];
+        if (ped.restored) {
+          ped.restoreAnim = Math.min(1, ped.restoreAnim + dt * 2.5);
+          continue;
+        }
+        const myShards = (world.relicShards || []).filter((s) => s.pedestalId === ped.id);
+        const allCollected = myShards.length > 0 && myShards.every((s) => s.collected);
+        if (allCollected && Math.hypot(p.x - ped.x, p.y - ped.y) < 52) {
+          ped.restored = true;
+          for (let j = 0; j < myShards.length; j += 1) {
+            myShards[j].delivered = true;
+          }
+          spawnFx(world, ped.x, ped.y - 16, 22, '#ffe49e', 1.2, 'sparkle');
+          unlockPuzzleTrigger(world, ped.id, ped.revealsIds, ped.unlocksGateIds);
+          if (Audio) Audio.playSolveFanfare();
+        }
+      }
+    }
+
+    // 4. Magical Mirrors & Energy Channels
+    if (world.energyChannels && world.energyChannels.length) {
+      for (let i = 0; i < world.energyChannels.length; i += 1) {
+        const ch = world.energyChannels[i];
+        for (let m = 0; m < ch.mirrors.length; m += 1) {
+          const mirror = ch.mirrors[m];
+          if (mirror.cooldown > 0) mirror.cooldown = Math.max(0, mirror.cooldown - dt);
+          if (mirror.flash > 0) mirror.flash = Math.max(0, mirror.flash - dt);
+        }
+        if (!ch.beamPoints || ch.beamPoints.length === 0) {
+          recomputeEnergyChannel(world, ch);
+        }
+      }
+    }
+
+    // 5. Pushable Ceramic Urns & Pressure Plates
+    if (world.pushUrns && world.pushUrns.length) {
+      for (let i = 0; i < world.pushUrns.length; i += 1) {
+        const u = world.pushUrns[i];
+        const halfW = u.w * 0.5;
+        // Player nudges urn horizontally when overlapping on same elevation
+        if (Math.abs(p.y - (u.y - u.h * 0.5)) < p.radius + u.h * 0.5 && Math.abs(p.x - u.x) < p.radius + halfW + 4) {
+          const pushDir = p.x < u.x ? 1 : -1;
+          u.vx = pushDir * 125;
+        } else {
+          u.vx *= Math.exp(-10 * dt);
+          if (Math.abs(u.vx) < 4) u.vx = 0;
+        }
+        u.x += u.vx * dt;
+
+        // Clamp urn onto its supporting platform so it never falls into an unrecoverable pit
+        let minBound = u.minX !== undefined ? u.minX : 20;
+        let maxBound = u.maxX !== undefined ? u.maxX : world.worldWidth - 20;
+        if (u.platformId) {
+          const host = world.platforms.find((pl) => pl.id === u.platformId);
+          if (host) {
+            minBound = host.x + halfW + 8;
+            maxBound = host.x + host.w - halfW - 8;
+          }
+        }
+        u.x = clamp(u.x, minBound, maxBound);
+      }
+    }
+
+    if (world.pressurePlates && world.pressurePlates.length) {
+      for (let i = 0; i < world.pressurePlates.length; i += 1) {
+        const pl = world.pressurePlates[i];
+        const wasPressed = pl.pressed;
+        let isDown = false;
+        // Pressed by an urn or by the player standing on it
+        if (Math.abs(p.x - pl.x) < 28 && Math.abs(p.y + p.radius - pl.y) < 18) {
+          isDown = true;
+        }
+        if (world.pushUrns) {
+          for (let j = 0; j < world.pushUrns.length; j += 1) {
+            const u = world.pushUrns[j];
+            if (Math.abs(u.x - pl.x) < 24 && Math.abs(u.y - pl.y) < 18) {
+              isDown = true;
+              break;
+            }
+          }
+        }
+        pl.pressed = isDown;
+        pl.pressAnim += ((isDown ? 1 : 0) - pl.pressAnim) * (1 - Math.exp(-12 * dt));
+        if (isDown && !wasPressed) {
+          spawnFx(world, pl.x, pl.y - 4, 12, '#7cc9bb', 0.9);
+          unlockPuzzleTrigger(world, pl.id, pl.revealsIds, pl.unlocksGateIds);
+          if (Audio) Audio.playSwitch();
+        }
+        if (pl.latch !== true && !isDown && world.solvedPuzzleTriggers[pl.id]) {
+          delete world.solvedPuzzleTriggers[pl.id];
+        }
+      }
+    }
+
+    // 6. Updraft Vents
+    if (world.updraftVents && world.updraftVents.length) {
+      for (let i = 0; i < world.updraftVents.length; i += 1) {
+        const v = world.updraftVents[i];
+        v.active = v.alwaysOn !== false || !!(v.activatedBy && world.solvedPuzzleTriggers[v.activatedBy]);
       }
     }
   }
@@ -982,13 +1494,13 @@
       }
     }
 
-    // Collectible Ancient Symbols (+5 bonus coins)
+    // Collectible Ancient Symbols (+4 bonus coins)
     for (let i = 0; i < world.symbols.length; i += 1) {
       const sym = world.symbols[i];
       if (!sym.collected && Math.hypot(p.x - sym.x, p.y - sym.y) < 34) {
         sym.collected = true;
         world.collectedCount += 1;
-        CeramicAperture.GameState.addCoins(state, 5);
+        CeramicAperture.GameState.addCoins(state, 4);
         spawnFx(world, sym.x, sym.y, 16, '#ffe49e', 1.05);
         if (Audio) Audio.playCollectSymbol();
       }
@@ -1105,7 +1617,7 @@
           return;
         }
       } else {
-        if (Math.hypot(p.x - h.curX, p.y - h.curY) < p.radius + h.radius - 4) {
+        if (Math.hypot(p.x - h.curX, p.y - h.curY) < p.radius + h.radius - 6) {
           hurtPlayer(world, 20, h.curX);
           return;
         }
@@ -1258,6 +1770,31 @@
             life: 0,
             maxLife: 0.24,
           });
+        }
+      }
+
+      if (world.ceramicBells) {
+        for (let i = 0; i < world.ceramicBells.length; i += 1) {
+          const bell = world.ceramicBells[i];
+          if (bell.x >= minX - 24 && bell.x <= maxX + 24 && Math.abs(bell.y - p.y) < 105) {
+            ringCeramicBell(world, bell);
+            struckAny = true;
+            world.lightningArcs.push({ x0, y0: p.y, x1: bell.x, y1: bell.y, life: 0, maxLife: 0.22 });
+          }
+        }
+      }
+
+      if (world.energyChannels) {
+        for (let i = 0; i < world.energyChannels.length; i += 1) {
+          const ch = world.energyChannels[i];
+          for (let m = 0; m < ch.mirrors.length; m += 1) {
+            const mirror = ch.mirrors[m];
+            if (mirror.x >= minX - 24 && mirror.x <= maxX + 24 && Math.abs(mirror.y - p.y) < 105) {
+              flipMirror(world, ch, mirror);
+              struckAny = true;
+              world.lightningArcs.push({ x0, y0: p.y, x1: mirror.x, y1: mirror.y, life: 0, maxLife: 0.22 });
+            }
+          }
         }
       }
 
@@ -1445,6 +1982,20 @@
       p.vy = Math.min(980, p.vy + GRAVITY * dt);
     }
 
+    // Active Updraft Vents lift player smoothly upward
+    if (world.updraftVents && world.updraftVents.length) {
+      for (let i = 0; i < world.updraftVents.length; i += 1) {
+        const v = world.updraftVents[i];
+        if (!v.active) continue;
+        const hw = (v.w || 64) * 0.5;
+        const h = v.h || 210;
+        if (Math.abs(p.x - v.x) <= hw && p.y <= v.y + 8 && p.y >= v.y - h) {
+          p.grounded = false;
+          p.vy = Math.max(-410, p.vy - 1850 * dt);
+        }
+      }
+    }
+
     const prevVy = p.vy;
     const prevX = p.x;
     const wasAirborne = !p.grounded && p.coyoteTimer <= 0.04;
@@ -1530,6 +2081,7 @@
     createWorld,
     openApertureTuner,
     closeApertureTuner,
+    interactNearby,
     queueJump,
     releaseJump,
     triggerSpecialPower,

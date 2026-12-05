@@ -347,7 +347,9 @@
       state.progression.completedLevelIds.push(currentId);
     }
 
-    state.progression.coins += isFirstClear ? 15 : 8;
+    const firstClearBonus = 12 + currentId * 2;
+    const replayBonus = 6 + Math.floor(currentId / 2);
+    state.progression.coins += isFirstClear ? firstClearBonus : replayBonus;
 
     const prevBest = state.progression.bestSymbolsByLevel[currentId] || 0;
     if (typeof collectedSymbols === 'number' && collectedSymbols > prevBest) {

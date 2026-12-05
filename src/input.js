@@ -356,6 +356,8 @@
         if (activeAp) {
           if (Audio) Audio.playClick();
           Platformer.closeApertureTuner(world, true);
+        } else if (Platformer.interactNearby && Platformer.interactNearby(world)) {
+          return;
         } else if (world.nearbyApertureId) {
           if (Audio) Audio.playClick();
           Platformer.openApertureTuner(world, world.nearbyApertureId);

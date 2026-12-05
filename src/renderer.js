@@ -26,6 +26,199 @@
     inkStroke: '#040d10',
   });
 
+  const CHAMBER_THEMES = [
+    // Levels 1-2: Mystic Forest
+    {
+      id: 1,
+      biome: 'forest',
+      biomeName: 'Mystic Forest',
+      skyTop: '#061f1a',
+      skyMid: '#0e382c',
+      skyBot: '#1c5942',
+      glow: 'rgba(180, 255, 178, 0.24)',
+      pillar: 'rgba(12, 42, 30, 0.72)',
+      stoneTop: '#266149',
+      stoneMid: '#163d2e',
+      stoneBot: '#091a13',
+      clayTop: '#8f603c',
+      clayMid: '#5c3c24',
+      clayBot: '#24160d',
+      glazeTint: 'rgba(154, 240, 176, 0.34)',
+      irisAccent: '#b8ff9e',
+    },
+    {
+      id: 2,
+      biome: 'forest',
+      biomeName: 'Mystic Forest',
+      skyTop: '#08241c',
+      skyMid: '#134232',
+      skyBot: '#236345',
+      glow: 'rgba(220, 255, 168, 0.25)',
+      pillar: 'rgba(14, 46, 32, 0.72)',
+      stoneTop: '#2b6b4f',
+      stoneMid: '#184231',
+      stoneBot: '#0a1c14',
+      clayTop: '#9c663e',
+      clayMid: '#633e24',
+      clayBot: '#26170d',
+      glazeTint: 'rgba(184, 245, 166, 0.34)',
+      irisAccent: '#d6ff94',
+    },
+    // Levels 3-4: Crystal Kingdom
+    {
+      id: 3,
+      biome: 'crystal',
+      biomeName: 'Crystal Kingdom',
+      skyTop: '#07142b',
+      skyMid: '#122b54',
+      skyBot: '#1f497d',
+      glow: 'rgba(130, 232, 255, 0.26)',
+      pillar: 'rgba(15, 36, 72, 0.68)',
+      stoneTop: '#2c5f94',
+      stoneMid: '#193b61',
+      stoneBot: '#0a192b',
+      clayTop: '#4e85b8',
+      clayMid: '#2f5680',
+      clayBot: '#14263b',
+      glazeTint: 'rgba(168, 242, 255, 0.38)',
+      irisAccent: '#8ceeff',
+    },
+    {
+      id: 4,
+      biome: 'crystal',
+      biomeName: 'Crystal Kingdom',
+      skyTop: '#0b1230',
+      skyMid: '#182459',
+      skyBot: '#2b3e87',
+      glow: 'rgba(168, 214, 255, 0.28)',
+      pillar: 'rgba(20, 28, 70, 0.68)',
+      stoneTop: '#355c9e',
+      stoneMid: '#1e3766',
+      stoneBot: '#0c172e',
+      clayTop: '#637ec7',
+      clayMid: '#3b4e87',
+      clayBot: '#18213d',
+      glazeTint: 'rgba(196, 236, 255, 0.38)',
+      irisAccent: '#b5f3ff',
+    },
+    // Levels 5-6: Ancient Ruins
+    {
+      id: 5,
+      biome: 'ruins',
+      biomeName: 'Ancient Ruins',
+      skyTop: '#16110d',
+      skyMid: '#2e2218',
+      skyBot: '#4a3524',
+      glow: 'rgba(255, 206, 134, 0.25)',
+      pillar: 'rgba(38, 28, 20, 0.72)',
+      stoneTop: '#594836',
+      stoneMid: '#382d22',
+      stoneBot: '#17120d',
+      clayTop: '#a36b41',
+      clayMid: '#6b4428',
+      clayBot: '#2b1a0f',
+      glazeTint: 'rgba(245, 206, 148, 0.34)',
+      irisAccent: '#ffd480',
+    },
+    {
+      id: 6,
+      biome: 'ruins',
+      biomeName: 'Ancient Ruins',
+      skyTop: '#1a100c',
+      skyMid: '#361f16',
+      skyBot: '#543020',
+      glow: 'rgba(255, 178, 112, 0.27)',
+      pillar: 'rgba(42, 24, 18, 0.72)',
+      stoneTop: '#614536',
+      stoneMid: '#3d2a21',
+      stoneBot: '#1a110d',
+      clayTop: '#b0643a',
+      clayMid: '#733e22',
+      clayBot: '#2e170c',
+      glazeTint: 'rgba(255, 194, 138, 0.34)',
+      irisAccent: '#ffb86c',
+    },
+    // Levels 7-8: Obsidian Foundry
+    {
+      id: 7,
+      biome: 'foundry',
+      biomeName: 'Obsidian Foundry',
+      skyTop: '#0d090e',
+      skyMid: '#211319',
+      skyBot: '#3b1b19',
+      glow: 'rgba(255, 108, 56, 0.28)',
+      pillar: 'rgba(24, 15, 20, 0.76)',
+      stoneTop: '#332938',
+      stoneMid: '#1e1821',
+      stoneBot: '#0b080d',
+      clayTop: '#8f3926',
+      clayMid: '#592116',
+      clayBot: '#240c08',
+      glazeTint: 'rgba(255, 132, 74, 0.34)',
+      irisAccent: '#ff7a45',
+    },
+    {
+      id: 8,
+      biome: 'foundry',
+      biomeName: 'Obsidian Foundry',
+      skyTop: '#0a080c',
+      skyMid: '#1f1014',
+      skyBot: '#421914',
+      glow: 'rgba(255, 130, 52, 0.30)',
+      pillar: 'rgba(20, 12, 16, 0.78)',
+      stoneTop: '#2e2633',
+      stoneMid: '#1b161f',
+      stoneBot: '#09070b',
+      clayTop: '#9e3e24',
+      clayMid: '#632414',
+      clayBot: '#290d07',
+      glazeTint: 'rgba(255, 154, 78, 0.36)',
+      irisAccent: '#ff9248',
+    },
+    // Levels 9-10: Celestial Ceramic World
+    {
+      id: 9,
+      biome: 'celestial',
+      biomeName: 'Celestial Sanctuary',
+      skyTop: '#060a1f',
+      skyMid: '#121a45',
+      skyBot: '#222b66',
+      glow: 'rgba(194, 218, 255, 0.26)',
+      pillar: 'rgba(15, 22, 56, 0.68)',
+      stoneTop: '#283873',
+      stoneMid: '#18224a',
+      stoneBot: '#090d1f',
+      clayTop: '#6b5699',
+      clayMid: '#433563',
+      clayBot: '#1b1529',
+      glazeTint: 'rgba(255, 232, 166, 0.36)',
+      irisAccent: '#ffe89e',
+    },
+    {
+      id: 10,
+      biome: 'celestial',
+      biomeName: 'Celestial Sanctuary',
+      skyTop: '#080b18',
+      skyMid: '#191a38',
+      skyBot: '#302447',
+      glow: 'rgba(255, 224, 138, 0.30)',
+      pillar: 'rgba(22, 20, 46, 0.70)',
+      stoneTop: '#2f3d66',
+      stoneMid: '#1b243d',
+      stoneBot: '#0a0e1a',
+      clayTop: '#94622d',
+      clayMid: '#5e3c1b',
+      clayBot: '#261709',
+      glazeTint: 'rgba(255, 236, 168, 0.40)',
+      irisAccent: '#fff0a8',
+    },
+  ];
+
+  function getChamberTheme(levelId) {
+    const idx = clamp((levelId || 1) - 1, 0, CHAMBER_THEMES.length - 1);
+    return CHAMBER_THEMES[idx];
+  }
+
   function clamp(val, min, max) {
     return Math.min(Math.max(val, min), max);
   }
@@ -1224,24 +1417,37 @@
       ctx.closePath();
       ctx.fill();
     } else if (skinId === 'shadow') {
-      ctx.fillStyle = '#d6b4ff';
+      // Premium Obsidian Kintsugi: crescent + golden kintsugi seam veins
+      ctx.fillStyle = '#e4ccff';
       ctx.beginPath();
-      ctx.arc(0, 0, r * 0.44, -Math.PI * 0.3, Math.PI * 1.15);
-      ctx.arc(r * 0.16, -r * 0.06, r * 0.34, Math.PI * 1.15, -Math.PI * 0.3, true);
+      ctx.arc(0, 0, r * 0.46, -Math.PI * 0.3, Math.PI * 1.15);
+      ctx.arc(r * 0.16, -r * 0.06, r * 0.35, Math.PI * 1.15, -Math.PI * 0.3, true);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = '#f2c15a';
+      ctx.lineWidth = Math.max(1.2, r * 0.065);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.42, -r * 0.12);
+      ctx.lineTo(-r * 0.18, r * 0.06);
+      ctx.lineTo(-r * 0.28, r * 0.34);
+      ctx.stroke();
     } else if (skinId === 'nature') {
+      // Premium Imperial Celadon: gilded leaf emblem with twin buds
       ctx.fillStyle = '#dcfce7';
       ctx.beginPath();
-      ctx.moveTo(0, -r * 0.52);
-      ctx.quadraticCurveTo(r * 0.46, -r * 0.05, 0, r * 0.48);
-      ctx.quadraticCurveTo(-r * 0.46, -r * 0.05, 0, -r * 0.52);
+      ctx.moveTo(0, -r * 0.54);
+      ctx.quadraticCurveTo(r * 0.48, -r * 0.05, 0, r * 0.48);
+      ctx.quadraticCurveTo(-r * 0.48, -r * 0.05, 0, -r * 0.54);
       ctx.fill();
-      ctx.strokeStyle = '#166534';
+      ctx.strokeStyle = '#ffe484';
       ctx.lineWidth = Math.max(1.2, r * 0.07);
       ctx.beginPath();
-      ctx.moveTo(0, -r * 0.36);
-      ctx.lineTo(0, r * 0.44);
+      ctx.moveTo(0, -r * 0.38);
+      ctx.lineTo(0, r * 0.46);
+      ctx.moveTo(0, r * 0.02);
+      ctx.lineTo(-r * 0.18, -r * 0.12);
+      ctx.moveTo(0, r * 0.12);
+      ctx.lineTo(r * 0.18, -r * 0.02);
       ctx.stroke();
     }
     ctx.restore();
@@ -1365,13 +1571,72 @@
       ctx.stroke();
 
       const midX = cxCard + cardW * 0.5;
-      const orbR = clamp(Math.min(cardW, cardH) * 0.175, 15, 25);
-      const orbY = cyCard + cardH * 0.25;
+      const rarity = skin.rarity || 'BASIC';
+      const isPremium = rarity === 'PREMIUM';
+      const isRare = rarity === 'RARE';
 
-      // Skin orb preview
+      if (isPremium) {
+        // Kintsugi gold inner filigree border on Premium skin cards
+        ctx.save();
+        drawRoundedRectPath(ctx, cxCard + 4, cyCard + 4, cardW - 8, cardH - 8, 10);
+        ctx.strokeStyle = 'rgba(255, 224, 130, 0.32)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Rarity badge pill at top-right of card
+      const badgeW = Math.round(clamp(58 * scale, 46, 66));
+      const badgeH = Math.round(clamp(16 * scale, 13, 18));
+      const badgeX = cxCard + cardW - badgeW - 10;
+      const badgeY = cyCard + 9;
+      ctx.save();
+      drawRoundedRectPath(ctx, badgeX, badgeY, badgeW, badgeH, badgeH * 0.5);
+      ctx.fillStyle = isPremium
+        ? 'rgba(242, 184, 87, 0.24)'
+        : isRare
+          ? 'rgba(124, 210, 255, 0.18)'
+          : 'rgba(124, 201, 187, 0.16)';
+      ctx.fill();
+      ctx.strokeStyle = isPremium ? '#ffe484' : isRare ? '#7ce8ff' : 'rgba(124, 201, 187, 0.6)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = isPremium ? '#ffe89e' : isRare ? '#b8f0ff' : PALETTE.pastelMint;
+      ctx.font = `700 ${Math.round(clamp(8.5 * scale, 7.5, 9.5))}px "Segoe UI", system-ui, sans-serif`;
+      ctx.fillText(rarity, badgeX + badgeW * 0.5, badgeY + badgeH * 0.5 + 0.5);
+      ctx.restore();
+
+      const orbR = clamp(Math.min(cardW, cardH) * 0.175, 15, 25);
+      const orbY = cyCard + cardH * 0.26;
+
+      // Skin orb preview with rarity-specific aura & orbital accents
       ctx.save();
       ctx.translate(midX, orbY);
-      if (!unlocked && !canUnlock) ctx.globalAlpha = 0.45;
+      if (!unlocked && !canUnlock) ctx.globalAlpha = 0.48;
+      if (isPremium) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 228, 158, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 4]);
+        ctx.rotate(state.time * 0.8);
+        ctx.beginPath();
+        ctx.arc(0, 0, orbR + 7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        for (let m = 0; m < 3; m += 1) {
+          const ma = state.time * 1.6 + (m * Math.PI * 2) / 3;
+          ctx.fillStyle = skin.colors.accent;
+          ctx.beginPath();
+          ctx.arc(Math.cos(ma) * (orbR + 7), Math.sin(ma) * (orbR + 7), 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (isRare) {
+        ctx.strokeStyle = `${skin.colors.light}66`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, orbR + 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       const orbGrad = ctx.createRadialGradient(-orbR * 0.3, -orbR * 0.32, orbR * 0.12, 0, 0, orbR);
       orbGrad.addColorStop(0, skin.colors.light);
       orbGrad.addColorStop(0.5, skin.colors.mid);
@@ -1380,7 +1645,7 @@
       ctx.beginPath();
       ctx.arc(0, 0, orbR, 0, Math.PI * 2);
       ctx.fill();
-      ctx.lineWidth = 2;
+      ctx.lineWidth = isPremium ? 2.4 : 2;
       ctx.strokeStyle = skin.colors.accent;
       ctx.stroke();
       drawSkinEmblem(ctx, orbR, skin.id);
@@ -1633,6 +1898,23 @@
     }
     ctx.restore();
 
+    // Subtle rarity-tier orbital flair in gameplay (Premium & Rare skins)
+    if (activeSkin.rarity === 'PREMIUM') {
+      for (let m = 0; m < 2; m += 1) {
+        const ma = time * 2.4 + m * Math.PI;
+        ctx.fillStyle = colors.accent;
+        ctx.beginPath();
+        ctx.arc(Math.cos(ma) * (r + 5), Math.sin(ma) * (r + 5) * 0.75, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (activeSkin.rarity === 'RARE') {
+      ctx.strokeStyle = `${colors.light}44`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 3.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     // Crisp cartoon ink outline
     ctx.lineWidth = 2.4;
     ctx.strokeStyle = activeSkin.id === 'shadow' ? '#3d245e' : PALETTE.inkStroke;
@@ -1695,42 +1977,317 @@
     ctx.restore();
   }
 
-  function drawPlatformerBackground(ctx, world, width, height, scale) {
-    drawKilnBackdrop(ctx, width, height, world.time, 0.56);
-    const camX = world.camera.x;
-
-    // Far parallax masonry dome arches
-    const farSpan = 720;
-    const farScroll = -(camX * 0.16) % farSpan;
-    for (let x = farScroll - farSpan; x < width + farSpan; x += farSpan) {
-      drawPlumpBrickCourses(ctx, x + farSpan * 0.5, height * 0.76, 140 * scale, 420 * scale, 46 * scale, scale);
-    }
-
-    // Midground parallax temple pillars, niches & hanging swaying lanterns
-    const midSpan = 480 * scale;
-    const midScroll = -(camX * 0.42) % midSpan;
-    for (let x = midScroll - midSpan; x < width + midSpan; x += midSpan) {
-      const px = x + midSpan * 0.18;
-      ctx.fillStyle = 'rgba(12, 34, 40, 0.65)';
-      drawRoundedRectPath(ctx, px, height * 0.08, 36 * scale, height * 0.82, 8);
+  function drawBiomeFarLayer(ctx, theme, cx, height, scale, time) {
+    ctx.save();
+    if (theme.biome === 'forest') {
+      // Mystic Forest: rolling misty hills, ancient ceramic-bark trees & sunbeams
+      ctx.fillStyle = 'rgba(10, 38, 28, 0.58)';
+      ctx.beginPath();
+      ctx.arc(cx, height * 0.92, 220 * scale, Math.PI, 0);
       ctx.fill();
 
-      drawCeramicLantern(
-        ctx,
-        x + midSpan * 0.62,
-        0,
-        height * 0.16,
-        scale * 0.85,
-        world.time,
-        (x + camX) * 0.01
-      );
+      // Sunbeams filtering through forest canopy
+      const rayGrad = ctx.createLinearGradient(cx - 40 * scale, 0, cx + 100 * scale, height * 0.85);
+      rayGrad.addColorStop(0, 'rgba(214, 255, 168, 0.16)');
+      rayGrad.addColorStop(1, 'rgba(214, 255, 168, 0)');
+      ctx.fillStyle = rayGrad;
+      ctx.beginPath();
+      ctx.moveTo(cx - 50 * scale, 0);
+      ctx.lineTo(cx + 25 * scale, 0);
+      ctx.lineTo(cx + 140 * scale, height * 0.9);
+      ctx.lineTo(cx + 10 * scale, height * 0.9);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ancient ceramic-bark trees & lush canopies
+      for (let t = -1; t <= 1; t += 2) {
+        const tx = cx + t * 115 * scale;
+        ctx.fillStyle = 'rgba(14, 48, 34, 0.72)';
+        drawRoundedRectPath(ctx, tx - 14 * scale, height * 0.28, 28 * scale, height * 0.65, 8);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(24, 78, 52, 0.55)';
+        ctx.beginPath();
+        ctx.arc(tx, height * 0.28, 62 * scale, 0, Math.PI * 2);
+        ctx.arc(tx - 38 * scale, height * 0.34, 42 * scale, 0, Math.PI * 2);
+        ctx.arc(tx + 38 * scale, height * 0.34, 42 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (theme.biome === 'crystal') {
+      // Crystal Kingdom: faceted crystal spires & shimmering aurora refraction
+      const auraGrad = ctx.createLinearGradient(cx - 180 * scale, height * 0.1, cx + 180 * scale, height * 0.45);
+      auraGrad.addColorStop(0, 'rgba(130, 232, 255, 0)');
+      auraGrad.addColorStop(0.5, 'rgba(130, 232, 255, 0.14)');
+      auraGrad.addColorStop(1, 'rgba(168, 214, 255, 0)');
+      ctx.fillStyle = auraGrad;
+      ctx.fillRect(cx - 220 * scale, height * 0.08, 440 * scale, height * 0.36);
+
+      const spires = [
+        { dx: -120, w: 46, h: 210 },
+        { dx: -20, w: 68, h: 280 },
+        { dx: 110, w: 52, h: 230 },
+      ];
+      for (let s = 0; s < spires.length; s += 1) {
+        const sp = spires[s];
+        const sx = cx + sp.dx * scale;
+        const base = height * 0.92;
+        const top = base - sp.h * scale;
+        ctx.fillStyle = s === 1 ? 'rgba(42, 92, 152, 0.55)' : 'rgba(28, 64, 114, 0.5)';
+        ctx.beginPath();
+        ctx.moveTo(sx - sp.w * scale, base);
+        ctx.lineTo(sx, top);
+        ctx.lineTo(sx + sp.w * scale, base);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(181, 243, 255, 0.32)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        // Facet highlight
+        ctx.fillStyle = 'rgba(181, 243, 255, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(sx, top);
+        ctx.lineTo(sx + sp.w * 0.45 * scale, base);
+        ctx.lineTo(sx, base);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (theme.biome === 'ruins') {
+      // Ancient Ruins: weathered ceramic temple colonnades, arches & Golden Iris sun-disc
+      ctx.strokeStyle = 'rgba(255, 212, 128, 0.24)';
+      ctx.lineWidth = 10 * scale;
+      ctx.beginPath();
+      ctx.arc(cx, height * 0.5, 138 * scale, Math.PI, 0);
+      ctx.stroke();
+
+      // Golden Iris sun-disc relief carved into distant temple wall
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      drawIrisEmblem(ctx, cx, height * 0.44, 62 * scale, time * 0.04, 0.42, 0.5);
+      ctx.restore();
+
+      // Broken temple columns
+      for (let c = -1; c <= 1; c += 2) {
+        const colX = cx + c * 138 * scale;
+        const colH = (c === -1 ? 0.52 : 0.44) * height;
+        ctx.fillStyle = 'rgba(56, 42, 30, 0.62)';
+        drawRoundedRectPath(ctx, colX - 18 * scale, height - colH, 36 * scale, colH, 4);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(245, 206, 148, 0.2)';
+        ctx.fillRect(colX - 22 * scale, height - colH, 44 * scale, 10 * scale);
+      }
+    } else if (theme.biome === 'foundry') {
+      // Obsidian Foundry: volcanic cavern arches, glowing magma falls & crucibles
+      ctx.fillStyle = 'rgba(26, 14, 18, 0.72)';
+      ctx.beginPath();
+      ctx.arc(cx, height * 0.62, 165 * scale, Math.PI, 0);
+      ctx.lineTo(cx + 165 * scale, height);
+      ctx.lineTo(cx - 165 * scale, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing magma fall stream
+      const flow = (time * 48) % 32;
+      const magGrad = ctx.createLinearGradient(cx, height * 0.25, cx, height * 0.92);
+      magGrad.addColorStop(0, 'rgba(255, 136, 56, 0.42)');
+      magGrad.addColorStop(1, 'rgba(255, 72, 32, 0.12)');
+      ctx.fillStyle = magGrad;
+      ctx.fillRect(cx - 18 * scale, height * 0.28, 36 * scale, height * 0.64);
+      ctx.strokeStyle = 'rgba(255, 214, 120, 0.35)';
+      ctx.lineWidth = 2;
+      for (let y = height * 0.3 + flow; y < height * 0.88; y += 32) {
+        ctx.beginPath();
+        ctx.moveTo(cx - 6 * scale, y);
+        ctx.lineTo(cx - 6 * scale, y + 14);
+        ctx.moveTo(cx + 8 * scale, y + 10);
+        ctx.lineTo(cx + 8 * scale, y + 22);
+        ctx.stroke();
+      }
+    } else {
+      // Celestial Sanctuary (L9-10): crystal spires + temple arches + colossal Golden Iris
+      ctx.strokeStyle = 'rgba(255, 232, 166, 0.22)';
+      ctx.lineWidth = 8 * scale;
+      ctx.beginPath();
+      ctx.arc(cx, height * 0.56, 155 * scale, Math.PI, 0);
+      ctx.stroke();
+
+      for (let s = -1; s <= 1; s += 2) {
+        const sx = cx + s * 155 * scale;
+        ctx.fillStyle = 'rgba(42, 56, 112, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(sx - 28 * scale, height * 0.92);
+        ctx.lineTo(sx, height * 0.36);
+        ctx.lineTo(sx + 28 * scale, height * 0.92);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.save();
+      ctx.globalAlpha = theme.id === 10 ? 0.38 : 0.24;
+      drawIrisEmblem(ctx, cx, height * 0.38, (theme.id === 10 ? 112 : 84) * scale, time * 0.1, 0.46 + Math.sin(time * 0.7) * 0.1, 0.85);
+      ctx.restore();
     }
+    ctx.restore();
+  }
+
+  function drawBiomeMidLayer(ctx, theme, x, midSpan, height, scale, time, camX) {
+    const px = x + midSpan * 0.16;
+    const colW = 34 * scale;
+    ctx.save();
+
+    if (theme.biome === 'forest') {
+      // Mossy forest pillar with hanging swaying glowing spore-vine
+      ctx.fillStyle = theme.pillar;
+      drawRoundedRectPath(ctx, px, height * 0.08, colW, height * 0.84, 10);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(130, 230, 148, 0.28)';
+      drawRoundedRectPath(ctx, px - 4 * scale, height * 0.08, colW + 8 * scale, 14 * scale, 6);
+      ctx.fill();
+
+      const vineX = x + midSpan * 0.62;
+      const sway = Math.sin(time * 1.3 + (x + camX) * 0.01) * 14 * scale;
+      ctx.strokeStyle = 'rgba(154, 240, 176, 0.5)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(vineX, 0);
+      ctx.quadraticCurveTo(vineX + sway * 0.5, height * 0.12, vineX + sway, height * 0.24);
+      ctx.stroke();
+      ctx.fillStyle = theme.irisAccent;
+      ctx.beginPath();
+      ctx.arc(vineX + sway, height * 0.25, 5.5 * scale, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (theme.biome === 'crystal') {
+      // Translucent crystal obelisk + floating rotating prism shard
+      ctx.fillStyle = theme.pillar;
+      ctx.beginPath();
+      ctx.moveTo(px, height * 0.9);
+      ctx.lineTo(px + colW * 0.5, height * 0.12);
+      ctx.lineTo(px + colW, height * 0.9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(181, 243, 255, 0.35)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      const shardX = x + midSpan * 0.64;
+      const shardY = height * 0.24 + Math.sin(time * 1.8 + (x + camX) * 0.01) * 12 * scale;
+      ctx.save();
+      ctx.translate(shardX, shardY);
+      ctx.rotate(Math.sin(time * 1.2) * 0.2);
+      ctx.fillStyle = 'rgba(140, 238, 255, 0.38)';
+      ctx.strokeStyle = '#d4faff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -16 * scale);
+      ctx.lineTo(10 * scale, 0);
+      ctx.lineTo(0, 16 * scale);
+      ctx.lineTo(-10 * scale, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (theme.biome === 'ruins') {
+      // Fluted temple column with hanging ivy & warm ceramic lantern
+      ctx.fillStyle = theme.pillar;
+      drawRoundedRectPath(ctx, px, height * 0.1, colW, height * 0.82, 4);
+      ctx.fill();
+      ctx.fillStyle = theme.glazeTint;
+      drawRoundedRectPath(ctx, px - 6 * scale, height * 0.1, colW + 12 * scale, 12 * scale, 3);
+      ctx.fill();
+      drawCeramicLantern(ctx, x + midSpan * 0.64, 0, height * 0.17, scale * 0.85, time, (x + camX) * 0.01);
+    } else if (theme.biome === 'foundry') {
+      // Obsidian forge buttress with glowing furnace grate
+      ctx.fillStyle = theme.pillar;
+      drawRoundedRectPath(ctx, px, height * 0.06, colW + 6 * scale, height * 0.86, 4);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 122, 69, 0.35)';
+      drawRoundedRectPath(ctx, px + 6 * scale, height * 0.42, colW - 6 * scale, 28 * scale, 4);
+      ctx.fill();
+      drawCeramicLantern(ctx, x + midSpan * 0.64, 0, height * 0.16, scale * 0.85, time, (x + camX) * 0.01);
+    } else {
+      // Celestial obelisk with hovering golden ring
+      ctx.fillStyle = theme.pillar;
+      drawRoundedRectPath(ctx, px, height * 0.12, colW, height * 0.8, 8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 232, 166, 0.35)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(px + colW * 0.5, height * 0.24, 18 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      drawCeramicLantern(ctx, x + midSpan * 0.64, 0, height * 0.16, scale * 0.85, time, (x + camX) * 0.01);
+    }
+
+    ctx.restore();
+  }
+
+  function drawPlatformerBackground(ctx, world, width, height, scale) {
+    const theme = getChamberTheme(world.levelId);
+    const camX = world.camera.x;
+
+    // Biome sky gradient & atmospheric radial glow
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+    bgGrad.addColorStop(0, theme.skyTop);
+    bgGrad.addColorStop(0.52, theme.skyMid);
+    bgGrad.addColorStop(1, theme.skyBot);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    if (theme.biome === 'celestial') {
+      // Twinkling celestial starfield for Levels 9-10
+      ctx.save();
+      for (let s = 0; s < 32; s += 1) {
+        const sx = ((s * 173 - camX * 0.06) % width + width) % width;
+        const sy = ((s * 89) % (height * 0.65));
+        const tw = 0.35 + Math.sin(world.time * 2.4 + s) * 0.35;
+        ctx.globalAlpha = tw;
+        ctx.fillStyle = s % 3 === 0 ? '#ffe89e' : '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(sx, sy, (1.2 + (s % 2) * 0.9) * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    const glowX = width * 0.52 + Math.sin(world.time * 0.22) * 36;
+    const glowY = height * 0.48;
+    const kilnGlow = ctx.createRadialGradient(glowX, glowY, 16, glowX, glowY, Math.max(width, height) * 0.72);
+    kilnGlow.addColorStop(0, theme.glow);
+    kilnGlow.addColorStop(1, 'rgba(5, 16, 19, 0)');
+    ctx.fillStyle = kilnGlow;
+    ctx.fillRect(0, 0, width, height);
+
+    // Far parallax biome scenery
+    const farSpan = 560 * scale;
+    const farScroll = -(camX * 0.16) % farSpan;
+    for (let x = farScroll - farSpan; x < width + farSpan; x += farSpan) {
+      drawBiomeFarLayer(ctx, theme, x + farSpan * 0.5, height, scale, world.time);
+    }
+
+    // Midground parallax biome architecture & hanging elements
+    const midSpan = 460 * scale;
+    const midScroll = -(camX * 0.38) % midSpan;
+    for (let x = midScroll - midSpan; x < width + midSpan; x += midSpan) {
+      drawBiomeMidLayer(ctx, theme, x, midSpan, height, scale, world.time, camX);
+    }
+
+    // Animated biome atmospheric motes (fireflies / crystal dust / embers / starlight)
+    ctx.save();
+    for (let m = 0; m < 22; m += 1) {
+      const riseSpeed = theme.biome === 'foundry' ? -24 : theme.biome === 'forest' ? -8 : 10;
+      const mx = ((m * 197 - camX * 0.28 + world.time * (8 + (m % 4) * 4)) % (width + 80) + (width + 80)) % (width + 80) - 40;
+      const myBase = (height * (0.12 + ((m * 37) % 78) / 100) + world.time * riseSpeed) % height;
+      const my = (myBase < 0 ? myBase + height : myBase) + Math.sin(world.time * 1.6 + m) * 10;
+      ctx.globalAlpha = 0.3 + (m % 3) * 0.14;
+      ctx.fillStyle = theme.irisAccent;
+      ctx.beginPath();
+      ctx.arc(mx, my, (1.8 + (m % 3) * 0.75) * scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
 
     drawKilnFog(ctx, CeramicAperture.instance ? CeramicAperture.instance.state.fogBands : [], width, height, world.time, 0, 0);
   }
 
-  function drawWorldPlatform(ctx, plat, time) {
-    if (plat.hiddenUntilIris) {
+  function drawWorldPlatform(ctx, plat, time, theme) {
+    if (plat.hiddenUntilIris || plat.hiddenUntilPuzzle) {
       const rev = clamp(plat.revealedAlpha, 0, 1);
 
       // Shimmering dashed blueprint outline fading smoothly as the bridge materializes
@@ -1782,16 +2339,17 @@
       return;
     }
 
+    const activeTheme = theme || CHAMBER_THEMES[0];
     const isClay = plat.style === 'clay';
     const bodyGrad = ctx.createLinearGradient(plat.x, plat.y, plat.x, plat.y + plat.h);
     if (isClay) {
-      bodyGrad.addColorStop(0, '#965436');
-      bodyGrad.addColorStop(0.35, '#623522');
-      bodyGrad.addColorStop(1, '#26140d');
+      bodyGrad.addColorStop(0, activeTheme.clayTop);
+      bodyGrad.addColorStop(0.38, activeTheme.clayMid);
+      bodyGrad.addColorStop(1, activeTheme.clayBot);
     } else {
-      bodyGrad.addColorStop(0, '#224e56');
-      bodyGrad.addColorStop(0.3, '#123139');
-      bodyGrad.addColorStop(1, '#061216');
+      bodyGrad.addColorStop(0, activeTheme.stoneTop);
+      bodyGrad.addColorStop(0.35, activeTheme.stoneMid);
+      bodyGrad.addColorStop(1, activeTheme.stoneBot);
     }
 
     ctx.save();
@@ -1802,29 +2360,116 @@
     ctx.strokeStyle = PALETTE.inkStroke;
     ctx.stroke();
 
-    // Glazed top lip cap
+    // Glazed top lip cap & biome-specific platform accents
     drawRoundedRectPath(ctx, plat.x + 2, plat.y + 2, plat.w - 4, Math.min(12, plat.h * 0.45), 6);
-    ctx.fillStyle = isClay ? 'rgba(240, 177, 145, 0.36)' : 'rgba(124, 201, 187, 0.28)';
+    ctx.fillStyle = activeTheme.glazeTint;
     ctx.fill();
+
+    if (activeTheme.biome === 'forest' && plat.w >= 110) {
+      // Soft mossy ceramic rim tufts along forest ledges
+      ctx.fillStyle = 'rgba(154, 240, 176, 0.35)';
+      for (let mx = plat.x + 24; mx < plat.x + plat.w - 20; mx += 64) {
+        ctx.beginPath();
+        ctx.arc(mx, plat.y + 3, 6, Math.PI, 0);
+        ctx.arc(mx + 8, plat.y + 3, 4.5, Math.PI, 0);
+        ctx.fill();
+      }
+    } else if (activeTheme.biome === 'crystal' && plat.w >= 100) {
+      // Faceted crystal bevel glints along top edges
+      ctx.fillStyle = 'rgba(220, 250, 255, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(plat.x + 12, plat.y + 2);
+      ctx.lineTo(plat.x + 36, plat.y + 2);
+      ctx.lineTo(plat.x + 24, plat.y + 10);
+      ctx.closePath();
+      ctx.fill();
+    } else if (activeTheme.biome === 'foundry' && plat.w >= 140) {
+      // Glowing molten kintsugi veins across foundry platforms
+      ctx.strokeStyle = 'rgba(255, 140, 62, 0.42)';
+      ctx.lineWidth = 1.6;
+      for (let vx = plat.x + 48; vx < plat.x + plat.w - 36; vx += 96) {
+        ctx.beginPath();
+        ctx.moveTo(vx, plat.y + 6);
+        ctx.lineTo(vx + 10, plat.y + 18);
+        ctx.lineTo(vx + 2, plat.y + Math.min(plat.h - 6, 36));
+        ctx.stroke();
+      }
+    } else if (activeTheme.biome === 'ruins' && plat.w >= 120) {
+      // Carved sandstone meander fretwork along ancient temple ledges
+      ctx.strokeStyle = 'rgba(244, 194, 114, 0.36)';
+      ctx.lineWidth = 1.5;
+      for (let rx = plat.x + 28; rx < plat.x + plat.w - 28; rx += 56) {
+        ctx.strokeRect(rx, plat.y + 5, 14, 6);
+      }
+    } else if (activeTheme.biome === 'celestial' && plat.w >= 110) {
+      // Gilded astral star-dots along celestial sanctum ledges
+      ctx.fillStyle = 'rgba(255, 232, 154, 0.55)';
+      for (let cx = plat.x + 32; cx < plat.x + plat.w - 24; cx += 64) {
+        ctx.beginPath();
+        ctx.moveTo(cx, plat.y + 3);
+        ctx.lineTo(cx + 4, plat.y + 7);
+        ctx.lineTo(cx, plat.y + 11);
+        ctx.lineTo(cx - 4, plat.y + 7);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    if (plat.w >= 140) {
+      ctx.strokeStyle = 'rgba(255, 228, 158, 0.14)';
+      ctx.lineWidth = 1.2;
+      const tileStep = 72;
+      for (let tx = plat.x + tileStep; tx < plat.x + plat.w - 24; tx += tileStep) {
+        ctx.beginPath();
+        ctx.moveTo(tx, plat.y + 6);
+        ctx.lineTo(tx, plat.y + Math.min(plat.h - 6, 28));
+        ctx.stroke();
+      }
+    }
+    if (plat.w >= 260 && plat.h >= 100) {
+      // Carved ceramic relief arches & Golden Iris medallions on main chamber floors
+      ctx.strokeStyle = activeTheme.glazeTint;
+      ctx.lineWidth = 1.6;
+      const archStep = 160;
+      for (let ax = plat.x + 80; ax < plat.x + plat.w - 50; ax += archStep) {
+        ctx.beginPath();
+        ctx.arc(ax, plat.y + 62, 26, Math.PI, 0);
+        ctx.stroke();
+        ctx.fillStyle = activeTheme.irisAccent;
+        ctx.globalAlpha = 0.34;
+        ctx.beginPath();
+        ctx.arc(ax, plat.y + 44, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
     ctx.restore();
   }
 
-  function drawCartoonMonster(ctx, h, time) {
+  function drawCartoonMonster(ctx, h, time, theme) {
     const r = h.radius;
     const isFrozen = (h.frozenTimer || 0) > 0;
     const facing = h.facing || 1;
+    const t = h.enemyTime || time;
+    const activeTheme = theme || CHAMBER_THEMES[0];
 
     ctx.save();
     ctx.translate(h.curX, h.curY);
 
     if (h.monsterType === 'kilnHopper') {
-      // Monster 1: Bouncy rounded jade-gold Kiln Slime Hopper
-      const hopStretch = Math.abs(h.vy || 0) > 30 ? 1.12 : 1 + Math.sin(time * 6) * 0.04;
-      ctx.scale(1 / Math.sqrt(hopStretch) * facing, hopStretch);
+      // Monster 1: Celadon Urn Hopper (glazed ceramic amphora with golden collar & kintsugi seam)
+      const charge = h.hopCharge || 0;
+      const hopStretch = Math.abs(h.vy || 0) > 30
+        ? 1.14
+        : charge > 0
+          ? 1 - charge * 0.22
+          : 1 + Math.sin(t * 5) * 0.035;
+      ctx.translate(0, charge * 4);
+      ctx.scale((1 / Math.sqrt(hopStretch)) * facing, hopStretch);
       const grad = ctx.createRadialGradient(-4, -5, 2, 0, 0, r);
-      grad.addColorStop(0, isFrozen ? '#e0f7ff' : '#94f7d8');
-      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : '#26897f');
-      grad.addColorStop(1, isFrozen ? '#0c4a6e' : '#0f3f3c');
+      grad.addColorStop(0, isFrozen ? '#e0f7ff' : activeTheme.irisAccent);
+      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : activeTheme.stoneTop);
+      grad.addColorStop(1, isFrozen ? '#0c4a6e' : activeTheme.stoneBot);
       ctx.fillStyle = h.hitFlash > 0 ? '#ffffff' : grad;
       ctx.beginPath();
       ctx.arc(0, 2, r * 0.92, Math.PI, 0);
@@ -1836,12 +2481,29 @@
       ctx.strokeStyle = PALETTE.inkStroke;
       ctx.stroke();
 
-      // Golden ear nubs
+      // Golden ceramic rim collar & kintsugi seam (tinted to chamber theme)
+      ctx.strokeStyle = isFrozen ? '#bae6fd' : activeTheme.irisAccent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.68, -r * 0.42);
+      ctx.quadraticCurveTo(0, -r * 0.28, r * 0.68, -r * 0.42);
+      ctx.stroke();
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.3, r * 0.2);
+      ctx.lineTo(-r * 0.08, r * 0.48);
+      ctx.lineTo(r * 0.14, r * 0.65);
+      ctx.stroke();
+
+      // Ceramic urn ear handles
       ctx.fillStyle = isFrozen ? '#bae6fd' : '#f2a444';
       ctx.beginPath();
-      ctx.arc(-r * 0.55, -r * 0.65, 4.5, 0, Math.PI * 2);
-      ctx.arc(r * 0.55, -r * 0.65, 4.5, 0, Math.PI * 2);
+      ctx.arc(-r * 0.58, -r * 0.62, 4.5, 0, Math.PI * 2);
+      ctx.arc(r * 0.58, -r * 0.62, 4.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
 
       // Expressive wide eyes
       ctx.fillStyle = '#fffdf7';
@@ -1855,8 +2517,10 @@
       ctx.arc(-3.8, -2, 1.9, 0, Math.PI * 2);
       ctx.fill();
     } else if (h.monsterType === 'cinderImp') {
-      // Monster 2: Horned Terracotta Cinder Chaser
+      // Monster 2: Terracotta Kiln Sprite (fired clay vessel with glowing ember core)
+      const tilt = Math.sin(t * 6) * 0.06;
       ctx.scale(facing, 1);
+      ctx.rotate(tilt);
       const grad = ctx.createRadialGradient(-4, -4, 2, 0, 0, r);
       grad.addColorStop(0, isFrozen ? '#e0f7ff' : '#ffb076');
       grad.addColorStop(0.55, isFrozen ? '#38bdf8' : '#d64532');
@@ -1869,7 +2533,13 @@
       ctx.strokeStyle = PALETTE.inkStroke;
       ctx.stroke();
 
-      // Twin curved imp horns
+      // Glowing kiln ember chest slit
+      ctx.fillStyle = isFrozen ? '#7dd3fc' : (h.wasChasing ? '#fff08a' : '#ff9f43');
+      ctx.beginPath();
+      ctx.ellipse(2, 6, 5.5, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Twin sculpted kiln-vent horns
       ctx.fillStyle = isFrozen ? '#bae6fd' : '#ffe082';
       for (let side = -1; side <= 1; side += 2) {
         ctx.beginPath();
@@ -1880,7 +2550,7 @@
         ctx.stroke();
       }
 
-      // Angry glowing eyes & fang grin
+      // Glowing eyes
       ctx.fillStyle = '#fff5b0';
       ctx.beginPath();
       ctx.arc(6, -3, 3.6, 0, Math.PI * 2);
@@ -1891,20 +2561,13 @@
       ctx.arc(7, -3, 1.6, 0, Math.PI * 2);
       ctx.arc(-1, -3, 1.5, 0, Math.PI * 2);
       ctx.fill();
-
-      ctx.strokeStyle = '#fff5e0';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(-4, 6);
-      ctx.lineTo(8, 5);
-      ctx.stroke();
     } else {
-      // Monster 3: Armored Glaze Beetle Patrol
+      // Monster 3: Stoneware Dome Beetle (cobalt-glazed carapace with golden crest)
       ctx.scale(facing, 1);
       const grad = ctx.createLinearGradient(0, -r, 0, r);
-      grad.addColorStop(0, isFrozen ? '#bae6fd' : '#b89eff');
-      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : '#4a3c8c');
-      grad.addColorStop(1, isFrozen ? '#0c4a6e' : '#1b143b');
+      grad.addColorStop(0, isFrozen ? '#bae6fd' : activeTheme.irisAccent);
+      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : activeTheme.stoneTop);
+      grad.addColorStop(1, isFrozen ? '#0c4a6e' : activeTheme.stoneBot);
       ctx.fillStyle = h.hitFlash > 0 ? '#ffffff' : grad;
       ctx.beginPath();
       ctx.arc(0, 3, r * 0.98, Math.PI, 0);
@@ -1916,30 +2579,71 @@
       ctx.strokeStyle = PALETTE.inkStroke;
       ctx.stroke();
 
-      // Golden dorsal ridge & horn
-      ctx.strokeStyle = isFrozen ? '#e0f7ff' : '#f2a444';
+      // Segmented ceramic shell trim & chamber-tinted dorsal horn
+      ctx.strokeStyle = isFrozen ? '#e0f7ff' : activeTheme.irisAccent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.9, r * 0.42);
+      ctx.lineTo(r * 0.9, r * 0.42);
+      ctx.stroke();
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(r * 0.75, 0);
       ctx.quadraticCurveTo(r * 1.25, -8, r * 1.15, -15);
       ctx.stroke();
 
-      // Scuttling little feet
-      const step = Math.sin(time * 16) * 3;
+      // Scuttling little feet (pause cleanly when turning at edges)
+      const step = (h.turnPause || 0) > 0 ? 0 : Math.sin(t * 11) * 3;
       ctx.fillStyle = '#ffe09e';
       ctx.beginPath();
       ctx.arc(-8 + step, r * 0.85, 3.5, 0, Math.PI * 2);
       ctx.arc(6 - step, r * 0.85, 3.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Visor eye
+      // Lantern visor eye
       ctx.fillStyle = '#ffe58c';
       ctx.beginPath();
-      ctx.arc(7, -2, 3.4, 0, Math.PI * 2);
+      ctx.arc(7, -2, 3.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
     ctx.restore();
+
+    // Porcelain crackle lines when damaged (cracked ceramic guardian effect)
+    if (h.hp < h.maxHp && !isFrozen) {
+      ctx.save();
+      ctx.translate(h.curX, h.curY);
+      ctx.strokeStyle = activeTheme.irisAccent;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.45, -r * 0.3);
+      ctx.lineTo(-r * 0.15, 0);
+      ctx.lineTo(-r * 0.35, r * 0.38);
+      ctx.moveTo(r * 0.2, -r * 0.42);
+      ctx.lineTo(r * 0.42, -r * 0.1);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Clear alert spark above Cinder Imp during chase telegraph
+    if (h.monsterType === 'cinderImp' && (h.alertTimer || 0) > 0 && !isFrozen) {
+      ctx.save();
+      ctx.translate(h.curX, h.curY - r - 18);
+      ctx.fillStyle = '#ffe484';
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.lineTo(4, 2);
+      ctx.lineTo(-4, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 6, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Ice freeze overlay & mini HP bar above monster
     if (isFrozen) {
@@ -1988,6 +2692,16 @@
     ctx.beginPath();
     ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
     ctx.fill();
+
+    // Clear shot wind-up telegraph ring before boss fires
+    if ((boss.telegraphTimer || 0) > 0) {
+      const tp = clamp(boss.telegraphTimer, 0, 1);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * (1.55 - tp * 0.45), 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 224, 130, ${(0.35 + tp * 0.55).toFixed(3)})`;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+    }
 
     // Level-specific outer ornaments (wings, halo, spikes, fins)
     if (boss.style === 'seraph' || boss.style === 'specter' || boss.style === 'sovereign') {
@@ -2106,8 +2820,317 @@
     ctx.restore();
   }
 
+  function drawCeramicPuzzles(ctx, world, time, theme) {
+    const p = world.player;
+    const irisCol = theme.irisAccent || '#ffe49e';
+
+    // 1. Updraft Vents
+    if (world.updraftVents) {
+      for (let i = 0; i < world.updraftVents.length; i += 1) {
+        const v = world.updraftVents[i];
+        const vw = v.w || 64;
+        const vh = v.h || 210;
+        ctx.save();
+        drawRoundedRectPath(ctx, v.x - vw * 0.45, v.y - 8, vw * 0.9, 10, 4);
+        ctx.fillStyle = v.active ? theme.stoneTop : '#243038';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.stroke();
+        if (v.active) {
+          const grad = ctx.createLinearGradient(v.x, v.y, v.x, v.y - vh);
+          grad.addColorStop(0, 'rgba(154, 240, 214, 0.36)');
+          grad.addColorStop(1, 'rgba(154, 240, 214, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(v.x - vw * 0.4, v.y - vh, vw * 0.8, vh);
+          ctx.strokeStyle = 'rgba(220, 255, 246, 0.55)';
+          ctx.lineWidth = 2;
+          for (let s = 0; s < 3; s += 1) {
+            const phase = ((time * 1.4 + s * 0.33) % 1);
+            const ry = v.y - phase * vh;
+            const rx = v.x + (s - 1) * (vw * 0.24) + Math.sin(time * 4 + s) * 4;
+            ctx.globalAlpha = 1 - phase;
+            ctx.beginPath();
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx, ry - 26);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    // 2. Pressure Plates & Pushable Ceramic Urns
+    if (world.pressurePlates) {
+      for (let i = 0; i < world.pressurePlates.length; i += 1) {
+        const pl = world.pressurePlates[i];
+        const h = pl.pressed ? 5 : 10;
+        ctx.save();
+        drawRoundedRectPath(ctx, pl.x - 24, pl.y - h, 48, h, 4);
+        ctx.fillStyle = pl.pressed ? '#7cc9bb' : '#e08d45';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    if (world.pushUrns) {
+      for (let i = 0; i < world.pushUrns.length; i += 1) {
+        const u = world.pushUrns[i];
+        ctx.save();
+        ctx.translate(u.x, u.y - u.h * 0.5);
+        const uGrad = ctx.createLinearGradient(-14, -14, 14, 14);
+        uGrad.addColorStop(0, theme.clayTop);
+        uGrad.addColorStop(1, theme.clayBot);
+        ctx.fillStyle = uGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, u.w * 0.48, u.h * 0.48, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.stroke();
+        drawRoundedRectPath(ctx, -u.w * 0.36, -u.h * 0.5, u.w * 0.72, 7, 3);
+        ctx.fillStyle = irisCol;
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = irisCol;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-u.w * 0.4, 2);
+        ctx.lineTo(u.w * 0.4, 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 3. Energy Channels (Emitters, Mirrors, Beams, Receptors)
+    if (world.energyChannels) {
+      for (let i = 0; i < world.energyChannels.length; i += 1) {
+        const ch = world.energyChannels[i];
+        ctx.save();
+
+        if (ch.beamPoints && ch.beamPoints.length >= 2) {
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = ch.powered ? 'rgba(255, 228, 158, 0.42)' : 'rgba(124, 232, 255, 0.28)';
+          ctx.lineWidth = 10 + Math.sin(time * 6) * 1.5;
+          ctx.beginPath();
+          ctx.moveTo(ch.beamPoints[0].x, ch.beamPoints[0].y);
+          for (let b = 1; b < ch.beamPoints.length; b += 1) {
+            ctx.lineTo(ch.beamPoints[b].x, ch.beamPoints[b].y);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = ch.powered ? '#fff5c0' : '#9be7ff';
+          ctx.lineWidth = 3.2;
+          ctx.stroke();
+        }
+
+        const em = ch.emitter;
+        ctx.fillStyle = theme.stoneTop;
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(em.x, em.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = irisCol;
+        ctx.beginPath();
+        ctx.arc(em.x, em.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (let m = 0; m < ch.mirrors.length; m += 1) {
+          const mr = ch.mirrors[m];
+          ctx.save();
+          ctx.translate(mr.x, mr.y);
+          ctx.fillStyle = mr.flash > 0 ? '#ffffff' : theme.clayMid;
+          ctx.strokeStyle = PALETTE.inkStroke;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          const ang = mr.state === 0 ? -Math.PI * 0.25 : Math.PI * 0.25;
+          ctx.rotate(ang);
+          drawRoundedRectPath(ctx, -16, -4, 32, 8, 3);
+          ctx.fillStyle = '#d4f6ff';
+          ctx.fill();
+          ctx.stroke();
+
+          if (Math.hypot(p.x - mr.x, p.y - mr.y) < 74) {
+            ctx.rotate(-ang);
+            ctx.fillStyle = 'rgba(11, 25, 32, 0.8)';
+            drawRoundedRectPath(ctx, -20, -34, 40, 16, 4);
+            ctx.fill();
+            ctx.fillStyle = '#ffe49e';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('E / F', 0, -22);
+          }
+          ctx.restore();
+        }
+
+        const rec = ch.receptor;
+        ctx.fillStyle = ch.powered ? '#ffe49e' : '#26444e';
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(rec.x, rec.y, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = ch.powered ? '#ffffff' : '#7ce8ff';
+        ctx.beginPath();
+        ctx.arc(rec.x, rec.y, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    // 4. Broken Relic Pedestals & Shards
+    if (world.relicPedestals) {
+      for (let i = 0; i < world.relicPedestals.length; i += 1) {
+        const ped = world.relicPedestals[i];
+        ctx.save();
+        drawRoundedRectPath(ctx, ped.x - 18, ped.y - 24, 36, 24, 5);
+        ctx.fillStyle = ped.restored ? theme.clayTop : theme.stoneMid;
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.stroke();
+
+        const vy = ped.y - 40 + (ped.restored ? Math.sin(time * 3) * 3 : 0);
+        if (ped.restored) {
+          ctx.fillStyle = irisCol;
+          ctx.beginPath();
+          ctx.ellipse(ped.x, vy, 12, 15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(255, 228, 158, 0.7)';
+          ctx.beginPath();
+          ctx.ellipse(ped.x, vy, 12, 15, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    if (world.relicShards) {
+      let orbitIdx = 0;
+      for (let i = 0; i < world.relicShards.length; i += 1) {
+        const sh = world.relicShards[i];
+        if (sh.delivered) continue;
+        const sx = sh.collected ? p.x + Math.cos(time * 3.5 + orbitIdx * 2.1) * 28 : sh.x;
+        const sy = sh.collected ? p.y - 6 + Math.sin(time * 3.5 + orbitIdx * 2.1) * 14 : sh.y + Math.sin(time * 3 + i) * 4;
+        if (sh.collected) orbitIdx += 1;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(time * 1.4 + i);
+        ctx.fillStyle = irisCol;
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(9, 2);
+        ctx.lineTo(-2, 10);
+        ctx.lineTo(-9, -1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 5. Ceramic Bells
+    if (world.ceramicBells) {
+      const romanNumerals = ['', 'I', 'II', 'III', 'IV'];
+      for (let i = 0; i < world.ceramicBells.length; i += 1) {
+        const bell = world.ceramicBells[i];
+        ctx.save();
+        ctx.translate(bell.x, bell.y);
+        if (bell.ringWave > 0) {
+          ctx.strokeStyle = `rgba(255, 228, 158, ${bell.ringWave.toFixed(2)})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 22 + (1 - bell.ringWave) * 34, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        const swing = bell.swingTimer > 0 ? Math.sin(time * 24) * 0.25 * bell.swingTimer : Math.sin(time * 2 + i) * 0.04;
+        ctx.rotate(swing);
+        ctx.fillStyle = bell.rung ? irisCol : theme.clayTop;
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-12, 10);
+        ctx.quadraticCurveTo(-11, -12, 0, -14);
+        ctx.quadraticCurveTo(11, -12, 12, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = bell.rung ? '#ffffff' : '#ffe49e';
+        ctx.beginPath();
+        ctx.arc(0, 12, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (bell.order > 0) {
+          ctx.rotate(-swing);
+          ctx.fillStyle = '#0b1920';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(romanNumerals[bell.order] || String(bell.order), 0, 3);
+        }
+        ctx.restore();
+      }
+    }
+
+    // 6. Golden Iris Rings
+    if (world.irisRings) {
+      for (let i = 0; i < world.irisRings.length; i += 1) {
+        const ring = world.irisRings[i];
+        ctx.save();
+        ctx.translate(ring.x, ring.y);
+        const r = ring.radius || 22;
+        ctx.strokeStyle = ring.solved ? '#7cc9bb' : ring.active ? '#ffe49e' : 'rgba(255, 228, 158, 0.72)';
+        ctx.lineWidth = ring.active || ring.solved ? 4.5 : 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(time * (ring.active ? 2.4 : 0.8));
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.lineWidth = 1.4;
+        for (let k = 0; k < 4; k += 1) {
+          const a = (k / 4) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * (r - 4), Math.sin(a) * (r - 4));
+          ctx.lineTo(Math.cos(a) * (r + 4), Math.sin(a) * (r + 4));
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        if (!ring.solved && ring.active && ring.timeLimit > 0) {
+          const frac = Math.max(0, ring.timer / ring.timeLimit);
+          ctx.strokeStyle = '#7ce8ff';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 6, -Math.PI * 0.5, -Math.PI * 0.5 + frac * Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+  }
+
   function drawWorldEntities(ctx, world, worldScale, camX, offsetY, hoveredId, skinDef) {
     const time = world.time;
+    const theme = getChamberTheme(world.levelId);
 
     // Secret Zones (render alcoves + fading shadow veil)
     for (let i = 0; i < world.secretZones.length; i += 1) {
@@ -2143,7 +3166,7 @@
 
     // Platforms
     for (let i = 0; i < world.platforms.length; i += 1) {
-      drawWorldPlatform(ctx, world.platforms[i], time);
+      drawWorldPlatform(ctx, world.platforms[i], time, theme);
     }
 
     // Moving Platforms
@@ -2186,15 +3209,21 @@
       if (curH <= 2) continue;
       ctx.save();
       drawRoundedRectPath(ctx, g.x, g.y, g.w, curH, 6);
-      ctx.fillStyle = '#1b4149';
+      ctx.fillStyle = theme.stoneMid;
       ctx.fill();
       ctx.lineWidth = 2.2;
       ctx.strokeStyle = PALETTE.inkStroke;
       ctx.stroke();
 
-      ctx.fillStyle = g.openedByIris ? PALETTE.amberBright : PALETTE.pastelMint;
+      ctx.strokeStyle = g.openedByIris ? theme.irisAccent : PALETTE.pastelMint;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(g.x + g.w * 0.5, g.y + curH * 0.5, 5, 0, Math.PI * 2);
+      ctx.arc(g.x + g.w * 0.5, g.y + curH * 0.5, 8, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = g.openedByIris ? theme.irisAccent : PALETTE.pastelMint;
+      ctx.beginPath();
+      ctx.arc(g.x + g.w * 0.5, g.y + curH * 0.5, 4.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -2212,6 +3241,8 @@
       ctx.stroke();
       ctx.restore();
     }
+
+    drawCeramicPuzzles(ctx, world, time, theme);
 
     // Checkpoints
     for (let i = 0; i < world.checkpoints.length; i += 1) {
@@ -2325,67 +3356,362 @@
       const h = world.hazards[i];
       if (h.defeated) continue;
       if (h.type === 'monster') {
-        drawCartoonMonster(ctx, h, time);
+        drawCartoonMonster(ctx, h, time, theme);
         continue;
       }
       const isFrozen = (h.frozenTimer || 0) > 0;
       ctx.save();
+      const biome = theme.biome || 'forest';
       if (h.type === 'emberSpike') {
+        // Biome-specific ground hazards
+        ctx.fillStyle = theme.glow;
+        ctx.fillRect(h.x + 2, h.y + h.h - 4, h.w - 4, 5);
         const count = Math.max(3, Math.floor(h.w / 14));
         const step = h.w / count;
         for (let s = 0; s < count; s += 1) {
           const sx = h.x + s * step;
-          ctx.fillStyle = '#ff7b47';
-          ctx.beginPath();
-          ctx.moveTo(sx, h.y + h.h);
-          ctx.lineTo(sx + step * 0.5, h.y);
-          ctx.lineTo(sx + step, h.y + h.h);
-          ctx.closePath();
-          ctx.fill();
-          ctx.lineWidth = 1.6;
-          ctx.strokeStyle = PALETTE.inkStroke;
-          ctx.stroke();
+          const midX = sx + step * 0.5;
+          if (biome === 'forest') {
+            // Thorny ceramic brambles with glowing emerald spore tips
+            ctx.fillStyle = '#3d6b47';
+            ctx.beginPath();
+            ctx.moveTo(sx + 1, h.y + h.h);
+            ctx.quadraticCurveTo(sx + step * 0.25, h.y + h.h * 0.4, midX, h.y);
+            ctx.quadraticCurveTo(sx + step * 0.75, h.y + h.h * 0.4, sx + step - 1, h.y + h.h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = PALETTE.inkStroke;
+            ctx.stroke();
+            ctx.fillStyle = '#9af0b0';
+            ctx.beginPath();
+            ctx.arc(midX, h.y + 3, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (biome === 'crystal') {
+            // Faceted translucent frost-crystal shards
+            ctx.fillStyle = '#9be7ff';
+            ctx.beginPath();
+            ctx.moveTo(sx + 1, h.y + h.h);
+            ctx.lineTo(midX - 2, h.y + 3);
+            ctx.lineTo(midX, h.y);
+            ctx.lineTo(midX + 3, h.y + 5);
+            ctx.lineTo(sx + step - 1, h.y + h.h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = PALETTE.inkStroke;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.beginPath();
+            ctx.moveTo(midX, h.y + 1);
+            ctx.lineTo(midX - 2, h.y + h.h - 2);
+            ctx.lineTo(midX + 1, h.y + h.h - 2);
+            ctx.closePath();
+            ctx.fill();
+          } else if (biome === 'ruins') {
+            // Carved sandstone obelisk teeth with bronze caps
+            ctx.fillStyle = theme.clayTop;
+            ctx.beginPath();
+            ctx.moveTo(sx + 1, h.y + h.h);
+            ctx.lineTo(sx + step * 0.28, h.y + 5);
+            ctx.lineTo(midX, h.y);
+            ctx.lineTo(sx + step * 0.72, h.y + 5);
+            ctx.lineTo(sx + step - 1, h.y + h.h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = PALETTE.inkStroke;
+            ctx.stroke();
+            ctx.fillStyle = theme.irisAccent;
+            ctx.beginPath();
+            ctx.arc(midX, h.y + 6, 1.9, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (biome === 'foundry') {
+            // Glowing molten obsidian kiln-blades
+            ctx.fillStyle = '#332220';
+            ctx.beginPath();
+            ctx.moveTo(sx, h.y + h.h);
+            ctx.lineTo(midX, h.y);
+            ctx.lineTo(sx + step, h.y + h.h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = PALETTE.inkStroke;
+            ctx.stroke();
+            ctx.strokeStyle = '#ff8c42';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(midX, h.y + 3);
+            ctx.lineTo(midX, h.y + h.h - 2);
+            ctx.stroke();
+          } else {
+            // Celestial gilded astral prism needles
+            ctx.fillStyle = '#4c3f82';
+            ctx.beginPath();
+            ctx.moveTo(sx + 1, h.y + h.h);
+            ctx.lineTo(midX, h.y);
+            ctx.lineTo(sx + step - 1, h.y + h.h);
+            ctx.closePath();
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = PALETTE.inkStroke;
+            ctx.stroke();
+            ctx.fillStyle = '#ffe58f';
+            ctx.beginPath();
+            ctx.moveTo(midX, h.y - 1);
+            ctx.lineTo(midX + 2.5, h.y + 4);
+            ctx.lineTo(midX, h.y + 8);
+            ctx.lineTo(midX - 2.5, h.y + 4);
+            ctx.closePath();
+            ctx.fill();
+          }
         }
-      } else {
-        if (h.type === 'pendulum') {
-          ctx.strokeStyle = isFrozen ? 'rgba(165, 243, 252, 0.75)' : 'rgba(240, 177, 145, 0.6)';
-          ctx.lineWidth = 2.4;
-          ctx.beginPath();
-          ctx.moveTo(h.baseX, h.baseY);
-          ctx.lineTo(h.curX, h.curY);
-          ctx.stroke();
-        }
-        ctx.translate(h.curX, h.curY);
-        ctx.rotate(isFrozen ? (h.enemyTime || 0) * 3.4 : time * 3.4);
-        const spikes = 8;
-        ctx.fillStyle = isFrozen ? '#38bdf8' : '#e85d3f';
+      } else if (h.type === 'pendulum') {
+        // Biome-specific swinging ceramic pendulum
+        ctx.strokeStyle = isFrozen
+          ? 'rgba(165, 243, 252, 0.75)'
+          : biome === 'forest'
+            ? '#6ec47e'
+            : theme.irisAccent;
+        ctx.lineWidth = biome === 'forest' ? 3 : 2.6;
         ctx.beginPath();
-        for (let k = 0; k < spikes * 2; k += 1) {
-          const a = (k / (spikes * 2)) * Math.PI * 2;
-          const rad = k % 2 === 0 ? h.radius + 3 : h.radius * 0.68;
-          if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
-          else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.moveTo(h.baseX, h.baseY);
+        ctx.lineTo(h.curX, h.curY);
         ctx.stroke();
 
-        ctx.fillStyle = isFrozen ? '#e0f7ff' : '#ffd584';
+        // Ceiling anchor ring
+        ctx.fillStyle = theme.stoneTop;
         ctx.beginPath();
-        ctx.arc(0, 0, h.radius * 0.36, 0, Math.PI * 2);
+        ctx.arc(h.baseX, h.baseY, 5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        ctx.translate(h.curX, h.curY);
+        ctx.rotate((h.angle || 0) * 0.55);
+        const r = h.radius;
+        const cGrad = ctx.createRadialGradient(-3, -4, 2, 0, 0, r);
+        cGrad.addColorStop(0, isFrozen ? '#e0f7ff' : theme.irisAccent);
+        cGrad.addColorStop(0.55, isFrozen ? '#38bdf8' : theme.clayTop);
+        cGrad.addColorStop(1, isFrozen ? '#0c4a6e' : theme.clayBot);
+        ctx.fillStyle = cGrad;
+
+        if (biome === 'crystal') {
+          // Faceted frozen prism-crystal chandelier
+          ctx.beginPath();
+          ctx.moveTo(0, -r * 1.15);
+          ctx.lineTo(r * 0.85, 0);
+          ctx.lineTo(0, r * 1.15);
+          ctx.lineTo(-r * 0.85, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.lineWidth = 2.1;
+          ctx.strokeStyle = PALETTE.inkStroke;
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.beginPath();
+          ctx.moveTo(0, -r * 0.8);
+          ctx.lineTo(r * 0.35, 0);
+          ctx.lineTo(0, r * 0.8);
+          ctx.closePath();
+          ctx.fill();
+        } else if (biome === 'celestial') {
+          // Golden Iris astrolabe with orbiting ring
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 2.1;
+          ctx.strokeStyle = PALETTE.inkStroke;
+          ctx.stroke();
+          ctx.strokeStyle = isFrozen ? '#bae6fd' : '#ffe58f';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 1.18, r * 0.42, time * 1.8, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          // Forest spore-pod lantern / Ruins sun-censer / Foundry slag cauldron
+          ctx.beginPath();
+          ctx.ellipse(0, 2, r * 0.95, r * 0.85, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = PALETTE.inkStroke;
+          ctx.stroke();
+          ctx.strokeStyle = isFrozen ? '#bae6fd' : theme.irisAccent;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.7, -r * 0.35);
+          ctx.lineTo(r * 0.7, -r * 0.35);
+          ctx.stroke();
+          ctx.fillStyle = isFrozen ? '#e0f7ff' : biome === 'forest' ? '#c8ffd4' : '#fff5c4';
+          ctx.beginPath();
+          ctx.arc(-5, 3, 2.5, 0, Math.PI * 2);
+          ctx.arc(0, 4, 3.0, 0, Math.PI * 2);
+          ctx.arc(5, 3, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // Biome-specific Floating Ceramic Guardians (replacing generic 4-petal orb)
+        ctx.translate(h.curX, h.curY);
+        const t = isFrozen ? (h.enemyTime || 0) : time;
+        const r = h.radius;
+        const bob = Math.sin(t * 3.4 + (h.baseX || 0) * 0.03) * 1.8;
+        ctx.translate(0, bob);
+
+        if (biome === 'forest') {
+          // Forest Wisp Spirit: ceramic acorn-bell with fluttering leaf-wings & blinking eyes
+          const flap = Math.sin(t * 8) * 0.32;
+          ctx.fillStyle = isFrozen ? '#7dd3fc' : '#6ee7a0';
+          ctx.strokeStyle = PALETTE.inkStroke;
+          ctx.lineWidth = 1.6;
+          for (let s = -1; s <= 1; s += 2) {
+            ctx.save();
+            ctx.translate(s * r * 0.62, -2);
+            ctx.rotate(s * (0.35 + flap));
+            ctx.beginPath();
+            ctx.ellipse(s * r * 0.36, 0, r * 0.42, r * 0.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+          const orbGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, r * 0.78);
+          orbGrad.addColorStop(0, isFrozen ? '#e0f7ff' : '#c8ffd4');
+          orbGrad.addColorStop(0.65, isFrozen ? '#38bdf8' : '#4fa36b');
+          orbGrad.addColorStop(1, isFrozen ? '#0c4a6e' : '#1e4a32');
+          ctx.fillStyle = orbGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (biome === 'crystal') {
+          // Frost Prism Guardian: rotating 6-point ice star-crown + faceted core
+          ctx.save();
+          ctx.rotate(t * 1.8);
+          ctx.fillStyle = isFrozen ? '#bae6fd' : '#a5f3fc';
+          ctx.strokeStyle = PALETTE.inkStroke;
+          ctx.lineWidth = 1.6;
+          for (let p = 0; p < 6; p += 1) {
+            ctx.save();
+            ctx.rotate((p / 6) * Math.PI * 2);
+            ctx.beginPath();
+            ctx.moveTo(r * 0.55, -r * 0.16);
+            ctx.lineTo(r * 1.08, 0);
+            ctx.lineTo(r * 0.55, r * 0.16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.restore();
+          ctx.fillStyle = isFrozen ? '#38bdf8' : '#5ec8e8';
+          ctx.strokeStyle = PALETTE.inkStroke;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(0, -r * 0.72);
+          ctx.lineTo(r * 0.65, 0);
+          ctx.lineTo(0, r * 0.72);
+          ctx.lineTo(-r * 0.65, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (biome === 'ruins') {
+          // Floating Sun-Mask Idol: carved sandstone mask with golden temple crown
+          ctx.fillStyle = isFrozen ? '#38bdf8' : '#f4c272';
+          ctx.strokeStyle = PALETTE.inkStroke;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(0, -r * 0.25, r * 0.85, Math.PI, 0);
+          ctx.fill();
+          ctx.stroke();
+
+          const maskGrad = ctx.createLinearGradient(0, -r * 0.7, 0, r * 0.75);
+          maskGrad.addColorStop(0, isFrozen ? '#bae6fd' : theme.clayTop);
+          maskGrad.addColorStop(1, isFrozen ? '#0c4a6e' : theme.clayBot);
+          ctx.fillStyle = maskGrad;
+          drawRoundedRectPath(ctx, -r * 0.64, -r * 0.62, r * 1.28, r * 1.32, 8);
+          ctx.fill();
+          ctx.stroke();
+        } else if (biome === 'foundry') {
+          // Molten Forge Gear-Sprite: toothed obsidian wheel with magma core
+          ctx.save();
+          ctx.rotate(t * 2.4);
+          ctx.fillStyle = isFrozen ? '#38bdf8' : '#3b2825';
+          ctx.strokeStyle = PALETTE.inkStroke;
+          ctx.lineWidth = 1.6;
+          for (let g = 0; g < 6; g += 1) {
+            ctx.save();
+            ctx.rotate((g / 6) * Math.PI * 2);
+            ctx.fillRect(r * 0.56, -r * 0.16, r * 0.4, r * 0.32);
+            ctx.strokeRect(r * 0.56, -r * 0.16, r * 0.4, r * 0.32);
+            ctx.restore();
+          }
+          ctx.restore();
+          const mGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 0.72);
+          mGrad.addColorStop(0, isFrozen ? '#e0f7ff' : '#ffd17a');
+          mGrad.addColorStop(0.6, isFrozen ? '#38bdf8' : '#ff6b2b');
+          mGrad.addColorStop(1, isFrozen ? '#0c4a6e' : '#5e1f14');
+          ctx.fillStyle = mGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = PALETTE.inkStroke;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          // Celestial Winged Iris Sentinel: gilded astral wings + radiant golden core
+          const wingBeat = Math.sin(t * 5.2) * 0.22;
+          ctx.fillStyle = isFrozen ? '#bae6fd' : '#ffe58f';
+          ctx.strokeStyle = PALETTE.inkStroke;
+          ctx.lineWidth = 1.6;
+          for (let s = -1; s <= 1; s += 2) {
+            ctx.save();
+            ctx.translate(s * r * 0.55, -2);
+            ctx.rotate(s * (-0.25 + wingBeat));
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(s * r * 0.75, -r * 0.45);
+            ctx.lineTo(s * r * 0.55, r * 0.25);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+          const cGrad = ctx.createRadialGradient(-2, -2, 2, 0, 0, r * 0.72);
+          cGrad.addColorStop(0, isFrozen ? '#e0f7ff' : '#fff8d6');
+          cGrad.addColorStop(0.65, isFrozen ? '#38bdf8' : '#9c80f5');
+          cGrad.addColorStop(1, isFrozen ? '#0c4a6e' : '#352668');
+          ctx.fillStyle = cGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Expressive twin eyes shared across floating guardians (blinking + looking)
+        const eyeLook = Math.cos(t * 2) * 1.4;
+        const blink = Math.sin(t * 3.1) > 0.96 ? 0.25 : 1;
+        ctx.fillStyle = isFrozen ? '#e0f7ff' : '#fffdf0';
+        for (let ex = -1; ex <= 1; ex += 2) {
+          ctx.beginPath();
+          ctx.ellipse(ex * r * 0.22, -1, r * 0.14, r * 0.16 * blink, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (blink > 0.5) {
+            ctx.fillStyle = '#07171b';
+            ctx.beginPath();
+            ctx.arc(ex * r * 0.22 + eyeLook, -1, r * 0.075, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = isFrozen ? '#e0f7ff' : '#fffdf0';
+          }
+        }
 
         if (isFrozen) {
-          ctx.rotate(-((h.enemyTime || 0) * 3.4));
           ctx.fillStyle = 'rgba(186, 244, 255, 0.42)';
           ctx.strokeStyle = '#e0f7ff';
           ctx.lineWidth = 1.8;
           ctx.beginPath();
           for (let k = 0; k < 6; k += 1) {
             const a = (k / 6) * Math.PI * 2;
-            const cr = h.radius * (k % 2 === 0 ? 1.32 : 1.06);
+            const cr = r * (k % 2 === 0 ? 1.25 : 1.0);
             if (k === 0) ctx.moveTo(Math.cos(a) * cr, Math.sin(a) * cr);
             else ctx.lineTo(Math.cos(a) * cr, Math.sin(a) * cr);
           }
@@ -2491,13 +3817,41 @@
       ctx.restore();
     }
 
+    // Ancient Golden Iris Conduits connecting pedestals to their bridges & gates
+    ctx.save();
+    for (let i = 0; i < world.apertures.length; i += 1) {
+      const ap = world.apertures[i];
+      ctx.strokeStyle = ap.solved ? theme.irisAccent : 'rgba(242, 164, 68, 0.22)';
+      ctx.lineWidth = ap.solved ? 2.2 : 1.5;
+      ctx.setLineDash(ap.solved ? [] : [6, 6]);
+      for (let k = 0; k < world.platforms.length; k += 1) {
+        const plat = world.platforms[k];
+        if (plat.hiddenUntilIris === ap.id || (ap.revealsIds && ap.revealsIds.indexOf(plat.id) !== -1)) {
+          ctx.beginPath();
+          ctx.moveTo(ap.x, ap.y + 12);
+          ctx.lineTo(plat.x + plat.w * 0.5, plat.y + plat.h * 0.5);
+          ctx.stroke();
+        }
+      }
+      for (let k = 0; k < world.gates.length; k += 1) {
+        const gate = world.gates[k];
+        if (gate.openedByIris === ap.id || (ap.unlocksGateIds && ap.unlocksGateIds.indexOf(gate.id) !== -1)) {
+          ctx.beginPath();
+          ctx.moveTo(ap.x, ap.y + 12);
+          ctx.lineTo(gate.x + gate.w * 0.5, gate.y + gate.h * 0.5);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+
     // Golden Iris Aperture Pedestals in world
     const apertureZones = {};
     for (let i = 0; i < world.apertures.length; i += 1) {
       const ap = world.apertures[i];
       ctx.save();
       drawRoundedRectPath(ctx, ap.x - 24, ap.y + 12, 48, 36, 8);
-      ctx.fillStyle = '#75412b';
+      ctx.fillStyle = theme.clayMid;
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = PALETTE.inkStroke;
@@ -3099,14 +4453,15 @@
     const padX = clamp(24 * scale, 14, 34);
     const padY = clamp(20 * scale, 12, 28);
     const lvl = world.levelDef;
+    const chamberTheme = getChamberTheme(lvl.id);
 
     ctx.save();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     const headerSize = Math.round(clamp(17 * scale, 13, 21));
-    ctx.fillStyle = PALETTE.amberBright;
+    ctx.fillStyle = chamberTheme.irisAccent;
     ctx.font = `700 ${headerSize}px "Palatino Linotype", Georgia, serif`;
-    ctx.fillText(`CHAMBER ${lvl.roman}  \u00b7  ${lvl.title.toUpperCase()}`, padX, padY);
+    ctx.fillText(`CHAMBER ${lvl.roman}  \u00b7  ${chamberTheme.biomeName.toUpperCase()}  \u2014  ${lvl.title.toUpperCase()}`, padX, padY);
 
     const subSize = Math.round(clamp(12 * scale, 10, 14));
     ctx.fillStyle = PALETTE.pastelMint;
