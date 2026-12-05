@@ -220,6 +220,8 @@
     state.controls.left = false;
     state.controls.right = false;
     state.controls.attack = false;
+    state.ui.hoveredId = null;
+    state.ui.pressedId = null;
     state.ui.activeDragId = null;
     state.platformer = Platformer.createWorld(levelDef);
   }

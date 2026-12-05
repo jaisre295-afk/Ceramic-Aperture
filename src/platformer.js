@@ -1350,6 +1350,10 @@
       }
     }
 
+    if (!world.activeApertureId && (state.ui.activeDragId === 'irisDial' || state.ui.activeDragId === 'focusSlider')) {
+      state.ui.activeDragId = null;
+    }
+
     // Update all solved apertures' timers gently
     for (let i = 0; i < world.apertures.length; i += 1) {
       if (world.apertures[i].solved && world.apertures[i].id !== world.activeApertureId) {
