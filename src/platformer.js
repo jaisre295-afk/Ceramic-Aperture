@@ -620,7 +620,8 @@
     if (p.hp <= 0) {
       respawnAtCheckpoint(world);
     } else if (Audio) {
-      Audio.playHazardRespawn();
+      if (Audio.playHurt) Audio.playHurt();
+      else Audio.playHazardRespawn();
     }
   }
 
@@ -1152,7 +1153,10 @@
       if (!bell.rung && nextExpected && bell.id === nextExpected.id) {
         bell.rung = true;
         spawnFx(world, bell.x, bell.y, 12, '#ffe49e', 0.9, 'sparkle');
-        if (Audio) Audio.playNearChime();
+        if (Audio) {
+          if (Audio.playCeramicBell) Audio.playCeramicBell(bell.order);
+          else Audio.playNearChime();
+        }
       } else if (!bell.rung) {
         // Out-of-order chime: gently reset sequence so player can retry immediately
         for (let i = 0; i < groupBells.length; i += 1) {
@@ -1165,7 +1169,10 @@
     } else if (!bell.rung) {
       bell.rung = true;
       spawnFx(world, bell.x, bell.y, 12, '#ffe49e', 0.9, 'sparkle');
-      if (Audio) Audio.playNearChime();
+      if (Audio) {
+        if (Audio.playCeramicBell) Audio.playCeramicBell(bell.order);
+        else Audio.playNearChime();
+      }
     }
 
     const allRung = groupBells.length > 0 && groupBells.every((b) => b.rung);
@@ -1185,7 +1192,10 @@
     mirror.flash = 0.45;
     mirror.state = (mirror.state + 1) % 2;
     spawnFx(world, mirror.x, mirror.y, 10, '#7ce8ff', 0.8, 'sparkle');
-    if (CeramicAperture.Audio) CeramicAperture.Audio.playSwitch();
+    if (CeramicAperture.Audio) {
+      if (CeramicAperture.Audio.playMirrorFlip) CeramicAperture.Audio.playMirrorFlip();
+      else CeramicAperture.Audio.playSwitch();
+    }
     recomputeEnergyChannel(world, ch);
     return true;
   }
@@ -2048,6 +2058,9 @@
       spawnFx(world, p.x, p.y + p.radius - 2, Math.round(5 + impact * 6), 'rgba(182, 214, 212, 0.9)', 0.58, 'dust');
       if (impact > 0.6) {
         spawnFx(world, p.x, p.y + p.radius - 2, 4, '#ffe49e', 0.5, 'sparkle');
+      }
+      if (Audio && Audio.playLand) {
+        Audio.playLand(impact);
       }
     }
 

@@ -479,6 +479,15 @@
     if (state.scene === SCENES.PLAYING && CeramicAperture.Platformer) {
       CeramicAperture.Platformer.updatePlatformer(state, clampedDt);
     }
+    if (CeramicAperture.Audio && CeramicAperture.Audio.update) {
+      CeramicAperture.Audio.update(
+        state.scene,
+        state.progression.currentLevelId,
+        clampedDt,
+        state.transitionPhase,
+        state.transitionAlpha
+      );
+    }
   }
 
   CeramicAperture.GameState = {
