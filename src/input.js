@@ -132,11 +132,19 @@
         } else if (controlId === 'skins') {
           if (Audio) Audio.playClick();
           GameState.openSkinSelect(state);
+        } else if (controlId === 'mute') {
+          GameState.toggleMute(state);
+          if (Audio) Audio.playClick();
         }
         return;
       }
 
       if (state.scene === SCENES.LEVEL_SELECT) {
+        if (controlId === 'mute') {
+          GameState.toggleMute(state);
+          if (Audio) Audio.playClick();
+          return;
+        }
         if (controlId === 'back') {
           if (Audio) Audio.playClick();
           GameState.returnToMenu(state);
@@ -180,6 +188,15 @@
         if (controlId === 'menu') {
           if (Audio) Audio.playClick();
           GameState.returnToMenu(state);
+        } else if (controlId === 'pause') {
+          if (Audio) Audio.playClick();
+          GameState.togglePause(state);
+        } else if (controlId === 'resume') {
+          if (Audio) Audio.playClick();
+          GameState.setPaused(state, false);
+        } else if (controlId === 'mute') {
+          GameState.toggleMute(state);
+          if (Audio) Audio.playClick();
         } else if (controlId === 'levels') {
           if (Audio) Audio.playClick();
           GameState.openLevelSelect(state);
@@ -333,13 +350,13 @@
       const world = state.platformer;
       const activeAp = getActiveAperture();
 
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' || event.key === 'p' || event.key === 'P') {
         event.preventDefault();
         if (Audio) Audio.playClick();
-        if (activeAp) {
+        if (activeAp && event.key === 'Escape') {
           Platformer.closeApertureTuner(world, true);
         } else {
-          GameState.returnToMenu(state);
+          GameState.togglePause(state);
         }
         return;
       }
@@ -350,6 +367,8 @@
         GameState.retryCurrentLevel(state);
         return;
       }
+
+      if (state.paused) return;
 
       if (event.key === 'e' || event.key === 'E') {
         event.preventDefault();

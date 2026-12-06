@@ -926,13 +926,17 @@
       letterSpacing = 0,
     } = options;
 
-    const liftY = lerp(0, -1.5, hoverProgress) + lerp(0, 2.5, pressProgress);
+    const liftY = lerp(0, -1.8, hoverProgress) + lerp(0, 2.5, pressProgress);
+    const btnScale = lerp(1, 1.022, hoverProgress) * lerp(1, 0.962, pressProgress);
     const x = rect.x;
     const y = rect.y + liftY;
     const w = rect.width;
     const h = rect.height;
 
     ctx.save();
+    ctx.translate(x + w * 0.5, y + h * 0.5);
+    ctx.scale(btnScale, btnScale);
+    ctx.translate(-(x + w * 0.5), -(y + h * 0.5));
 
     // Smooth ambient amber halo on hover
     const glowAlpha = lerp(0, 0.5, hoverProgress) * (1 - pressProgress * 0.5);
@@ -968,15 +972,16 @@
     ctx.shadowOffsetY = 0;
 
     // Animated diagonal ceramic-glaze shimmer sweep on hover
-    if (hoverProgress > 0.03 && !subtle) {
+    if (hoverProgress > 0.03) {
       ctx.save();
       drawRoundedRectPath(ctx, x, y, w, h, 8);
       ctx.clip();
       const sweepPhase = (time * 0.85) % 2.2;
       const sweepX = x - w * 0.4 + sweepPhase * w * 1.15;
       const sheen = ctx.createLinearGradient(sweepX - 36, y, sweepX + 36, y + h);
+      const sheenAlpha = (subtle ? 0.09 : 0.18) * hoverProgress;
       sheen.addColorStop(0, 'rgba(255, 224, 160, 0)');
-      sheen.addColorStop(0.5, `rgba(255, 224, 160, ${(0.18 * hoverProgress).toFixed(3)})`);
+      sheen.addColorStop(0.5, `rgba(255, 224, 160, ${sheenAlpha.toFixed(3)})`);
       sheen.addColorStop(1, 'rgba(255, 224, 160, 0)');
       ctx.fillStyle = sheen;
       ctx.fillRect(x, y, w, h);
@@ -1038,9 +1043,9 @@
     drawKilnFog(ctx, state.fogBands, width, height, state.time, anim.parallaxX, anim.parallaxY);
 
     const cx = width * 0.5;
-    const isCompact = height < 520 || width < 600;
-    const emblemRadius = clamp(Math.min(width, height) * 0.205, 72, 164);
-    const emblemY = isCompact ? height * 0.31 : height * 0.335;
+    const isCompact = height < 560 || width < 600;
+    const emblemRadius = clamp(Math.min(width, height) * (isCompact ? 0.165 : 0.205), 58, 164);
+    const emblemY = isCompact ? height * 0.27 : height * 0.335;
 
     const glowBoost = 1 + anim.hoverFocus * 0.32;
     drawIrisEmblem(
@@ -1120,7 +1125,10 @@
     const secHeight = Math.round(clamp(38 * scale, 32, 44));
     const btnGap = clamp(10 * scale, 8, 14);
     const btnX = cx - btnWidth * 0.5;
-    const btnY = Math.min(height - btnHeight - secHeight * 2 - btnGap * 2 - 42 * scale, subtitleY + clamp(24 * scale, 14, 38));
+    const btnY = Math.max(
+      subtitleY + clamp(18 * scale, 12, 26),
+      Math.min(height - btnHeight - secHeight * 2 - btnGap * 2 - 42 * scale, subtitleY + clamp(24 * scale, 14, 38))
+    );
     const levelsX = cx - secWidth * 0.5;
     const levelsY = btnY + btnHeight + btnGap;
     const skinsX = cx - secWidth * 0.5;
@@ -1129,7 +1137,19 @@
     const playRect = { type: 'rect', x: btnX, y: btnY, width: btnWidth, height: btnHeight };
     const levelsRect = { type: 'rect', x: levelsX, y: levelsY, width: secWidth, height: secHeight };
     const skinsRect = { type: 'rect', x: skinsX, y: skinsY, width: secWidth, height: secHeight };
-    state.ui.controls = { play: playRect, levels: levelsRect, skins: skinsRect };
+    const muteW = Math.round(clamp(124 * scale, 100, 144));
+    const muteH = Math.round(clamp(34 * scale, 28, 40));
+    const muteRect = { type: 'rect', x: width - clamp(26 * scale, 14, 34) - muteW, y: clamp(22 * scale, 12, 30), width: muteW, height: muteH };
+    state.ui.controls = { play: playRect, levels: levelsRect, skins: skinsRect, mute: muteRect };
+
+    drawCeramicButton(ctx, muteRect, state.progression.muted ? 'SOUND: OFF' : 'SOUND: ON', {
+      hoverProgress: state.ui.muteHover,
+      pressProgress: state.ui.mutePress,
+      fontSize: Math.round(clamp(11.5 * scale, 9.5, 13)),
+      subtle: true,
+      time: state.time,
+      letterSpacing: 1.1,
+    });
 
     const playFontSize = Math.round(clamp(19 * scale, 15, 21));
     drawCeramicButton(ctx, playRect, 'PLAY', {
@@ -1233,9 +1253,11 @@
     const backW = Math.round(clamp(108 * scale, 84, 124));
     const backH = Math.round(clamp(38 * scale, 32, 44));
     const backRect = { type: 'rect', x: padX, y: padY, width: backW, height: backH };
-    const skinsBtnW = Math.round(clamp(132 * scale, 102, 154));
+    const skinsBtnW = Math.round(clamp(118 * scale, 94, 136));
     const skinsRect = { type: 'rect', x: width - padX - skinsBtnW, y: padY, width: skinsBtnW, height: backH };
-    const controls = { back: backRect, skins: skinsRect };
+    const muteBtnW = Math.round(clamp(118 * scale, 94, 136));
+    const muteRect = { type: 'rect', x: skinsRect.x - 10 * scale - muteBtnW, y: padY, width: muteBtnW, height: backH };
+    const controls = { back: backRect, skins: skinsRect, mute: muteRect };
 
     drawCeramicButton(ctx, backRect, 'BACK', {
       hoverProgress: state.ui.backHover,
@@ -1244,6 +1266,14 @@
       subtle: true,
       time: state.time,
       letterSpacing: 1.5,
+    });
+    drawCeramicButton(ctx, muteRect, state.progression.muted ? 'SOUND: OFF' : 'SOUND: ON', {
+      hoverProgress: state.ui.muteHover,
+      pressProgress: state.ui.mutePress,
+      fontSize: Math.round(clamp(12 * scale, 10, 13.5)),
+      subtle: true,
+      time: state.time,
+      letterSpacing: 1.1,
     });
     drawCeramicButton(ctx, skinsRect, 'SKINS', {
       hoverProgress: state.ui.skinsHover,
@@ -1254,34 +1284,36 @@
       letterSpacing: 1.4,
     });
 
-    // Header title
+    // Header title (positioned cleanly on narrow screens)
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const titleSize = Math.round(clamp(30 * scale, 20, 36));
+    const isNarrow = width < 680;
+    const titleSize = Math.round(clamp(30 * scale, 18, 36));
+    const titleCenterY = isNarrow ? padY + backH + 22 * scale : padY + backH * 0.5;
     ctx.fillStyle = PALETTE.ivory;
     ctx.font = `700 ${titleSize}px "Palatino Linotype", "Book Antiqua", Georgia, serif`;
-    drawTrackedText(ctx, 'SELECT CHAMBER', width * 0.5, padY + backH * 0.5, 2.4);
+    drawTrackedText(ctx, 'SELECT CHAMBER', width * 0.5, titleCenterY, 2.4);
 
     let totalBestSymbols = 0;
     for (let i = 0; i < levels.length; i += 1) {
       totalBestSymbols += state.progression.bestSymbolsByLevel[levels[i].id] || 0;
     }
-    const subSize = Math.round(clamp(12 * scale, 10, 14));
+    const subSize = Math.round(clamp(12 * scale, 9.5, 14));
     ctx.fillStyle = PALETTE.pastelMint;
     ctx.font = `500 ${subSize}px "Segoe UI", system-ui, sans-serif`;
     drawTrackedText(
       ctx,
       `UNLOCKED ${state.progression.highestUnlockedLevel} / 10  \u00b7  SYMBOLS ${totalBestSymbols} / 30  \u00b7  COINS ${state.progression.coins}`,
       width * 0.5,
-      padY + backH + 14 * scale,
+      isNarrow ? titleCenterY + 24 * scale : padY + backH + 14 * scale,
       1.2
     );
 
     // Responsive 5x2 (wide) or 2x5 (narrow) grid of all 10 chambers
     const cols = width >= 740 ? 5 : 2;
     const rows = Math.ceil(levels.length / cols);
-    const gridTop = padY + backH + 42 * scale;
+    const gridTop = isNarrow ? titleCenterY + 46 * scale : padY + backH + 42 * scale;
     const gridBottom = height - 26 * scale;
     const availW = Math.min(width - padX * 2, cols === 5 ? 980 : 480);
     const availH = Math.max(220, gridBottom - gridTop);
@@ -1346,16 +1378,21 @@
       ctx.stroke();
 
       const midX = cxCard + cardW * 0.5;
+      const lvlTheme = getChamberTheme(lvl.id);
       if (unlocked) {
-        // Level number badge
+        // Level number badge & biome label
         ctx.fillStyle = completed ? PALETTE.pastelMint : PALETTE.amberBright;
         ctx.font = `700 ${Math.round(clamp(22 * scale, 16, 26))}px "Palatino Linotype", Georgia, serif`;
-        ctx.fillText(`${lvl.id}`, midX, cyCard + cardH * 0.26);
+        ctx.fillText(`${lvl.id}`, midX, cyCard + cardH * 0.22);
+
+        ctx.fillStyle = lvlTheme.irisAccent;
+        ctx.font = `600 ${Math.round(clamp(9 * scale, 7.5, 10.5))}px "Segoe UI", system-ui, sans-serif`;
+        ctx.fillText(lvlTheme.biomeName.toUpperCase(), midX, cyCard + cardH * 0.39);
 
         // Chamber title
         ctx.fillStyle = PALETTE.ivory;
-        ctx.font = `600 ${Math.round(clamp(12 * scale, 9.5, 13.5))}px "Segoe UI", system-ui, sans-serif`;
-        ctx.fillText(lvl.title.toUpperCase(), midX, cyCard + cardH * 0.52);
+        ctx.font = `600 ${Math.round(clamp(11.5 * scale, 9.5, 13))}px "Segoe UI", system-ui, sans-serif`;
+        ctx.fillText(lvl.title.toUpperCase(), midX, cyCard + cardH * 0.56);
 
         // 3 collectible Ancient Symbol pips
         const pipGap = clamp(16 * scale, 12, 20);
@@ -4538,11 +4575,26 @@
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     const headerSize = Math.round(clamp(17 * scale, 13, 21));
+    const subSize = Math.round(clamp(12 * scale, 10, 14));
+    const powerSubSize = Math.round(clamp(11 * scale, 9.5, 13));
+    const hpBarY = padY + headerSize + subSize + powerSubSize + 18;
+    const hpBarW = Math.round(clamp(172 * scale, 130, 210));
+    const hpBarH = Math.round(clamp(12 * scale, 10, 15));
+
+    // Translucent ceramic HUD backing panel for crisp readability across all biomes
+    const hudPanelW = Math.min(width * 0.56, Math.round(clamp(430 * scale, 270, 480)));
+    const hudPanelH = hpBarY - padY + hpBarH + 14;
+    drawRoundedRectPath(ctx, padX - 10, padY - 8, hudPanelW, hudPanelH, 11);
+    ctx.fillStyle = 'rgba(6, 17, 21, 0.72)';
+    ctx.fill();
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = 'rgba(124, 201, 187, 0.28)';
+    ctx.stroke();
+
     ctx.fillStyle = chamberTheme.irisAccent;
     ctx.font = `700 ${headerSize}px "Palatino Linotype", Georgia, serif`;
     ctx.fillText(`CHAMBER ${lvl.roman}  \u00b7  ${chamberTheme.biomeName.toUpperCase()}  \u2014  ${lvl.title.toUpperCase()}`, padX, padY);
 
-    const subSize = Math.round(clamp(12 * scale, 10, 14));
     ctx.fillStyle = PALETTE.pastelMint;
     ctx.font = `600 ${subSize}px "Segoe UI", system-ui, sans-serif`;
     ctx.fillText(
@@ -4551,7 +4603,6 @@
       padY + headerSize + 6
     );
 
-    const powerSubSize = Math.round(clamp(11 * scale, 9.5, 13));
     ctx.fillStyle = activeSkin.id === 'ceramic' ? PALETTE.pastelMint : activeSkin.colors.light;
     ctx.font = `600 ${powerSubSize}px "Segoe UI", system-ui, sans-serif`;
     ctx.fillText(
@@ -4572,9 +4623,6 @@
     }
 
     // Player Health Bar with smooth trailing damage indicator
-    const hpBarY = padY + headerSize + subSize + powerSubSize + 18;
-    const hpBarW = Math.round(clamp(172 * scale, 130, 210));
-    const hpBarH = Math.round(clamp(12 * scale, 10, 15));
     const hpRatio = clamp(world.player.hp / Math.max(1, world.player.maxHp), 0, 1);
     const dispHp = world.player.displayHp !== undefined ? world.player.displayHp : world.player.hp;
     const dispRatio = clamp(dispHp / Math.max(1, world.player.maxHp), 0, 1);
@@ -4666,24 +4714,35 @@
       ctx.restore();
     }
 
-    // Top-right HUD buttons: RETRY, LEVELS, MENU
+    // Top-right HUD buttons: PAUSE, RETRY, LEVELS, MENU
     const btnH = Math.round(clamp(34 * scale, 28, 40));
     const gap = Math.round(clamp(8 * scale, 6, 12));
-    const menuW = Math.round(clamp(82 * scale, 66, 94));
-    const levelsW = Math.round(clamp(88 * scale, 70, 102));
-    const retryW = Math.round(clamp(84 * scale, 68, 96));
+    const menuW = Math.round(clamp(76 * scale, 62, 88));
+    const levelsW = Math.round(clamp(84 * scale, 68, 96));
+    const retryW = Math.round(clamp(78 * scale, 64, 90));
+    const pauseW = Math.round(clamp(82 * scale, 66, 94));
 
     const menuRect = { type: 'rect', x: width - padX - menuW, y: padY, width: menuW, height: btnH };
     const levelsRect = { type: 'rect', x: menuRect.x - gap - levelsW, y: padY, width: levelsW, height: btnH };
     const retryRect = { type: 'rect', x: levelsRect.x - gap - retryW, y: padY, width: retryW, height: btnH };
+    const pauseRect = { type: 'rect', x: retryRect.x - gap - pauseW, y: padY, width: pauseW, height: btnH };
 
     const controls = {
+      pause: pauseRect,
       menu: menuRect,
       levels: levelsRect,
       retry: retryRect,
     };
 
-    const hudBtnFont = Math.round(clamp(12 * scale, 10, 14));
+    const hudBtnFont = Math.round(clamp(11.5 * scale, 9.5, 13.5));
+    drawCeramicButton(ctx, pauseRect, 'PAUSE', {
+      hoverProgress: state.ui.pauseHover,
+      pressProgress: state.ui.pausePress,
+      fontSize: hudBtnFont,
+      subtle: true,
+      time: state.time,
+      letterSpacing: 1.1,
+    });
     drawCeramicButton(ctx, retryRect, 'RETRY', {
       hoverProgress: state.ui.retryHover,
       pressProgress: state.ui.retryPress,
@@ -4811,6 +4870,106 @@
       ctx.restore();
       state.ui.controls = completeControls;
       return;
+    } else if (state.paused) {
+      const pauseControls = {};
+      ctx.save();
+      ctx.fillStyle = 'rgba(4, 11, 14, 0.72)';
+      ctx.fillRect(0, 0, width, height);
+
+      const cardW = clamp(390 * scale, 260, width - 32);
+      const cardH = clamp(326 * scale, 270, height - 32);
+      const cardX = width * 0.5 - cardW * 0.5;
+      const cardY = height * 0.5 - cardH * 0.5;
+
+      drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 16);
+      ctx.fillStyle = 'rgba(7, 22, 26, 0.96)';
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = PALETTE.amberBright;
+      ctx.stroke();
+
+      drawRoundedRectPath(ctx, cardX + 7, cardY + 7, cardW - 14, cardH - 14, 11);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(255, 224, 158, 0.22)';
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = PALETTE.pastelGold;
+      ctx.font = `700 ${Math.round(clamp(22 * scale, 17, 26))}px "Palatino Linotype", Georgia, serif`;
+      drawTrackedText(ctx, 'CHAMBER PAUSED', width * 0.5, cardY + 34 * scale, 2.2);
+
+      ctx.fillStyle = PALETTE.pastelMint;
+      ctx.font = `600 ${Math.round(clamp(11.5 * scale, 9.5, 13))}px "Segoe UI", system-ui, sans-serif`;
+      ctx.fillText(`CHAMBER ${lvl.roman}  \u00b7  ${lvl.title.toUpperCase()}`, width * 0.5, cardY + 58 * scale);
+
+      const pBtnW = Math.round(cardW - 56 * scale);
+      const pBtnH = Math.round(clamp(38 * scale, 32, 44));
+      const pGap = Math.round(clamp(9 * scale, 7, 12));
+      const pBtnX = width * 0.5 - pBtnW * 0.5;
+      const startY = cardY + 82 * scale;
+
+      const resumeRect = { type: 'rect', x: pBtnX, y: startY, width: pBtnW, height: pBtnH };
+      const muteRect = { type: 'rect', x: pBtnX, y: startY + (pBtnH + pGap), width: pBtnW, height: pBtnH };
+      const pRetryRect = { type: 'rect', x: pBtnX, y: startY + (pBtnH + pGap) * 2, width: pBtnW, height: pBtnH };
+      const pLevelsRect = { type: 'rect', x: pBtnX, y: startY + (pBtnH + pGap) * 3, width: (pBtnW - pGap) * 0.5, height: pBtnH };
+      const pMenuRect = { type: 'rect', x: pLevelsRect.x + pLevelsRect.width + pGap, y: pLevelsRect.y, width: pLevelsRect.width, height: pBtnH };
+
+      pauseControls.resume = resumeRect;
+      pauseControls.mute = muteRect;
+      pauseControls.retry = pRetryRect;
+      pauseControls.levels = pLevelsRect;
+      pauseControls.menu = pMenuRect;
+
+      const pFont = Math.round(clamp(12.5 * scale, 10.5, 14));
+      drawCeramicButton(ctx, resumeRect, 'RESUME', {
+        hoverProgress: state.ui.resumeHover,
+        pressProgress: state.ui.resumePress,
+        fontSize: pFont,
+        subtle: false,
+        time: state.time,
+        letterSpacing: 1.4,
+      });
+      drawCeramicButton(ctx, muteRect, state.progression.muted ? 'SOUND & MUSIC: MUTED' : 'SOUND & MUSIC: ON', {
+        hoverProgress: state.ui.muteHover,
+        pressProgress: state.ui.mutePress,
+        fontSize: pFont,
+        subtle: true,
+        time: state.time,
+        letterSpacing: 1.1,
+      });
+      drawCeramicButton(ctx, pRetryRect, 'RETRY CHAMBER', {
+        hoverProgress: state.ui.retryHover,
+        pressProgress: state.ui.retryPress,
+        fontSize: pFont,
+        subtle: true,
+        time: state.time,
+        letterSpacing: 1.1,
+      });
+      drawCeramicButton(ctx, pLevelsRect, 'CHAMBERS', {
+        hoverProgress: state.ui.levelsHover,
+        pressProgress: state.ui.levelsPress,
+        fontSize: Math.round(clamp(11.5 * scale, 9.5, 13)),
+        subtle: true,
+        time: state.time,
+        letterSpacing: 1.0,
+      });
+      drawCeramicButton(ctx, pMenuRect, 'MENU', {
+        hoverProgress: state.ui.menuHover,
+        pressProgress: state.ui.menuPress,
+        fontSize: Math.round(clamp(11.5 * scale, 9.5, 13)),
+        subtle: true,
+        time: state.time,
+        letterSpacing: 1.0,
+      });
+
+      ctx.fillStyle = 'rgba(167, 200, 198, 0.68)';
+      ctx.font = `500 ${Math.round(clamp(10 * scale, 8.5, 11.5))}px "Segoe UI", system-ui, sans-serif`;
+      ctx.fillText('MOVE: A/D  \u00b7  JUMP: W/SPACE  \u00b7  POWER: F  \u00b7  INTERACT: E  \u00b7  RESUME: P/ESC', width * 0.5, cardY + cardH - 18 * scale);
+
+      ctx.restore();
+      state.ui.controls = pauseControls;
+      return;
     } else {
       // Register clickable in-world Iris pedestals & special power Attack button
       Object.assign(controls, apertureZones);
@@ -4914,13 +5073,29 @@
       ctx.fillStyle = `rgba(3, 9, 12, ${clamp(0.55 + clamped * 0.45, 0, 1).toFixed(3)})`;
       ctx.fill();
 
-      // Warm amber ceramic aperture ring rim along the wipe edge
+      // Warm amber ceramic aperture ring rim & rotating shutter ticks along the wipe edge
       const ringAlpha = 0.68 * Math.sin(clamped * Math.PI);
+      const cxV = width * 0.5;
+      const cyV = height * 0.48;
       ctx.beginPath();
-      ctx.arc(width * 0.5, height * 0.48, irisOpenRadius, 0, Math.PI * 2);
+      ctx.arc(cxV, cyV, irisOpenRadius, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(242, 164, 68, ${ringAlpha.toFixed(3)})`;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.6;
       ctx.stroke();
+
+      ctx.strokeStyle = `rgba(255, 228, 158, ${(ringAlpha * 0.65).toFixed(3)})`;
+      ctx.lineWidth = 1.6;
+      const rotBase = clamped * 1.4;
+      for (let b = 0; b < 8; b += 1) {
+        const a = rotBase + (b / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cxV + Math.cos(a) * irisOpenRadius, cyV + Math.sin(a) * irisOpenRadius);
+        ctx.lineTo(
+          cxV + Math.cos(a + 0.22) * (irisOpenRadius + 24),
+          cyV + Math.sin(a + 0.22) * (irisOpenRadius + 24)
+        );
+        ctx.stroke();
+      }
     } else if (clamped >= 0.992) {
       ctx.fillStyle = '#03090c';
       ctx.fillRect(0, 0, width, height);

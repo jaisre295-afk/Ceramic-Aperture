@@ -36,6 +36,7 @@
       coins: 0,
       unlockedSkins: ['ceramic'],
       selectedSkin: 'ceramic',
+      muted: false,
     };
     try {
       const raw = window.localStorage && window.localStorage.getItem(SAVE_KEY);
@@ -69,6 +70,7 @@
         coins,
         unlockedSkins,
         selectedSkin,
+        muted: !!parsed.muted,
       };
     } catch {
       return fallback;
@@ -87,6 +89,7 @@
           coins: prog.coins,
           unlockedSkins: prog.unlockedSkins,
           selectedSkin: prog.selectedSkin,
+          muted: !!prog.muted,
         })
       );
     } catch {
@@ -139,9 +142,13 @@
   function createGameState() {
     const Levels = CeramicAperture.Levels;
     const progression = loadProgression(Levels.getTotalChambers());
+    if (CeramicAperture.Audio && CeramicAperture.Audio.setMuted) {
+      CeramicAperture.Audio.setMuted(!!progression.muted);
+    }
 
     return {
       scene: SCENES.MENU,
+      paused: false,
       pendingScene: null,
       pendingLevelId: null,
       transitionRaw: 0,
@@ -188,6 +195,12 @@
         powerPress: 0,
         closeTunerHover: 0,
         closeTunerPress: 0,
+        pauseHover: 0,
+        pausePress: 0,
+        resumeHover: 0,
+        resumePress: 0,
+        muteHover: 0,
+        mutePress: 0,
         activeDragId: null,
         lockedShakeId: null,
         lockedShakeTimer: 0,
@@ -217,6 +230,7 @@
     const Platformer = CeramicAperture.Platformer;
     const levelDef = Levels.getLevelById(levelId) || Levels.getLevelById(1);
     state.progression.currentLevelId = levelDef.id;
+    state.paused = false;
     state.controls.left = false;
     state.controls.right = false;
     state.controls.attack = false;
@@ -235,6 +249,7 @@
     }
     state.pendingScene = targetScene;
     state.pendingLevelId = targetLevelId || null;
+    state.paused = false;
     state.transitionPhase = 'out';
     state.ui.hoveredId = null;
     state.ui.pressedId = null;
@@ -266,6 +281,30 @@
 
   function returnToMenu(state) {
     return transitionTo(state, SCENES.MENU);
+  }
+
+  function setPaused(state, flag) {
+    if (state.scene !== SCENES.PLAYING) return false;
+    state.paused = !!flag;
+    if (state.paused) {
+      state.controls.left = false;
+      state.controls.right = false;
+      state.controls.attack = false;
+    }
+    return state.paused;
+  }
+
+  function togglePause(state) {
+    return setPaused(state, !state.paused);
+  }
+
+  function toggleMute(state) {
+    state.progression.muted = !state.progression.muted;
+    if (CeramicAperture.Audio && CeramicAperture.Audio.setMuted) {
+      CeramicAperture.Audio.setMuted(state.progression.muted);
+    }
+    saveProgression(state.progression);
+    return state.progression.muted;
   }
 
   function addCoins(state, amount) {
@@ -429,6 +468,9 @@
       ['nextLevel', 'nextHover', 'nextPress'],
       ['powerAttack', 'powerHover', 'powerPress'],
       ['closeTuner', 'closeTunerHover', 'closeTunerPress'],
+      ['pause', 'pauseHover', 'pausePress'],
+      ['resume', 'resumeHover', 'resumePress'],
+      ['mute', 'muteHover', 'mutePress'],
     ];
 
     for (let i = 0; i < pairs.length; i += 1) {
@@ -476,7 +518,7 @@
     updateFog(state, clampedDt);
     updateUiDamping(state, clampedDt);
 
-    if (state.scene === SCENES.PLAYING && CeramicAperture.Platformer) {
+    if (state.scene === SCENES.PLAYING && !state.paused && CeramicAperture.Platformer) {
       CeramicAperture.Platformer.updatePlatformer(state, clampedDt);
     }
     if (CeramicAperture.Audio && CeramicAperture.Audio.update) {
@@ -499,6 +541,9 @@
     openLevelSelect,
     openSkinSelect,
     returnToMenu,
+    setPaused,
+    togglePause,
+    toggleMute,
     selectAndStartLevel,
     retryCurrentLevel,
     goToNextLevel,
