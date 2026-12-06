@@ -2495,8 +2495,9 @@
       ctx.lineTo(r * 0.14, r * 0.65);
       ctx.stroke();
 
-      // Ceramic urn ear handles
-      ctx.fillStyle = isFrozen ? '#bae6fd' : '#f2a444';
+      // Ceramic urn ear handles + biome-specific crown detail
+      const biome = activeTheme.biome || 'forest';
+      ctx.fillStyle = isFrozen ? '#bae6fd' : activeTheme.irisAccent;
       ctx.beginPath();
       ctx.arc(-r * 0.58, -r * 0.62, 4.5, 0, Math.PI * 2);
       ctx.arc(r * 0.58, -r * 0.62, 4.5, 0, Math.PI * 2);
@@ -2504,6 +2505,31 @@
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = PALETTE.inkStroke;
       ctx.stroke();
+
+      if (!isFrozen) {
+        if (biome === 'forest') {
+          ctx.fillStyle = '#7cf09a';
+          ctx.beginPath();
+          ctx.ellipse(0, -r * 0.95, 6, 3.2, -0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (biome === 'crystal') {
+          ctx.fillStyle = '#a5f3fc';
+          ctx.beginPath();
+          ctx.moveTo(-4, -r * 0.72);
+          ctx.lineTo(0, -r * 1.28);
+          ctx.lineTo(4, -r * 0.72);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (biome === 'celestial') {
+          ctx.strokeStyle = '#ffe58f';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(0, -r * 1.05, r * 0.52, r * 0.16, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
 
       // Expressive wide eyes
       ctx.fillStyle = '#fffdf7';
@@ -2517,14 +2543,25 @@
       ctx.arc(-3.8, -2, 1.9, 0, Math.PI * 2);
       ctx.fill();
     } else if (h.monsterType === 'cinderImp') {
-      // Monster 2: Terracotta Kiln Sprite (fired clay vessel with glowing ember core)
+      // Monster 2: Biome-matched Ceramic Sprite (fired vessel with glowing core & horns)
+      const biome = activeTheme.biome || 'forest';
+      const impColors = biome === 'forest'
+        ? { hi: '#a7f3d0', mid: '#3a9164', dark: '#153d29', core: '#c8ffd4', horn: '#9af0b0' }
+        : biome === 'crystal'
+          ? { hi: '#e0f7ff', mid: '#3898c8', dark: '#133a5c', core: '#bae6fd', horn: '#a5f3fc' }
+          : biome === 'ruins'
+            ? { hi: '#fde68a', mid: '#c98042', dark: '#542a12', core: '#ffe58c', horn: '#f4c272' }
+            : biome === 'celestial'
+              ? { hi: '#e9d5ff', mid: '#6e52bf', dark: '#271a52', core: '#ffe58f', horn: '#ffe58f' }
+              : { hi: '#ffb076', mid: '#d64532', dark: '#571216', core: '#ff9f43', horn: '#ffe082' };
+
       const tilt = Math.sin(t * 6) * 0.06;
       ctx.scale(facing, 1);
       ctx.rotate(tilt);
       const grad = ctx.createRadialGradient(-4, -4, 2, 0, 0, r);
-      grad.addColorStop(0, isFrozen ? '#e0f7ff' : '#ffb076');
-      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : '#d64532');
-      grad.addColorStop(1, isFrozen ? '#0c4a6e' : '#571216');
+      grad.addColorStop(0, isFrozen ? '#e0f7ff' : impColors.hi);
+      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : impColors.mid);
+      grad.addColorStop(1, isFrozen ? '#0c4a6e' : impColors.dark);
       ctx.fillStyle = h.hitFlash > 0 ? '#ffffff' : grad;
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
@@ -2534,13 +2571,13 @@
       ctx.stroke();
 
       // Glowing kiln ember chest slit
-      ctx.fillStyle = isFrozen ? '#7dd3fc' : (h.wasChasing ? '#fff08a' : '#ff9f43');
+      ctx.fillStyle = isFrozen ? '#7dd3fc' : (h.wasChasing ? '#fff08a' : impColors.core);
       ctx.beginPath();
       ctx.ellipse(2, 6, 5.5, 2.4, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Twin sculpted kiln-vent horns
-      ctx.fillStyle = isFrozen ? '#bae6fd' : '#ffe082';
+      // Twin sculpted biome horns / ears
+      ctx.fillStyle = isFrozen ? '#bae6fd' : impColors.horn;
       for (let side = -1; side <= 1; side += 2) {
         ctx.beginPath();
         ctx.moveTo(side * 6, -r * 0.72);

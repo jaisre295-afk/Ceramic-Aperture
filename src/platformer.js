@@ -579,6 +579,12 @@
     if (world.boss && !world.boss.defeated) {
       world.boss.hp = world.boss.maxHp;
       world.boss.frozenTimer = 0;
+      world.boss.x = world.arenaStartX + 465;
+      world.boss.y = world.arenaGroundY - world.boss.radius;
+      world.boss.vx = 0;
+      world.boss.vy = 0;
+      world.boss.shotTimer = 1.45;
+      world.boss.telegraphTimer = 0;
     }
     world.deaths += 1;
 
@@ -628,18 +634,22 @@
 
   function damageMonster(world, h, dmg, kind) {
     const Audio = CeramicAperture.Audio;
-    if (kind === 'ice') {
-      h.frozenTimer = 4.2;
-      h.hitFlash = 0.16;
-      spawnFx(world, h.curX, h.curY, 16, '#b3f4ff', 0.9, 'sparkle');
-      if (Audio) Audio.playMonsterHit();
-      return;
-    }
-
     const hpVal = h.hp !== undefined ? h.hp : 1;
     const nextHp = hpVal - Math.max(1, dmg);
     h.hp = nextHp;
     h.hitFlash = 0.16;
+
+    if (kind === 'ice') {
+      h.frozenTimer = 4.2;
+      if (nextHp <= 0) {
+        h.defeated = true;
+        spawnFx(world, h.curX, h.curY, 20, '#b3f4ff', 1.15, 'sparkle');
+      } else {
+        spawnFx(world, h.curX, h.curY, 16, '#b3f4ff', 0.9, 'sparkle');
+      }
+      if (Audio) Audio.playMonsterHit();
+      return;
+    }
     const burstColor =
       kind === 'fire'
         ? '#ffb347'

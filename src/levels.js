@@ -304,10 +304,10 @@
       roman: 'IV',
       title: 'Twin Kiln Chambers',
       subtitle: 'Harmonic Flues',
-      worldWidth: 2600,
+      worldWidth: 2900,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
-      exit: { x: 2440, y: 360 },
+      exit: { x: 2750, y: 360 },
       platforms: [
         { id: 'p1', x: 0, y: 500, w: 460, h: 160, style: 'stone' },
         { id: 'hb1', x: 515, y: 475, w: 210, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
@@ -319,9 +319,12 @@
         { id: 'p4', x: 2160, y: 440, w: 440, h: 220, style: 'stone' },
         { id: 'p_high1', x: 1525, y: 365, w: 150, h: 22, style: 'clay' },
         { id: 'hb_ch4', x: 1700, y: 350, w: 110, h: 22, style: 'goldenBridge', hiddenUntilPuzzle: 'ch_l4' },
+        { id: 'hb_ring4', x: 2610, y: 430, w: 80, h: 20, style: 'goldenBridge', hiddenUntilPuzzle: 'ring_l4' },
+        { id: 'p5', x: 2730, y: 440, w: 170, h: 220, style: 'stone' },
       ],
       movingPlatforms: [
         { id: 'mp1', x: 1205, y: 410, w: 130, h: 24, axis: 'y', range: 75, speed: 1.6 },
+        { id: 'mp2', x: 2635, y: 420, w: 100, h: 22, axis: 'x', range: 30, speed: 1.5, phase: 0.4 },
       ],
       hazards: [
         { id: 'hz1', type: 'emberSpike', x: 955, y: 444, w: 56, h: 16 },
@@ -382,6 +385,11 @@
           unlocksGateIds: [],
         },
       ],
+      irisRings: [
+        { id: 'r4_1', groupId: 'ring_l4', x: 2560, y: 365, revealsIds: ['hb_ring4'] },
+        { id: 'r4_2', groupId: 'ring_l4', x: 2635, y: 340, revealsIds: ['hb_ring4'] },
+        { id: 'r4_3', groupId: 'ring_l4', x: 2710, y: 365, revealsIds: ['hb_ring4'] },
+      ],
     },
 
     // LEVEL 5: Glazed Aqueduct — Raft beneath swinging censer, switch-gated secret lift, upper golden span
@@ -390,10 +398,10 @@
       roman: 'V',
       title: 'Glazed Aqueduct',
       subtitle: 'Celadon Arches',
-      worldWidth: 2700,
+      worldWidth: 3250,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
-      exit: { x: 2540, y: 340 },
+      exit: { x: 3110, y: 340 },
       platforms: [
         { id: 'p1', x: 0, y: 500, w: 380, h: 160, style: 'stone' },
         { id: 'p2', x: 490, y: 430, w: 220, h: 230, style: 'clay' },
@@ -403,6 +411,9 @@
         { id: 'p5', x: 2230, y: 420, w: 470, h: 240, style: 'stone' },
         { id: 'p_sec', x: 1190, y: 265, w: 210, h: 24, style: 'clay' },
         { id: 'p_arch', x: 1680, y: 345, w: 120, h: 22, style: 'clay' },
+        { id: 'hb_ring5', x: 2705, y: 405, w: 80, h: 20, style: 'goldenBridge', hiddenUntilPuzzle: 'ring_l5' },
+        { id: 'p6', x: 2790, y: 390, w: 220, h: 270, style: 'clay' },
+        { id: 'p7', x: 3090, y: 420, w: 160, h: 240, style: 'stone' },
       ],
       movingPlatforms: [
         { id: 'mp1', x: 760, y: 390, w: 125, h: 24, axis: 'x', range: 170, speed: 1.55, phase: 0 },
@@ -412,6 +423,7 @@
         { id: 'hz1', type: 'pendulum', x: 920, y: 185, length: 165, amplitude: 0.72, speed: 1.9, phase: 0.5, radius: 18 },
         { id: 'hz2', type: 'patrolOrb', x: 1720, y: 438, range: 95, speed: 1.95, radius: 17 },
         { id: 'hz3', type: 'patrolOrb', x: 2450, y: 398, range: 65, speed: 1.75, radius: 16 },
+        { id: 'hz4', type: 'pendulum', x: 2900, y: 170, length: 155, amplitude: 0.72, speed: 2.0, phase: 0.3, radius: 18 },
       ],
       gates: [
         { id: 'g1', x: 1410, y: 280, w: 30, h: 130, openedBySwitch: 'sw1' },
@@ -437,6 +449,7 @@
       ],
       checkpoints: [
         { id: 'cp1', x: 1185, y: 362 },
+        { id: 'cp2', x: 2835, y: 342 },
       ],
       symbols: [
         { id: 's1', x: 890, y: 335 },
@@ -451,6 +464,11 @@
         { id: 'b5_2', groupId: 'bell_l5', x: 1235, y: 330, order: 2, unlocksGateIds: ['g_bells5'] },
         { id: 'b5_3', groupId: 'bell_l5', x: 1315, y: 330, order: 3, unlocksGateIds: ['g_bells5'] },
       ],
+      irisRings: [
+        { id: 'r5_1', groupId: 'ring_l5', x: 2720, y: 335, revealsIds: ['hb_ring5'] },
+        { id: 'r5_2', groupId: 'ring_l5', x: 2800, y: 305, revealsIds: ['hb_ring5'] },
+        { id: 'r5_3', groupId: 'ring_l5', x: 2880, y: 335, revealsIds: ['hb_ring5'] },
+      ],
     },
 
     // LEVEL 6: Brazier Gauntlet — Mid-level Iris bridge, high-risk Brazier Alcove, final vertical lift exit
@@ -459,10 +477,10 @@
       roman: 'VI',
       title: 'Brazier Gauntlet',
       subtitle: 'Cinder Walk',
-      worldWidth: 2750,
+      worldWidth: 3550,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
-      exit: { x: 2595, y: 350 },
+      exit: { x: 3410, y: 350 },
       platforms: [
         { id: 'p1', x: 0, y: 500, w: 420, h: 160, style: 'stone' },
         { id: 'p2', x: 520, y: 465, w: 360, h: 195, style: 'clay' },
@@ -474,17 +492,22 @@
         { id: 'p_sec', x: 1750, y: 280, w: 210, h: 24, style: 'clay' },
         { id: 'p_step', x: 1990, y: 355, w: 100, h: 22, style: 'clay' },
         { id: 'p_high1', x: 630, y: 345, w: 150, h: 22, style: 'clay' },
+        { id: 'p6', x: 3040, y: 420, w: 260, h: 240, style: 'clay' },
+        { id: 'p7', x: 3380, y: 430, w: 170, h: 230, style: 'stone' },
       ],
       movingPlatforms: [
         { id: 'mp1', x: 2095, y: 425, w: 100, h: 22, axis: 'y', range: 52, speed: 1.8 },
+        { id: 'mp2', x: 2845, y: 410, w: 120, h: 24, axis: 'x', range: 85, speed: 1.75, phase: 0.5 },
       ],
       hazards: [
         { id: 'hz1', type: 'patrolOrb', x: 700, y: 443, range: 120, speed: 2.1, phase: 0, radius: 17 },
         { id: 'hz2', type: 'emberSpike', x: 1160, y: 414, w: 62, h: 16 },
         { id: 'hz3', type: 'pendulum', x: 1860, y: 215, length: 165, amplitude: 0.78, speed: 2.35, phase: 1.1, radius: 19 },
+        { id: 'hz4', type: 'emberSpike', x: 3145, y: 404, w: 46, h: 16 },
       ],
       gates: [
         { id: 'g1', x: 2375, y: 300, w: 30, h: 130, openedBySwitch: 'sw1' },
+        { id: 'g_bells6', x: 3270, y: 290, w: 28, h: 130, openedByPuzzle: 'bell_l6' },
       ],
       switches: [
         { id: 'sw1', x: 1705, y: 428, targetGateId: 'g1' },
@@ -529,6 +552,10 @@
         { id: 'r6_2', groupId: 'ring_l6', x: 1165, y: 335, timeLimit: 7.5, revealsIds: ['hb_ring6'] },
         { id: 'r6_3', groupId: 'ring_l6', x: 1255, y: 355, timeLimit: 7.5, revealsIds: ['hb_ring6'] },
       ],
+      ceramicBells: [
+        { id: 'b6_1', groupId: 'bell_l6', x: 3110, y: 340, unlocksGateIds: ['g_bells6'] },
+        { id: 'b6_2', groupId: 'bell_l6', x: 3220, y: 340, unlocksGateIds: ['g_bells6'] },
+      ],
     },
 
     // LEVEL 7: Whispering Alcoves — Single Iris aligns TWO separated bridges + sunken cistern secret
@@ -537,10 +564,10 @@
       roman: 'VII',
       title: 'Whispering Alcoves',
       subtitle: 'Echoing Galleries',
-      worldWidth: 2800,
+      worldWidth: 3850,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
-      exit: { x: 2635, y: 330 },
+      exit: { x: 3705, y: 330 },
       platforms: [
         { id: 'p1', x: 0, y: 500, w: 390, h: 160, style: 'stone' },
         { id: 'p2', x: 495, y: 430, w: 190, h: 230, style: 'clay' },
@@ -552,15 +579,20 @@
         { id: 'hb2', x: 2390, y: 410, w: 140, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
         { id: 'p6', x: 2530, y: 410, w: 270, h: 250, style: 'clay' },
         { id: 'p_high1', x: 2120, y: 335, w: 115, h: 22, style: 'clay' },
+        { id: 'p7', x: 2890, y: 390, w: 290, h: 270, style: 'stone' },
+        { id: 'hb_ring7', x: 3395, y: 400, w: 85, h: 22, style: 'goldenBridge', hiddenUntilPuzzle: 'ring_l7' },
+        { id: 'p8', x: 3490, y: 410, w: 360, h: 250, style: 'clay' },
       ],
       movingPlatforms: [
         { id: 'mp1', x: 1750, y: 395, w: 130, h: 24, axis: 'x', range: 170, speed: 1.75 },
+        { id: 'mp2', x: 3280, y: 390, w: 120, h: 24, axis: 'x', range: 95, speed: 1.85, phase: 0.8 },
       ],
       hazards: [
         { id: 'hz1', type: 'emberSpike', x: 1500, y: 369, w: 54, h: 16 },
         { id: 'hz2', type: 'pendulum', x: 1875, y: 175, length: 165, amplitude: 0.78, speed: 2.3, phase: 0, radius: 18 },
         { id: 'hz3', type: 'patrolOrb', x: 2195, y: 408, range: 95, speed: 2.2, phase: Math.PI, radius: 17 },
         { id: 'hz4', type: 'patrolOrb', x: 1545, y: 363, range: 70, speed: 1.9, radius: 16 },
+        { id: 'hz5', type: 'pendulum', x: 3630, y: 175, length: 165, amplitude: 0.78, speed: 2.25, phase: 0.6, radius: 18 },
       ],
       gates: [
         { id: 'g1', x: 2280, y: 300, w: 30, h: 130, openedBySwitch: 'sw1' },
@@ -608,6 +640,11 @@
       updraftVents: [
         { id: 'v7_1', x: 1720, y: 480, w: 66, h: 210, alwaysOn: false, activatedBy: 'ch_l7' },
       ],
+      irisRings: [
+        { id: 'r7_1', groupId: 'ring_l7', x: 2945, y: 315, timeLimit: 7.5, revealsIds: ['hb_ring7'] },
+        { id: 'r7_2', groupId: 'ring_l7', x: 3035, y: 285, timeLimit: 7.5, revealsIds: ['hb_ring7'] },
+        { id: 'r7_3', groupId: 'ring_l7', x: 3125, y: 315, timeLimit: 7.5, revealsIds: ['hb_ring7'] },
+      ],
     },
 
     // LEVEL 8: Obsidian Foundry — Alternating out-of-phase twin rafts + dual-lock vault exit
@@ -616,10 +653,10 @@
       roman: 'VIII',
       title: 'Obsidian Foundry',
       subtitle: 'Molten Heart',
-      worldWidth: 2900,
+      worldWidth: 4150,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
-      exit: { x: 2740, y: 400 },
+      exit: { x: 4000, y: 400 },
       platforms: [
         { id: 'p1', x: 0, y: 500, w: 360, h: 160, style: 'stone' },
         { id: 'p2', x: 1035, y: 460, w: 350, h: 200, style: 'clay' },
@@ -630,6 +667,10 @@
         { id: 'p_sec', x: 1560, y: 290, w: 190, h: 24, style: 'clay' },
         { id: 'p_step', x: 1775, y: 365, w: 95, h: 22, style: 'clay' },
         { id: 'p_high1', x: 2330, y: 370, w: 125, h: 22, style: 'clay' },
+        { id: 'p5', x: 2990, y: 460, w: 380, h: 200, style: 'clay' },
+        { id: 'hb_ch8', x: 3415, y: 450, w: 130, h: 22, style: 'goldenBridge', hiddenUntilPuzzle: 'ch_l8' },
+        { id: 'p6', x: 3590, y: 460, w: 260, h: 200, style: 'stone' },
+        { id: 'p7', x: 3940, y: 480, w: 210, h: 180, style: 'stone' },
       ],
       movingPlatforms: [
         { id: 'mp1', x: 490, y: 465, w: 125, h: 24, axis: 'x', range: 105, speed: 1.85, phase: 0 },
@@ -640,6 +681,7 @@
         { id: 'hz2', type: 'pendulum', x: 1650, y: 205, length: 165, amplitude: 0.82, speed: 2.4, phase: 0.7, radius: 19 },
         { id: 'hz3', type: 'emberSpike', x: 2380, y: 464, w: 68, h: 16 },
         { id: 'hz4', type: 'emberSpike', x: 1650, y: 424, w: 48, h: 16 },
+        { id: 'hz5', type: 'patrolOrb', x: 3720, y: 438, range: 80, speed: 2.35, radius: 17 },
       ],
       gates: [
         { id: 'g_relic8', x: 2475, y: 350, w: 28, h: 130, openedByPuzzle: 'relic_l8' },
@@ -666,6 +708,7 @@
       checkpoints: [
         { id: 'cp1', x: 1085, y: 412 },
         { id: 'cp2', x: 1545, y: 392 },
+        { id: 'cp3', x: 3040, y: 412 },
       ],
       symbols: [
         { id: 's1', x: 715, y: 385 },
@@ -689,6 +732,18 @@
       relicPedestals: [
         { id: 'relic_l8', x: 2220, y: 480, label: 'Obsidian Core', unlocksGateIds: ['g_relic8'] },
       ],
+      energyChannels: [
+        {
+          id: 'ch_l8',
+          emitter: { x: 3025, y: 415, dir: 'right' },
+          mirrors: [
+            { id: 'm8_1', x: 3205, y: 415, initialState: 1 },
+            { id: 'm8_2', x: 3205, y: 310, initialState: 0 },
+          ],
+          receptor: { x: 3115, y: 310, radius: 22 },
+          revealsIds: ['hb_ch8'],
+        },
+      ],
     },
 
     // LEVEL 9: Celestial Dome — Skyward stepping-stone ascent, rhythmic upper rafts, starlit secret
@@ -697,10 +752,10 @@
       roman: 'IX',
       title: 'Celestial Dome',
       subtitle: 'Starlit Kiln',
-      worldWidth: 2950,
+      worldWidth: 4500,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
-      exit: { x: 2790, y: 240 },
+      exit: { x: 4350, y: 240 },
       platforms: [
         { id: 'p1', x: 0, y: 500, w: 360, h: 160, style: 'stone' },
         { id: 'p2', x: 460, y: 425, w: 200, h: 235, style: 'clay' },
@@ -714,16 +769,22 @@
         { id: 'p5', x: 2560, y: 320, w: 390, h: 340, style: 'stone' },
         { id: 'p_sky1', x: 1810, y: 240, w: 115, h: 22, style: 'clay' },
         { id: 'hb_ring9', x: 1315, y: 295, w: 90, h: 20, style: 'goldenBridge', hiddenUntilPuzzle: 'ring_l9' },
+        { id: 'p6', x: 3040, y: 350, w: 280, h: 310, style: 'clay' },
+        { id: 'p7', x: 3640, y: 320, w: 320, h: 340, style: 'stone' },
+        { id: 'hb_relic9', x: 4005, y: 315, w: 130, h: 22, style: 'goldenBridge', hiddenUntilPuzzle: 'relic_l9' },
+        { id: 'p8', x: 4180, y: 320, w: 320, h: 340, style: 'stone' },
       ],
       movingPlatforms: [
         { id: 'mp1', x: 1410, y: 320, w: 120, h: 24, axis: 'x', range: 155, speed: 1.95, phase: 0 },
         { id: 'mp2', x: 2100, y: 330, w: 120, h: 24, axis: 'y', range: 65, speed: 1.85, phase: 1.3 },
+        { id: 'mp3', x: 3435, y: 330, w: 120, h: 24, axis: 'x', range: 90, speed: 1.95, phase: 0.3 },
       ],
       hazards: [
         { id: 'hz1', type: 'pendulum', x: 1155, y: 125, length: 145, amplitude: 0.72, speed: 2.35, phase: 0, radius: 17 },
         { id: 'hz2', type: 'patrolOrb', x: 1865, y: 328, range: 105, speed: 2.45, radius: 17 },
         { id: 'hz3', type: 'emberSpike', x: 2635, y: 304, w: 52, h: 16 },
         { id: 'hz4', type: 'pendulum', x: 1870, y: 120, length: 145, amplitude: 0.7, speed: 2.15, phase: 1.1, radius: 17 },
+        { id: 'hz5', type: 'pendulum', x: 3800, y: 120, length: 145, amplitude: 0.72, speed: 2.3, phase: 0.4, radius: 18 },
       ],
       gates: [
         { id: 'g_bells9', x: 2645, y: 190, w: 30, h: 130, openedByPuzzle: 'bell_l9' },
@@ -759,6 +820,7 @@
       checkpoints: [
         { id: 'cp1', x: 1035, y: 252 },
         { id: 'cp2', x: 1750, y: 302 },
+        { id: 'cp3', x: 3685, y: 272 },
       ],
       symbols: [
         { id: 's1', x: 900, y: 270 },
@@ -779,6 +841,14 @@
         { id: 'b9_2', groupId: 'bell_l9', x: 1850, y: 215, order: 2, unlocksGateIds: ['g_bells9'] },
         { id: 'b9_3', groupId: 'bell_l9', x: 1950, y: 270, order: 3, unlocksGateIds: ['g_bells9'] },
       ],
+      relicShards: [
+        { id: 'rs9_1', pedestalId: 'relic_l9', x: 3180, y: 305 },
+        { id: 'rs9_2', pedestalId: 'relic_l9', x: 3495, y: 265 },
+        { id: 'rs9_3', pedestalId: 'relic_l9', x: 3790, y: 275 },
+      ],
+      relicPedestals: [
+        { id: 'relic_l9', x: 3910, y: 320, label: 'Starlight Relic', revealsIds: ['hb_relic9'] },
+      ],
     },
 
     // LEVEL 10: Heart of the Ancient Kiln — Grand finale combining all mechanics
@@ -787,10 +857,10 @@
       roman: 'X',
       title: 'Heart of the Kiln',
       subtitle: 'Grand Master Chamber',
-      worldWidth: 3150,
+      worldWidth: 4900,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
-      exit: { x: 2985, y: 360 },
+      exit: { x: 4750, y: 360 },
       platforms: [
         { id: 'p1', x: 0, y: 500, w: 380, h: 160, style: 'stone' },
         { id: 'p2', x: 485, y: 440, w: 280, h: 220, style: 'clay' },
@@ -801,10 +871,15 @@
         { id: 'hb2', x: 2285, y: 435, w: 225, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap2' },
         { id: 'p5', x: 2560, y: 440, w: 590, h: 220, style: 'stone' },
         { id: 'p_high1', x: 1960, y: 340, w: 135, h: 22, style: 'clay' },
+        { id: 'p6', x: 3240, y: 420, w: 340, h: 240, style: 'clay' },
+        { id: 'p7', x: 3905, y: 420, w: 380, h: 240, style: 'stone' },
+        { id: 'hb_ring10', x: 4330, y: 425, w: 135, h: 24, style: 'goldenBridge', hiddenUntilPuzzle: 'ring_l10' },
+        { id: 'p8', x: 4510, y: 440, w: 390, h: 220, style: 'stone' },
       ],
       movingPlatforms: [
         { id: 'mp1', x: 1500, y: 405, w: 125, h: 24, axis: 'x', range: 205, speed: 2.0, phase: 0 },
         { id: 'mp2', x: 1270, y: 335, w: 95, h: 22, axis: 'y', range: 52, speed: 1.7, phase: Math.PI * 0.5 },
+        { id: 'mp3', x: 3695, y: 400, w: 120, h: 24, axis: 'x', range: 95, speed: 2.05, phase: 0.4 },
       ],
       hazards: [
         { id: 'hz1', type: 'patrolOrb', x: 625, y: 418, range: 95, speed: 2.4, phase: 0, radius: 17 },
@@ -812,11 +887,14 @@
         { id: 'hz3', type: 'emberSpike', x: 2015, y: 439, w: 62, h: 16 },
         { id: 'hz4', type: 'patrolOrb', x: 2710, y: 418, range: 95, speed: 2.5, phase: 1.2, radius: 17 },
         { id: 'hz5', type: 'pendulum', x: 2680, y: 195, length: 165, amplitude: 0.75, speed: 2.25, phase: 0.4, radius: 18 },
+        { id: 'hz6', type: 'pendulum', x: 4095, y: 185, length: 165, amplitude: 0.78, speed: 2.35, phase: 0.9, radius: 18 },
+        { id: 'hz7', type: 'patrolOrb', x: 4655, y: 418, range: 85, speed: 2.5, radius: 17 },
       ],
       gates: [
         { id: 'g1', x: 1385, y: 295, w: 30, h: 130, openedBySwitch: 'sw1' },
         { id: 'g_relic10', x: 2790, y: 310, w: 30, h: 130, openedByPuzzle: 'relic_l10' },
         { id: 'g2', x: 2845, y: 310, w: 30, h: 130, openedByIris: 'ap2' },
+        { id: 'g_bells10', x: 4240, y: 290, w: 28, h: 130, openedByPuzzle: 'bell_l10' },
       ],
       switches: [
         { id: 'sw1', x: 1120, y: 413, targetGateId: 'g1' },
@@ -850,6 +928,7 @@
       checkpoints: [
         { id: 'cp1', x: 1175, y: 377 },
         { id: 'cp2', x: 1895, y: 407 },
+        { id: 'cp3', x: 3950, y: 372 },
       ],
       symbols: [
         { id: 's1', x: 912, y: 375 },
@@ -880,6 +959,17 @@
       ],
       relicPedestals: [
         { id: 'relic_l10', x: 2600, y: 440, label: 'Kiln Heart Relic', unlocksGateIds: ['g_relic10'] },
+      ],
+      ceramicBells: [
+        { id: 'b10_1', groupId: 'bell_l10', x: 3300, y: 340, order: 1, unlocksGateIds: ['g_bells10'] },
+        { id: 'b10_2', groupId: 'bell_l10', x: 3400, y: 315, order: 2, unlocksGateIds: ['g_bells10'] },
+        { id: 'b10_3', groupId: 'bell_l10', x: 3500, y: 340, order: 3, unlocksGateIds: ['g_bells10'] },
+      ],
+      irisRings: [
+        { id: 'r10_1', groupId: 'ring_l10', x: 3960, y: 340, timeLimit: 8.5, revealsIds: ['hb_ring10'] },
+        { id: 'r10_2', groupId: 'ring_l10', x: 4035, y: 300, timeLimit: 8.5, revealsIds: ['hb_ring10'] },
+        { id: 'r10_3', groupId: 'ring_l10', x: 4110, y: 300, timeLimit: 8.5, revealsIds: ['hb_ring10'] },
+        { id: 'r10_4', groupId: 'ring_l10', x: 4185, y: 340, timeLimit: 8.5, revealsIds: ['hb_ring10'] },
       ],
     },
   ];
