@@ -246,7 +246,10 @@
 
       if (state.scene === SCENES.PLAYING) {
         const ap = getActiveAperture();
-        if (ap && !ap.solved) {
+        if (hitId === 'powerAttack') {
+          state.controls.attack = true;
+          Platformer.triggerSpecialPower(state);
+        } else if (ap && !ap.solved) {
           if (hitId === 'irisDial') {
             const dial = state.ui.controls.irisDial;
             state.ui.activeDragId = 'irisDial';
@@ -258,9 +261,6 @@
             applyFocusSliderDrag(pt.x);
             updateCursor('focusSlider');
           }
-        } else if (hitId === 'powerAttack') {
-          state.controls.attack = true;
-          Platformer.triggerSpecialPower(state);
         }
       }
     }

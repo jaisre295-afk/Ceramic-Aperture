@@ -1759,6 +1759,48 @@
       ctx.restore();
     }
 
+    // Smooth skin-tinted motion trail during fast runs & aerial arcs
+    if (player.motionTrail && player.motionTrail.length > 0) {
+      ctx.save();
+      for (let i = 0; i < player.motionTrail.length; i += 1) {
+        const pt = player.motionTrail[i];
+        const frac = 1 - clamp(pt.life / 0.16, 0, 1);
+        ctx.globalAlpha = frac * 0.24;
+        ctx.fillStyle = colors.light;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, r * (0.45 + frac * 0.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Crisp expanding landing shockwave ripple
+    if (player.landTimer > 0) {
+      const lp = 1 - clamp(player.landTimer / 0.26, 0, 1);
+      const impactScale = 0.75 + (player.landImpact || 0.4) * 0.55;
+      ctx.save();
+      ctx.globalAlpha = (1 - lp) * 0.55;
+      ctx.strokeStyle = colors.accent;
+      ctx.lineWidth = 2.2 * (1 - lp * 0.5);
+      ctx.beginPath();
+      ctx.ellipse(player.x, player.y + r, r * (0.7 + lp * 1.15) * impactScale, 4.5 + lp * 2.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subtle jump launch ring beneath orb
+    if (player.jumpFlashTimer > 0) {
+      const jp = 1 - clamp(player.jumpFlashTimer / 0.22, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = (1 - jp) * 0.6;
+      ctx.strokeStyle = '#ffe49e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(player.x, player.y + r * 0.85, r * (0.55 + jp * 0.8), 4 + jp * 2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Subtle sprint speed lines behind runner
     if (player.grounded && runBlend > 0.55) {
       ctx.save();

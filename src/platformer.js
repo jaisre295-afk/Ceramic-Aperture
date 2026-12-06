@@ -7,9 +7,9 @@
   const CeramicAperture = (window.CeramicAperture = window.CeramicAperture || {});
 
   const GRAVITY = 1550;
-  const MOVE_ACCEL = 2250;
-  const AIR_ACCEL = 1550;
-  const GROUND_FRICTION = 1950;
+  const MOVE_ACCEL = 2450;
+  const AIR_ACCEL = 1850;
+  const GROUND_FRICTION = 2350;
   const MAX_SPEED = 320;
   const JUMP_VEL = -630;
   const PLAYER_RADIUS = 18;
@@ -369,7 +369,11 @@
         jumpBlend: 0,
         fallBlend: 0,
         landTimer: 0,
+        landImpact: 0,
+        jumpFlashTimer: 0,
         rollTrailTimer: 0,
+        motionTrail: [],
+        motionTrailTimer: 0,
         powerCooldown: 0,
         powerMaxCooldown: 0,
         holdFireTimer: 0,
@@ -567,6 +571,9 @@
     p.jumpBufferTimer = 0;
     p.squashX = 0.8;
     p.squashY = 1.2;
+    p.landTimer = 0;
+    p.jumpFlashTimer = 0;
+    p.motionTrail.length = 0;
     p.respawnFlash = 0.65;
     p.hurtInvuln = 1.0;
     p.damageFlash = 0;
@@ -1710,7 +1717,7 @@
 
   function queueJump(world) {
     if (!world || world.levelComplete) return;
-    world.player.jumpBufferTimer = 0.13;
+    world.player.jumpBufferTimer = 0.15;
   }
 
   function releaseJump(world) {
@@ -1731,9 +1738,10 @@
     if (!skin) return false;
 
     const p = world.player;
-    // Continuous attack: no cooldown lockouts
+    // Continuous attack: no cooldown lockouts, prevent instant frame-2 double fire
     p.powerCooldown = 0;
     p.powerMaxCooldown = 0;
+    p.holdFireTimer = 0.18;
     p.attackAnimTimer = 0.24;
     p.attackSkinId = skin.id;
 
@@ -1957,7 +1965,9 @@
     const dir = (ctrl.right ? 1 : 0) - (ctrl.left ? 1 : 0);
     if (dir !== 0) {
       p.facing = dir;
-      const accel = p.grounded ? MOVE_ACCEL : AIR_ACCEL;
+      const isReversing = p.vx * dir < 0;
+      const baseAccel = p.grounded ? MOVE_ACCEL : AIR_ACCEL;
+      const accel = isReversing ? baseAccel * (p.grounded ? 2.05 : 1.75) : baseAccel;
       p.vx = clamp(p.vx + dir * accel * dt, -MAX_SPEED, MAX_SPEED);
     } else if (p.grounded) {
       if (Math.abs(p.vx) <= GROUND_FRICTION * dt) {
@@ -1967,10 +1977,10 @@
       }
     } else {
       // Gentle air drag
-      p.vx *= Math.exp(-1.5 * dt);
+      p.vx *= Math.exp(-1.75 * dt);
     }
 
-    p.coyoteTimer = p.grounded ? 0.11 : Math.max(0, p.coyoteTimer - dt);
+    p.coyoteTimer = p.grounded ? 0.13 : Math.max(0, p.coyoteTimer - dt);
     p.jumpBufferTimer = Math.max(0, p.jumpBufferTimer - dt);
 
     if (p.jumpBufferTimer > 0 && p.coyoteTimer > 0) {
@@ -1978,10 +1988,11 @@
       p.grounded = false;
       p.coyoteTimer = 0;
       p.jumpBufferTimer = 0;
-      p.squashX = 0.8;
-      p.squashY = 1.24;
+      p.squashX = 0.78;
+      p.squashY = 1.26;
+      p.jumpFlashTimer = 0.22;
       spawnFx(world, p.x, p.y + p.radius - 2, 6, 'rgba(255, 228, 164, 0.85)', 0.55, 'dust');
-      spawnFx(world, p.x, p.y + p.radius - 4, 4, '#ffe49e', 0.55, 'sparkle');
+      spawnFx(world, p.x, p.y + p.radius - 4, 5, '#ffe49e', 0.6, 'sparkle');
       if (Audio) Audio.playJump();
     }
 
@@ -1989,7 +2000,8 @@
       // Gentle ground-stick without pushing deeply into flat platform seams
       p.vy = Math.min(20, p.vy + GRAVITY * dt);
     } else {
-      p.vy = Math.min(980, p.vy + GRAVITY * dt);
+      const gravScale = Math.abs(p.vy) < 95 ? 0.82 : p.vy > 65 ? 1.12 : 1.0;
+      p.vy = Math.min(980, p.vy + GRAVITY * gravScale * dt);
     }
 
     // Active Updraft Vents lift player smoothly upward
@@ -2029,17 +2041,21 @@
 
     if (landedThisFrame) {
       const impact = clamp((prevVy - 180) / 560, 0.25, 1);
-      p.squashX = 1 + 0.26 * impact;
-      p.squashY = 1 - 0.23 * impact;
+      p.squashX = 1 + 0.28 * impact;
+      p.squashY = 1 - 0.24 * impact;
       p.landTimer = 0.26;
-      spawnFx(world, p.x, p.y + p.radius - 2, Math.round(5 + impact * 5), 'rgba(182, 214, 212, 0.9)', 0.55, 'dust');
+      p.landImpact = impact;
+      spawnFx(world, p.x, p.y + p.radius - 2, Math.round(5 + impact * 6), 'rgba(182, 214, 212, 0.9)', 0.58, 'dust');
+      if (impact > 0.6) {
+        spawnFx(world, p.x, p.y + p.radius - 2, 4, '#ffe49e', 0.5, 'sparkle');
+      }
     }
 
     // Smooth rolling angular velocity & continuous animation state blending (zero physics impact)
     const targetRollVel = p.grounded
       ? (p.x - prevX - platformDx) / (p.radius * Math.max(dt, 0.001))
       : (p.vx * 0.78) / p.radius;
-    const rollDamp = 1 - Math.exp(-14 * dt);
+    const rollDamp = 1 - Math.exp(-16 * dt);
     p.rollVel = (p.rollVel || 0) + (targetRollVel - (p.rollVel || 0)) * rollDamp;
     p.rollAngle += p.rollVel * dt;
 
@@ -2058,7 +2074,7 @@
       p.rollTrailTimer = 0;
     }
 
-    const animDamp = 1 - Math.exp(-13 * dt);
+    const animDamp = 1 - Math.exp(-16 * dt);
     const targetRun = p.grounded ? clamp(Math.abs(p.vx) / MAX_SPEED, 0, 1) : 0;
     const targetJump = !p.grounded && p.vy < -30 ? clamp(-p.vy / 520, 0.25, 1) : 0;
     const targetFall = !p.grounded && p.vy > 40 ? clamp(p.vy / 640, 0.25, 1) : 0;
@@ -2068,6 +2084,29 @@
     p.fallBlend = (p.fallBlend || 0) + (targetFall - (p.fallBlend || 0)) * animDamp;
     if (p.landTimer > 0) {
       p.landTimer = Math.max(0, p.landTimer - dt);
+    }
+    if (p.jumpFlashTimer > 0) {
+      p.jumpFlashTimer = Math.max(0, p.jumpFlashTimer - dt);
+    }
+
+    // Smooth fading motion trail during fast runs or aerial arcs
+    if (p.motionTrail) {
+      for (let i = p.motionTrail.length - 1; i >= 0; i -= 1) {
+        p.motionTrail[i].life += dt;
+        if (p.motionTrail[i].life >= 0.16) {
+          p.motionTrail.splice(i, 1);
+        }
+      }
+      if (Math.abs(p.vx) > 190 || (!p.grounded && Math.abs(p.vy) > 220)) {
+        p.motionTrailTimer -= dt;
+        if (p.motionTrailTimer <= 0) {
+          p.motionTrailTimer = 0.028;
+          p.motionTrail.push({ x: p.x, y: p.y, life: 0 });
+          if (p.motionTrail.length > 6) p.motionTrail.shift();
+        }
+      } else {
+        p.motionTrailTimer = 0;
+      }
     }
 
     p.squashX += (1 - p.squashX) * animDamp;
