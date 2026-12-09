@@ -2551,202 +2551,326 @@
     ctx.restore();
   }
 
-  function drawCartoonMonster(ctx, h, time, theme) {
+  function getBiomeMonsterPalette(biome) {
+    if (biome === 'forest') {
+      return { hi: '#86efac', mid: '#235c3e', dark: '#0d261a', accent: '#4ade80', eye: '#d9f99d', glow: '#5ef296' };
+    }
+    if (biome === 'crystal') {
+      return { hi: '#cffafe', mid: '#1f648a', dark: '#0a253d', accent: '#67e8f9', eye: '#e0f7ff', glow: '#38bdf8' };
+    }
+    if (biome === 'ruins') {
+      return { hi: '#fcd34d', mid: '#8c4e24', dark: '#381908', accent: '#fbbf24', eye: '#fef08a', glow: '#f59e0b' };
+    }
+    if (biome === 'celestial') {
+      return { hi: '#e9d5ff', mid: '#3b2870', dark: '#130b2e', accent: '#fde047', eye: '#fef9c3', glow: '#c084fc' };
+    }
+    return { hi: '#fdba74', mid: '#52221c', dark: '#1c0909', accent: '#ff7b3b', eye: '#fde047', glow: '#ef4444' };
+  }
+
+  function drawCeramicMonster(ctx, h, time, theme) {
     const r = h.radius;
     const isFrozen = (h.frozenTimer || 0) > 0;
     const facing = h.facing || 1;
     const t = h.enemyTime || time;
     const activeTheme = theme || CHAMBER_THEMES[0];
+    const biome = activeTheme.biome || 'forest';
+    const pal = getBiomeMonsterPalette(biome);
+    const windup = h.attackWindup || 0;
 
     ctx.save();
     ctx.translate(h.curX, h.curY);
 
     if (h.monsterType === 'kilnHopper') {
-      // Monster 1: Celadon Urn Hopper (glazed ceramic amphora with golden collar & kintsugi seam)
+      // Ancient Leaping Sentinel: angular stoneware monolith with articulated piston legs & biome crest
       const charge = h.hopCharge || 0;
       const hopStretch = Math.abs(h.vy || 0) > 30
-        ? 1.14
+        ? 1.15
         : charge > 0
-          ? 1 - charge * 0.22
-          : 1 + Math.sin(t * 5) * 0.035;
-      ctx.translate(0, charge * 4);
-      ctx.scale((1 / Math.sqrt(hopStretch)) * facing, hopStretch);
-      const grad = ctx.createRadialGradient(-4, -5, 2, 0, 0, r);
-      grad.addColorStop(0, isFrozen ? '#e0f7ff' : activeTheme.irisAccent);
-      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : activeTheme.stoneTop);
-      grad.addColorStop(1, isFrozen ? '#0c4a6e' : activeTheme.stoneBot);
-      ctx.fillStyle = h.hitFlash > 0 ? '#ffffff' : grad;
-      ctx.beginPath();
-      ctx.arc(0, 2, r * 0.92, Math.PI, 0);
-      ctx.quadraticCurveTo(r, r * 0.95, 0, r * 0.95);
-      ctx.quadraticCurveTo(-r, r * 0.95, -r * 0.92, 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = PALETTE.inkStroke;
-      ctx.stroke();
+          ? 1 - charge * 0.24
+          : 1 + Math.sin(t * 4.5) * 0.03;
 
-      // Golden ceramic rim collar & kintsugi seam (tinted to chamber theme)
-      ctx.strokeStyle = isFrozen ? '#bae6fd' : activeTheme.irisAccent;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.68, -r * 0.42);
-      ctx.quadraticCurveTo(0, -r * 0.28, r * 0.68, -r * 0.42);
-      ctx.stroke();
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.3, r * 0.2);
-      ctx.lineTo(-r * 0.08, r * 0.48);
-      ctx.lineTo(r * 0.14, r * 0.65);
-      ctx.stroke();
-
-      // Ceramic urn ear handles + biome-specific crown detail
-      const biome = activeTheme.biome || 'forest';
-      ctx.fillStyle = isFrozen ? '#bae6fd' : activeTheme.irisAccent;
-      ctx.beginPath();
-      ctx.arc(-r * 0.58, -r * 0.62, 4.5, 0, Math.PI * 2);
-      ctx.arc(r * 0.58, -r * 0.62, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = PALETTE.inkStroke;
-      ctx.stroke();
-
-      if (!isFrozen) {
-        if (biome === 'forest') {
-          ctx.fillStyle = '#7cf09a';
-          ctx.beginPath();
-          ctx.ellipse(0, -r * 0.95, 6, 3.2, -0.35, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        } else if (biome === 'crystal') {
-          ctx.fillStyle = '#a5f3fc';
-          ctx.beginPath();
-          ctx.moveTo(-4, -r * 0.72);
-          ctx.lineTo(0, -r * 1.28);
-          ctx.lineTo(4, -r * 0.72);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        } else if (biome === 'celestial') {
-          ctx.strokeStyle = '#ffe58f';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.ellipse(0, -r * 1.05, r * 0.52, r * 0.16, 0, 0, Math.PI * 2);
-          ctx.stroke();
-        }
+      if (charge > 0.05 && !isFrozen) {
+        ctx.strokeStyle = pal.glow;
+        ctx.globalAlpha = 0.35 + charge * 0.55;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.92, r * (0.9 + charge * 0.45), 4.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
       }
 
-      // Expressive wide eyes
-      ctx.fillStyle = '#fffdf7';
-      ctx.beginPath();
-      ctx.arc(4, -2, 4.4, 0, Math.PI * 2);
-      ctx.arc(-5, -2, 4.0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#07171b';
-      ctx.beginPath();
-      ctx.arc(5.2, -2, 2.0, 0, Math.PI * 2);
-      ctx.arc(-3.8, -2, 1.9, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (h.monsterType === 'cinderImp') {
-      // Monster 2: Biome-matched Ceramic Sprite (fired vessel with glowing core & horns)
-      const biome = activeTheme.biome || 'forest';
-      const impColors = biome === 'forest'
-        ? { hi: '#a7f3d0', mid: '#3a9164', dark: '#153d29', core: '#c8ffd4', horn: '#9af0b0' }
-        : biome === 'crystal'
-          ? { hi: '#e0f7ff', mid: '#3898c8', dark: '#133a5c', core: '#bae6fd', horn: '#a5f3fc' }
-          : biome === 'ruins'
-            ? { hi: '#fde68a', mid: '#c98042', dark: '#542a12', core: '#ffe58c', horn: '#f4c272' }
-            : biome === 'celestial'
-              ? { hi: '#e9d5ff', mid: '#6e52bf', dark: '#271a52', core: '#ffe58f', horn: '#ffe58f' }
-              : { hi: '#ffb076', mid: '#d64532', dark: '#571216', core: '#ff9f43', horn: '#ffe082' };
+      ctx.translate(0, charge * 4.5);
+      ctx.scale((1 / Math.sqrt(hopStretch)) * facing, hopStretch);
 
-      const tilt = Math.sin(t * 6) * 0.06;
-      ctx.scale(facing, 1);
-      ctx.rotate(tilt);
-      const grad = ctx.createRadialGradient(-4, -4, 2, 0, 0, r);
-      grad.addColorStop(0, isFrozen ? '#e0f7ff' : impColors.hi);
-      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : impColors.mid);
-      grad.addColorStop(1, isFrozen ? '#0c4a6e' : impColors.dark);
-      ctx.fillStyle = h.hitFlash > 0 ? '#ffffff' : grad;
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 2.2;
+      // Articulated stone piston legs
+      ctx.fillStyle = isFrozen ? '#0c4a6e' : pal.dark;
       ctx.strokeStyle = PALETTE.inkStroke;
-      ctx.stroke();
-
-      // Glowing kiln ember chest slit
-      ctx.fillStyle = isFrozen ? '#7dd3fc' : (h.wasChasing ? '#fff08a' : impColors.core);
-      ctx.beginPath();
-      ctx.ellipse(2, 6, 5.5, 2.4, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Twin sculpted biome horns / ears
-      ctx.fillStyle = isFrozen ? '#bae6fd' : impColors.horn;
+      ctx.lineWidth = 1.8;
       for (let side = -1; side <= 1; side += 2) {
         ctx.beginPath();
-        ctx.moveTo(side * 6, -r * 0.72);
-        ctx.quadraticCurveTo(side * 15, -r * 1.45, side * 3, -r * 1.15);
+        ctx.moveTo(side * r * 0.45, r * 0.35);
+        ctx.lineTo(side * r * 0.85, r * 0.62);
+        ctx.lineTo(side * r * 0.62, r * 0.96);
+        ctx.lineTo(side * r * 0.32, r * 0.96);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
       }
 
-      // Glowing eyes
-      ctx.fillStyle = '#fff5b0';
-      ctx.beginPath();
-      ctx.arc(6, -3, 3.6, 0, Math.PI * 2);
-      ctx.arc(-2, -3, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#240808';
-      ctx.beginPath();
-      ctx.arc(7, -3, 1.6, 0, Math.PI * 2);
-      ctx.arc(-1, -3, 1.5, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      // Monster 3: Stoneware Dome Beetle (cobalt-glazed carapace with golden crest)
-      ctx.scale(facing, 1);
-      const grad = ctx.createLinearGradient(0, -r, 0, r);
-      grad.addColorStop(0, isFrozen ? '#bae6fd' : activeTheme.irisAccent);
-      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : activeTheme.stoneTop);
-      grad.addColorStop(1, isFrozen ? '#0c4a6e' : activeTheme.stoneBot);
+      // Faceted monolith torso
+      const grad = ctx.createLinearGradient(-r, -r, r, r);
+      grad.addColorStop(0, isFrozen ? '#e0f7ff' : pal.hi);
+      grad.addColorStop(0.5, isFrozen ? '#38bdf8' : pal.mid);
+      grad.addColorStop(1, isFrozen ? '#0c4a6e' : pal.dark);
       ctx.fillStyle = h.hitFlash > 0 ? '#ffffff' : grad;
       ctx.beginPath();
-      ctx.arc(0, 3, r * 0.98, Math.PI, 0);
-      ctx.lineTo(r * 0.98, r * 0.75);
-      ctx.lineTo(-r * 0.98, r * 0.75);
+      ctx.moveTo(-r * 0.52, -r * 0.92);
+      ctx.lineTo(r * 0.58, -r * 0.92);
+      ctx.lineTo(r * 0.88, -r * 0.15);
+      ctx.lineTo(r * 0.62, r * 0.78);
+      ctx.lineTo(-r * 0.65, r * 0.78);
+      ctx.lineTo(-r * 0.88, -r * 0.15);
       ctx.closePath();
       ctx.fill();
       ctx.lineWidth = 2.2;
       ctx.strokeStyle = PALETTE.inkStroke;
       ctx.stroke();
 
-      // Segmented ceramic shell trim & chamber-tinted dorsal horn
-      ctx.strokeStyle = isFrozen ? '#e0f7ff' : activeTheme.irisAccent;
+      // Kintsugi/engraved armor seams
+      ctx.strokeStyle = isFrozen ? '#bae6fd' : pal.accent;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.56, -r * 0.42);
+      ctx.lineTo(0, -r * 0.25);
+      ctx.lineTo(r * 0.62, -r * 0.42);
+      ctx.moveTo(-r * 0.25, r * 0.1);
+      ctx.lineTo(-r * 0.05, r * 0.42);
+      ctx.lineTo(r * 0.22, r * 0.66);
+      ctx.stroke();
+
+      // Biome-specific intimidating crown
+      ctx.fillStyle = isFrozen ? '#bae6fd' : pal.accent;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.lineWidth = 1.6;
+      if (biome === 'forest') {
+        for (let s = -1; s <= 1; s += 2) {
+          ctx.beginPath();
+          ctx.moveTo(s * r * 0.25, -r * 0.9);
+          ctx.lineTo(s * r * 0.68, -r * 1.42);
+          ctx.lineTo(s * r * 0.45, -r * 0.82);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (biome === 'crystal') {
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.35, -r * 0.88);
+        ctx.lineTo(0, -r * 1.55);
+        ctx.lineTo(r * 0.35, -r * 0.88);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (biome === 'ruins') {
+        for (let s = -1; s <= 1; s += 2) {
+          ctx.beginPath();
+          ctx.moveTo(s * r * 0.2, -r * 0.9);
+          ctx.lineTo(s * r * 0.48, -r * 1.48);
+          ctx.lineTo(s * r * 0.52, -r * 0.85);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (biome === 'foundry') {
+        ctx.fillRect(-r * 0.38, -r * 1.24, r * 0.76, r * 0.34);
+        ctx.strokeRect(-r * 0.38, -r * 1.24, r * 0.76, r * 0.34);
+      } else {
+        ctx.strokeStyle = isFrozen ? '#bae6fd' : '#fde047';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 1.18, r * 0.6, r * 0.16, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Menacing angular visor slit
+      ctx.fillStyle = '#09090b';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.42, -r * 0.18);
+      ctx.lineTo(r * 0.58, -r * 0.26);
+      ctx.lineTo(r * 0.48, -r * 0.04);
+      ctx.lineTo(-r * 0.38, -r * 0.02);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = isFrozen ? '#bae6fd' : (charge > 0.2 ? '#ffffff' : pal.eye);
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.15);
+      ctx.lineTo(r * 0.48, -r * 0.21);
+      ctx.lineTo(r * 0.4, -r * 0.08);
+      ctx.lineTo(0, -r * 0.06);
+      ctx.closePath();
+      ctx.fill();
+    } else if (h.monsterType === 'cinderImp') {
+      // Ancient Ranged/Lunge Stalker: carved ceremonial war-mask & hovering shard mantle
+      const tilt = Math.sin(t * 5.2) * 0.07 + windup * 0.12;
+      ctx.scale(facing, 1);
+      ctx.rotate(tilt);
+
+      // Tattered ceramic mantle / floating wing shards behind mask
+      ctx.fillStyle = isFrozen ? '#0c4a6e' : pal.dark;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.65, -r * 0.2);
+      ctx.lineTo(-r * 1.15, r * 0.45);
+      ctx.lineTo(-r * 0.4, r * 0.95);
+      ctx.lineTo(0, r * 0.68);
+      ctx.lineTo(r * 0.48, r * 0.95);
+      ctx.lineTo(r * 0.72, r * 0.15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Angular carved war mask
+      const grad = ctx.createLinearGradient(-r, -r, r, r);
+      grad.addColorStop(0, isFrozen ? '#e0f7ff' : pal.hi);
+      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : pal.mid);
+      grad.addColorStop(1, isFrozen ? '#0c4a6e' : pal.dark);
+      ctx.fillStyle = h.hitFlash > 0 ? '#ffffff' : grad;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.95);
+      ctx.lineTo(r * 0.85, -r * 0.35);
+      ctx.lineTo(r * 0.68, r * 0.48);
+      ctx.lineTo(0, r * 0.88);
+      ctx.lineTo(-r * 0.72, r * 0.48);
+      ctx.lineTo(-r * 0.85, -r * 0.35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
+
+      // Glowing chest/core rune diamond
+      ctx.fillStyle = isFrozen ? '#7dd3fc' : (windup > 0 || h.wasChasing ? '#ffffff' : pal.glow);
+      ctx.beginPath();
+      ctx.moveTo(r * 0.1, r * 0.2);
+      ctx.lineTo(r * 0.34, r * 0.42);
+      ctx.lineTo(r * 0.1, r * 0.64);
+      ctx.lineTo(-r * 0.14, r * 0.42);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sharp biome horns / crown blades
+      ctx.fillStyle = isFrozen ? '#bae6fd' : pal.accent;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.lineWidth = 1.6;
+      for (let side = -1; side <= 1; side += 2) {
+        ctx.beginPath();
+        ctx.moveTo(side * r * 0.35, -r * 0.68);
+        ctx.lineTo(side * r * 0.98, -r * 1.48);
+        ctx.lineTo(side * r * 0.18, -r * 0.96);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      if (biome === 'celestial') {
+        // Floating seraphic halo arc
+        ctx.strokeStyle = isFrozen ? '#bae6fd' : '#fde047';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.15, r * 1.15, -Math.PI * 0.82, -Math.PI * 0.18);
+        ctx.stroke();
+      }
+
+      // Piercing slanted eye slits
+      ctx.fillStyle = isFrozen ? '#e0f7ff' : pal.eye;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.16, -r * 0.18);
+      ctx.lineTo(r * 0.62, -r * 0.32);
+      ctx.lineTo(r * 0.52, -r * 0.08);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.06, -r * 0.18);
+      ctx.lineTo(-r * 0.46, -r * 0.3);
+      ctx.lineTo(-r * 0.36, -r * 0.08);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ranged bolt charging telegraph sigil
+      if (windup > 0.05 && !isFrozen) {
+        ctx.strokeStyle = pal.glow;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.45 + windup * 0.55;
+        ctx.beginPath();
+        ctx.arc(r * 0.95, 0, 5 + windup * 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(r * 0.95, 0, 2.5 + windup * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    } else {
+      // Heavy Armored Juggernaut: angular plated ceramic bastion with battering horn & mechanical treads
+      ctx.scale(facing, 1);
+      const isCharging = (h.chargeTimer || 0) > 0;
+      const step = (h.turnPause || 0) > 0 ? 0 : Math.sin(t * (isCharging ? 18 : 9)) * 3.5;
+
+      // Armored mechanical treads
+      ctx.fillStyle = isFrozen ? '#0c4a6e' : pal.dark;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(-r * 0.78 + step * 0.5, r * 0.62, r * 0.58, r * 0.34);
+      ctx.strokeRect(-r * 0.78 + step * 0.5, r * 0.62, r * 0.58, r * 0.34);
+      ctx.fillRect(r * 0.18 - step * 0.5, r * 0.62, r * 0.58, r * 0.34);
+      ctx.strokeRect(r * 0.18 - step * 0.5, r * 0.62, r * 0.58, r * 0.34);
+
+      // Sloped armored carapace
+      const grad = ctx.createLinearGradient(0, -r, 0, r);
+      grad.addColorStop(0, isFrozen ? '#bae6fd' : pal.hi);
+      grad.addColorStop(0.55, isFrozen ? '#38bdf8' : pal.mid);
+      grad.addColorStop(1, isFrozen ? '#0c4a6e' : pal.dark);
+      ctx.fillStyle = h.hitFlash > 0 ? '#ffffff' : grad;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.95, r * 0.68);
+      ctx.lineTo(-r * 0.85, -r * 0.32);
+      ctx.lineTo(-r * 0.25, -r * 0.88);
+      ctx.lineTo(r * 0.52, -r * 0.78);
+      ctx.lineTo(r * 0.98, r * 0.05);
+      ctx.lineTo(r * 0.92, r * 0.68);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = 2.3;
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.stroke();
+
+      // Layered dorsal armor ribs & heavy battering ram horn
+      ctx.strokeStyle = isFrozen ? '#e0f7ff' : pal.accent;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(-r * 0.9, r * 0.42);
-      ctx.lineTo(r * 0.9, r * 0.42);
-      ctx.stroke();
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(r * 0.75, 0);
-      ctx.quadraticCurveTo(r * 1.25, -8, r * 1.15, -15);
+      ctx.moveTo(-r * 0.86, r * 0.25);
+      ctx.lineTo(r * 0.92, r * 0.25);
+      ctx.moveTo(-r * 0.32, -r * 0.82);
+      ctx.lineTo(-r * 0.42, r * 0.25);
+      ctx.moveTo(r * 0.15, -r * 0.8);
+      ctx.lineTo(r * 0.22, r * 0.25);
       ctx.stroke();
 
-      // Scuttling little feet (pause cleanly when turning at edges)
-      const step = (h.turnPause || 0) > 0 ? 0 : Math.sin(t * 11) * 3;
-      ctx.fillStyle = '#ffe09e';
+      ctx.fillStyle = isFrozen ? '#bae6fd' : (windup > 0 || isCharging ? '#ffffff' : pal.accent);
+      ctx.strokeStyle = PALETTE.inkStroke;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(-8 + step, r * 0.85, 3.5, 0, Math.PI * 2);
-      ctx.arc(6 - step, r * 0.85, 3.5, 0, Math.PI * 2);
+      ctx.moveTo(r * 0.72, -r * 0.15);
+      ctx.lineTo(r * 1.38, -r * 0.48);
+      ctx.lineTo(r * 0.92, r * 0.14);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
 
-      // Lantern visor eye
-      ctx.fillStyle = '#ffe58c';
-      ctx.beginPath();
-      ctx.arc(7, -2, 3.5, 0, Math.PI * 2);
-      ctx.fill();
+      // Narrow glowing helmet visor slit
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(r * 0.25, -r * 0.34, r * 0.55, r * 0.22);
+      ctx.fillStyle = isFrozen ? '#e0f7ff' : (windup > 0 || isCharging ? '#ffffff' : pal.eye);
+      ctx.fillRect(r * 0.32, -r * 0.28, r * 0.42, r * 0.1);
     }
 
     ctx.restore();
@@ -2754,17 +2878,23 @@
     if (h.isMiniBoss) {
       ctx.save();
       ctx.translate(h.curX, h.curY);
-      ctx.strokeStyle = 'rgba(255, 224, 130, 0.72)';
+      ctx.strokeStyle = pal.accent;
+      ctx.globalAlpha = 0.78;
       ctx.lineWidth = 2;
-      ctx.setLineDash([5, 4]);
+      ctx.setLineDash([6, 4]);
       ctx.beginPath();
-      ctx.arc(0, 0, r + 6, time * 1.4, time * 1.4 + Math.PI * 2);
+      ctx.arc(0, 0, r + 7, time * 1.5, time * 1.5 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([3, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 12, -time * 1.1, -time * 1.1 + Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = '#ffe58c';
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = pal.eye;
       ctx.font = 'bold 10px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(h.name.toUpperCase(), 0, -r - 22);
+      ctx.fillText(h.name.toUpperCase(), 0, -r - 24);
       ctx.restore();
     }
 
@@ -2838,28 +2968,59 @@
     if (!boss || boss.defeated) return;
     const r = boss.radius;
     const isChilled = (boss.frozenTimer || 0) > 0;
+    const isDying = (boss.dyingTimer || 0) > 0;
+    const isPhaseTwo = !isDying && boss.hp <= boss.maxHp * 0.5;
     const colors = boss.colors;
 
     ctx.save();
-    ctx.translate(boss.x, boss.y);
+    const shakeX = isDying ? Math.sin(time * 65) * 4.5 : 0;
+    const shakeY = isDying ? Math.cos(time * 55) * 3.5 : 0;
+    ctx.translate(boss.x + shakeX, boss.y + shakeY);
 
-    // Boss mystical aura
-    const aura = ctx.createRadialGradient(0, 0, r * 0.35, 0, 0, r * 1.9);
-    aura.addColorStop(0, isChilled ? 'rgba(125, 211, 252, 0.45)' : `${colors.accent}44`);
+    if (isDying) {
+      const dp = 1 - clamp(boss.dyingTimer / 1.15, 0, 1);
+      ctx.globalAlpha = clamp(1 - dp * 0.65, 0.25, 1);
+      ctx.strokeStyle = 'rgba(255, 228, 158, 0.85)';
+      ctx.lineWidth = 2.6;
+      for (let ray = 0; ray < 8; ray += 1) {
+        const ra = time * 2.5 + (ray / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ra) * r * 0.6, Math.sin(ra) * r * 0.6);
+        ctx.lineTo(Math.cos(ra) * (r * (1.2 + dp * 1.4)), Math.sin(ra) * (r * (1.2 + dp * 1.4)));
+        ctx.stroke();
+      }
+    }
+
+    // Boss mystical aura (intensifies in Phase 2)
+    const aura = ctx.createRadialGradient(0, 0, r * 0.35, 0, 0, r * (isPhaseTwo ? 2.15 : 1.9));
+    aura.addColorStop(0, isChilled ? 'rgba(125, 211, 252, 0.45)' : isPhaseTwo ? 'rgba(255, 110, 64, 0.42)' : `${colors.accent}44`);
     aura.addColorStop(1, 'rgba(5, 16, 19, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * (isPhaseTwo ? 2.15 : 1.9), 0, Math.PI * 2);
     ctx.fill();
 
-    // Clear shot wind-up telegraph ring before boss fires
-    if ((boss.telegraphTimer || 0) > 0) {
+    // Clear shot or dash wind-up telegraph ring before boss attacks
+    if ((boss.telegraphTimer || 0) > 0 && !isDying) {
       const tp = clamp(boss.telegraphTimer, 0, 1);
-      ctx.beginPath();
-      ctx.arc(0, 0, r * (1.55 - tp * 0.45), 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(255, 224, 130, ${(0.35 + tp * 0.55).toFixed(3)})`;
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
+      if (boss.telegraphType === 'dash') {
+        const dd = boss.dashDir || boss.facing || -1;
+        ctx.strokeStyle = `rgba(255, 120, 72, ${(0.45 + tp * 0.5).toFixed(3)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(dd * r * 0.8, 0);
+        ctx.lineTo(dd * (r + 34 + tp * 14), 0);
+        ctx.lineTo(dd * (r + 22 + tp * 14), -10);
+        ctx.moveTo(dd * (r + 34 + tp * 14), 0);
+        ctx.lineTo(dd * (r + 22 + tp * 14), 10);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, r * (1.55 - tp * 0.45), 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255, 224, 130, ${(0.35 + tp * 0.55).toFixed(3)})`;
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+      }
     }
 
     // Level-specific outer ornaments (wings, halo, spikes, fins)
@@ -2936,12 +3097,27 @@
       }
     }
 
-    // Glowing Chest Core Ring
+    // Glowing Chest Core Ring & Kintsugi Damage Fissures
     ctx.strokeStyle = colors.accent;
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.arc(0, r * 0.28, r * 0.34, 0, Math.PI * 2);
     ctx.stroke();
+
+    if (boss.hp <= boss.maxHp * 0.72) {
+      ctx.strokeStyle = isDying ? '#fff7d6' : '#ffe49e';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.55, -r * 0.35);
+      ctx.lineTo(-r * 0.2, 0);
+      ctx.lineTo(-r * 0.4, r * 0.45);
+      if (boss.hp <= boss.maxHp * 0.4) {
+        ctx.moveTo(r * 0.48, -r * 0.42);
+        ctx.lineTo(r * 0.18, r * 0.05);
+        ctx.lineTo(r * 0.38, r * 0.48);
+      }
+      ctx.stroke();
+    }
 
     // Expressive Fierce Boss Eyes
     ctx.fillStyle = colors.eye;
@@ -3563,7 +3739,7 @@
       const h = world.hazards[i];
       if (h.defeated) continue;
       if (h.type === 'monster') {
-        drawCartoonMonster(ctx, h, time, theme);
+        drawCeramicMonster(ctx, h, time, theme);
         continue;
       }
       const isFrozen = (h.frozenTimer || 0) > 0;
@@ -4765,17 +4941,29 @@
         const bX = width * 0.5 - bBarW * 0.5;
         const bY = bossBaseY + 20 * scale;
         const bRatio = clamp(b.hp / Math.max(1, b.maxHp), 0, 1);
+        const bDisp = b.displayHp !== undefined ? b.displayHp : b.hp;
+        const bDispRatio = clamp(bDisp / Math.max(1, b.maxHp), 0, 1);
+        const isPhaseTwo = b.hp <= b.maxHp * 0.5;
 
-        ctx.fillStyle = PALETTE.amberBright;
+        ctx.fillStyle = isPhaseTwo ? '#ff9d76' : PALETTE.amberBright;
         ctx.font = `700 ${Math.round(clamp(12.5 * scale, 10, 14.5))}px "Palatino Linotype", Georgia, serif`;
-        ctx.fillText(`BOSS: ${b.name.toUpperCase()} (${b.hp}/${b.maxHp})`, width * 0.5, bossBaseY);
+        ctx.fillText(
+          `BOSS: ${b.name.toUpperCase()} (${b.hp}/${b.maxHp})${isPhaseTwo ? '  \u00b7  PHASE II' : ''}`,
+          width * 0.5,
+          bossBaseY
+        );
 
         drawRoundedRectPath(ctx, bX, bY, bBarW, bBarH, 7);
         ctx.fillStyle = 'rgba(6, 15, 18, 0.88)';
         ctx.fill();
+        if (bDispRatio > bRatio) {
+          drawRoundedRectPath(ctx, bX + 2, bY + 2, (bBarW - 4) * bDispRatio, bBarH - 4, 5);
+          ctx.fillStyle = 'rgba(255, 110, 82, 0.72)';
+          ctx.fill();
+        }
         if (bRatio > 0) {
           drawRoundedRectPath(ctx, bX + 2, bY + 2, (bBarW - 4) * bRatio, bBarH - 4, 5);
-          ctx.fillStyle = b.frozenTimer > 0 ? '#7dd3fc' : b.colors.accent;
+          ctx.fillStyle = b.frozenTimer > 0 ? '#7dd3fc' : isPhaseTwo ? '#ff6b4a' : b.colors.accent;
           ctx.fill();
         }
         ctx.lineWidth = 1.6;

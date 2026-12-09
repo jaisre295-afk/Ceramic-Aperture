@@ -813,10 +813,10 @@
       title: 'Celestial Dome',
       subtitle: 'Starlit Kiln',
       objective: 'Chime Celestial Bells, Restore Relic & Defeat Guardian',
-      worldWidth: 4500,
+      worldWidth: 5300,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
-      exit: { x: 4350, y: 240 },
+      exit: { x: 5150, y: 260 },
       platforms: [
         { id: 'p1', x: 0, y: 500, w: 360, h: 160, style: 'stone' },
         { id: 'p2', x: 460, y: 425, w: 200, h: 235, style: 'clay' },
@@ -834,6 +834,9 @@
         { id: 'p7', x: 3640, y: 320, w: 320, h: 340, style: 'stone' },
         { id: 'hb_relic9', x: 4005, y: 315, w: 130, h: 22, style: 'goldenBridge', hiddenUntilPuzzle: 'relic_l9' },
         { id: 'p8', x: 4180, y: 320, w: 320, h: 340, style: 'stone' },
+        { id: 'p9', x: 4550, y: 320, w: 380, h: 340, style: 'clay' },
+        { id: 'p_sec2', x: 4600, y: 185, w: 185, h: 22, style: 'stone' },
+        { id: 'p10', x: 4990, y: 340, w: 310, h: 320, style: 'stone' },
       ],
       movingPlatforms: [
         { id: 'mp1', x: 1410, y: 320, w: 120, h: 24, axis: 'x', range: 155, speed: 1.95, phase: 0 },
@@ -846,6 +849,7 @@
         { id: 'hz3', type: 'emberSpike', x: 2635, y: 304, w: 52, h: 16 },
         { id: 'hz4', type: 'pendulum', x: 1870, y: 120, length: 145, amplitude: 0.7, speed: 2.15, phase: 1.1, radius: 17 },
         { id: 'hz5', type: 'pendulum', x: 3800, y: 120, length: 145, amplitude: 0.72, speed: 2.3, phase: 0.4, radius: 18 },
+        { id: 'hz6', type: 'patrolOrb', x: 5110, y: 318, range: 85, speed: 2.4, radius: 17 },
       ],
       gates: [
         { id: 'g_bells9', x: 2645, y: 190, w: 30, h: 130, openedByPuzzle: 'bell_l9' },
@@ -887,9 +891,11 @@
         { id: 's1', x: 900, y: 270 },
         { id: 's2', x: 1155, y: 120, secret: true },
         { id: 's3', x: 2420, y: 285 },
+        { id: 's4', x: 4690, y: 145, secret: true },
       ],
       secretZones: [
         { id: 'sec1', x: 1040, y: 80, w: 230, h: 92, label: 'Starlit Crown' },
+        { id: 'sec2', x: 4585, y: 95, w: 215, h: 90, label: 'Astral Observatory' },
       ],
       irisRings: [
         { id: 'r9_1', groupId: 'ring_l9', x: 1040, y: 230, timeLimit: 8.5, revealsIds: ['hb_ring9'] },
@@ -913,6 +919,19 @@
       bouncePads: [
         { id: 'bp9_1', x: 3115, y: 350, power: 810 },
       ],
+      energyChannels: [
+        {
+          id: 'ch_l9',
+          emitter: { x: 4580, y: 260, dir: 'right' },
+          mirrors: [
+            { id: 'm9_1', x: 4775, y: 260, initialState: 1 },
+          ],
+          receptor: { x: 4775, y: 125, radius: 22 },
+        },
+      ],
+      updraftVents: [
+        { id: 'v9_1', x: 4855, y: 320, w: 66, h: 195, alwaysOn: false, activatedBy: 'ch_l9' },
+      ],
       miniBoss: {
         id: 'mb_9',
         name: 'Astral Choir Guardian',
@@ -935,10 +954,10 @@
       title: 'Heart of the Kiln',
       subtitle: 'Grand Master Chamber',
       objective: 'Master Mirrors, Relic, Bells & Vanguard Before Sovereign',
-      worldWidth: 4900,
+      worldWidth: 5800,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
-      exit: { x: 4750, y: 360 },
+      exit: { x: 5650, y: 360 },
       platforms: [
         { id: 'p1', x: 0, y: 500, w: 380, h: 160, style: 'stone' },
         { id: 'p2', x: 485, y: 440, w: 280, h: 220, style: 'clay' },
@@ -953,6 +972,12 @@
         { id: 'p7', x: 3905, y: 420, w: 380, h: 240, style: 'stone' },
         { id: 'hb_ring10', x: 4330, y: 425, w: 135, h: 24, style: 'goldenBridge', hiddenUntilPuzzle: 'ring_l10' },
         { id: 'p8', x: 4510, y: 440, w: 390, h: 220, style: 'stone' },
+        { id: 'p_step10', x: 4790, y: 365, w: 80, h: 20, style: 'clay' },
+        { id: 'p_sec2', x: 4560, y: 295, w: 180, h: 22, style: 'stone' },
+        { id: 'p9', x: 4960, y: 420, w: 420, h: 240, style: 'clay' },
+        { id: 'p_crumb10a', x: 5405, y: 425, w: 50, h: 20, style: 'clay', crumble: true },
+        { id: 'p_crumb10b', x: 5470, y: 432, w: 50, h: 20, style: 'clay', crumble: true },
+        { id: 'p10', x: 5535, y: 440, w: 265, h: 220, style: 'stone' },
       ],
       movingPlatforms: [
         { id: 'mp1', x: 1500, y: 405, w: 125, h: 24, axis: 'x', range: 205, speed: 2.0, phase: 0 },
@@ -967,12 +992,14 @@
         { id: 'hz5', type: 'pendulum', x: 2680, y: 195, length: 165, amplitude: 0.75, speed: 2.25, phase: 0.4, radius: 18 },
         { id: 'hz6', type: 'pendulum', x: 4095, y: 185, length: 165, amplitude: 0.78, speed: 2.35, phase: 0.9, radius: 18 },
         { id: 'hz7', type: 'patrolOrb', x: 4655, y: 418, range: 85, speed: 2.5, radius: 17 },
+        { id: 'hz8', type: 'pendulum', x: 5455, y: 200, length: 155, amplitude: 0.72, speed: 2.35, phase: 0.5, radius: 18 },
       ],
       gates: [
         { id: 'g1', x: 1385, y: 295, w: 30, h: 130, openedBySwitch: 'sw1' },
         { id: 'g_relic10', x: 2790, y: 310, w: 30, h: 130, openedByPuzzle: 'relic_l10' },
         { id: 'g2', x: 2845, y: 310, w: 30, h: 130, openedByIris: 'ap2' },
         { id: 'g_bells10', x: 4240, y: 290, w: 28, h: 130, openedByPuzzle: 'bell_l10' },
+        { id: 'g_plate10', x: 5335, y: 290, w: 28, h: 130, openedByPuzzle: 'plate_l10' },
       ],
       switches: [
         { id: 'sw1', x: 1120, y: 413, targetGateId: 'g1' },
@@ -1012,9 +1039,11 @@
         { id: 's1', x: 912, y: 375 },
         { id: 's2', x: 1230, y: 225, secret: true },
         { id: 's3', x: 2395, y: 390 },
+        { id: 's4', x: 4650, y: 255, secret: true },
       ],
       secretZones: [
         { id: 'sec1', x: 1105, y: 180, w: 250, h: 98, label: 'Heart Relic Vault' },
+        { id: 'sec2', x: 4545, y: 205, w: 210, h: 90, label: 'Sovereign Treasury' },
       ],
       energyChannels: [
         {
@@ -1051,6 +1080,12 @@
       ],
       bouncePads: [
         { id: 'bp10_1', x: 3530, y: 420, power: 800 },
+      ],
+      pushUrns: [
+        { id: 'u10_1', x: 5030, y: 420, platformId: 'p9' },
+      ],
+      pressurePlates: [
+        { id: 'plate_l10', x: 5265, y: 420, latch: true, unlocksGateIds: ['g_plate10'] },
       ],
       miniBoss: {
         id: 'mb_10',
@@ -1146,7 +1181,7 @@
         for (let m = 0; m < ch.mirrors.length; m += 1) mirrors.push(ch.mirrors[m]);
       }
     });
-    const maxCount = Math.min(4, 2 + Math.floor((levelDef.id - 1) / 3));
+    const maxCount = Math.min(6, 2 + Math.floor((levelDef.id - 1) / 2));
 
     const trimBoundsAround = (left, right, blockLeft, blockRight) => {
       if (blockRight <= left || blockLeft >= right) return [left, right];

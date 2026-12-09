@@ -228,9 +228,17 @@
       facing: -1,
       hp: bossCfg.maxHp,
       maxHp: bossCfg.maxHp,
+      displayHp: bossCfg.maxHp,
       shotTimer: 1.45,
+      shotCount: 0,
       jumpTimer: 2.0,
       telegraphTimer: 0,
+      telegraphType: 'shot',
+      dashTimer: 0,
+      dashWindup: 0,
+      dashDir: -1,
+      dyingTimer: 0,
+      wasAirborne: false,
       hitFlash: 0,
       frozenTimer: 0,
       engaged: false,
@@ -648,13 +656,19 @@
     closeApertureTuner(world);
     if (world.boss && !world.boss.defeated) {
       world.boss.hp = world.boss.maxHp;
+      world.boss.displayHp = world.boss.maxHp;
       world.boss.frozenTimer = 0;
       world.boss.x = world.arenaStartX + 465;
       world.boss.y = world.arenaGroundY - world.boss.radius;
       world.boss.vx = 0;
       world.boss.vy = 0;
       world.boss.shotTimer = 1.45;
+      world.boss.shotCount = 0;
+      world.boss.dashTimer = 0;
+      world.boss.dashWindup = 0;
+      world.boss.dyingTimer = 0;
       world.boss.telegraphTimer = 0;
+      world.boss.telegraphType = 'shot';
     }
     world.deaths += 1;
 
@@ -750,7 +764,7 @@
   function damageBoss(world, dmg, kind) {
     const b = world.boss;
     const Audio = CeramicAperture.Audio;
-    if (!b || b.defeated) return;
+    if (!b || b.defeated || b.dyingTimer > 0) return;
 
     const effectiveDmg = Math.max(1, dmg) * (world.player.hasRelic ? 2 : 1);
     b.hp = Math.max(0, b.hp - effectiveDmg);
@@ -764,11 +778,12 @@
     }
 
     if (b.hp <= 0) {
-      b.defeated = true;
+      b.dyingTimer = 1.15;
+      b.telegraphTimer = 0;
+      b.dashTimer = 0;
+      b.dashWindup = 0;
       world.bossShots.length = 0;
-      world.exit.open = true;
-      spawnFx(world, b.x, b.y, 38, '#ffe49e', 1.5, 'sparkle');
-      spawnFx(world, world.exit.x, world.exit.y, 24, '#7cc9bb', 1.25, 'sparkle');
+      spawnFx(world, b.x, b.y, 24, '#ffe49e', 1.25, 'sparkle');
       if (Audio) Audio.playBossDefeat();
     } else if (Audio) {
       Audio.playMonsterHit();
@@ -893,21 +908,33 @@
         const minX = h.minX !== undefined ? h.minX : h.baseX - h.range;
         const maxX = h.maxX !== undefined ? h.maxX : h.baseX + h.range;
         const groundY = h.groundY !== undefined ? h.groundY : h.baseY + h.radius;
+        const lvlId = world.levelId || 1;
+        const biome = lvlId <= 2 ? 'forest' : lvlId <= 4 ? 'crystal' : lvlId <= 6 ? 'ruins' : lvlId <= 8 ? 'foundry' : 'celestial';
+        const shotColor = biome === 'forest' ? '#5ef296' : biome === 'crystal' ? '#67e8f9' : biome === 'ruins' ? '#fbbf24' : biome === 'foundry' ? '#ff7b3b' : '#d8b4fe';
+        const dxP = world.player.x - h.curX;
+        const dyP = Math.abs(world.player.y - h.curY);
+        const canAggro = !world.activeApertureId && Math.abs(dxP) < 250 && dyP < 115;
 
         if (h.monsterType === 'kilnHopper') {
-          // Celadon Urn Hopper: telegraphed crouch-and-hop patrol
+          // Ancient Leaping Sentinel: coiled rune telegraph, targeted pounce, and shockwave landing in later biomes
+          const wasInAir = h.curY < groundY - h.radius - 2;
           const onGround = h.curY >= groundY - h.radius - 1;
           if (onGround) {
             h.hopTimer -= dt;
-            if (h.hopTimer <= 0.32 && h.hopTimer > 0) {
-              h.hopCharge = clamp(1 - h.hopTimer / 0.32, 0, 1);
+            if (h.hopTimer <= 0.36 && h.hopTimer > 0) {
+              h.hopCharge = clamp(1 - h.hopTimer / 0.36, 0, 1);
+              if (canAggro) h.facing = dxP >= 0 ? 1 : -1;
             } else {
               h.hopCharge = 0;
               h.curX += h.vx * 0.55 * dt;
             }
             if (h.hopTimer <= 0) {
-              h.vy = -305;
-              h.hopTimer = 1.25 + ((i * 0.37) % 0.55);
+              if (canAggro) {
+                const pounceMult = (biome === 'forest' || biome === 'crystal') ? 1.22 : 1.02;
+                h.vx = Math.sign(dxP || h.facing) * h.speed * pounceMult;
+              }
+              h.vy = canAggro ? -325 : -300;
+              h.hopTimer = h.isMiniBoss ? 1.05 : (1.28 + ((i * 0.37) % 0.55));
               h.hopCharge = 0;
             }
           } else {
@@ -927,24 +954,69 @@
           if (h.curY >= groundY - h.radius) {
             h.curY = groundY - h.radius;
             h.vy = 0;
+            if (wasInAir && (h.isMiniBoss || biome === 'ruins' || biome === 'foundry' || biome === 'celestial') && Math.abs(dxP) < 270 && dyP < 120 && !world.activeApertureId) {
+              spawnFx(world, h.curX, groundY - 4, 6, shotColor, 0.45, 'sparkle');
+              for (let dir = -1; dir <= 1; dir += 2) {
+                world.bossShots.push({
+                  x: h.curX + dir * (h.radius * 0.6),
+                  y: groundY - 7,
+                  vx: dir * (h.isMiniBoss ? 185 : 160),
+                  vy: 0,
+                  radius: h.isMiniBoss ? 7 : 5.5,
+                  life: 0,
+                  maxLife: h.isMiniBoss ? 0.85 : 0.68,
+                  color: shotColor,
+                  fromMonster: true,
+                });
+              }
+            }
           }
         } else if (h.monsterType === 'cinderImp') {
-          // Terracotta Kiln Sprite: calm patrol, brief alert telegraph, then measured chase
-          const dxP = world.player.x - h.curX;
-          const dyP = Math.abs(world.player.y - h.curY);
-          const seesPlayer = !world.activeApertureId && Math.abs(dxP) < 230 && dyP < 110;
+          // Ancient Ranged/Lunge Stalker: alert telegraph, measured chase, and telegraphed biome ceramic bolts
+          const seesPlayer = canAggro;
           if (seesPlayer && !h.wasChasing) {
             h.alertTimer = 0.28;
+            if (h.shotCooldown === undefined) h.shotCooldown = 1.15;
           }
           h.wasChasing = seesPlayer;
+          h.attackWindup = 0;
           if (h.alertTimer > 0) {
             h.alertTimer = Math.max(0, h.alertTimer - dt);
             h.vx *= Math.exp(-10 * dt);
             h.facing = dxP >= 0 ? 1 : -1;
+          } else if (seesPlayer) {
+            h.shotCooldown = (h.shotCooldown ?? 1.25) - dt;
+            if (h.shotCooldown <= 0.42 && h.shotCooldown > 0) {
+              h.attackWindup = clamp(1 - h.shotCooldown / 0.42, 0, 1);
+              h.vx *= Math.exp(-10 * dt);
+              h.facing = dxP >= 0 ? 1 : -1;
+            } else if (h.shotCooldown <= 0) {
+              const dist = Math.max(1, Math.hypot(dxP, world.player.y - h.curY));
+              const boltSpeed = (h.isMiniBoss ? 255 : 210) + lvlId * 4;
+              const baseAngle = Math.atan2(world.player.y - h.curY, dxP);
+              const spread = h.isMiniBoss ? [-0.14, 0.14] : [0];
+              for (let sIdx = 0; sIdx < spread.length; sIdx += 1) {
+                const a = baseAngle + spread[sIdx];
+                world.bossShots.push({
+                  x: h.curX + Math.cos(a) * (h.radius + 4),
+                  y: h.curY + Math.sin(a) * (h.radius + 4),
+                  vx: Math.cos(a) * boltSpeed,
+                  vy: Math.sin(a) * boltSpeed,
+                  radius: h.isMiniBoss ? 7 : 5.5,
+                  life: 0,
+                  maxLife: 1.45,
+                  color: shotColor,
+                  fromMonster: true,
+                });
+              }
+              spawnFx(world, h.curX + h.facing * h.radius, h.curY, 5, shotColor, 0.4, 'sparkle');
+              h.shotCooldown = h.isMiniBoss ? 1.8 : 2.45;
+            } else {
+              const targetVx = Math.sign(dxP || h.facing) * h.speed * 0.92;
+              h.vx += (targetVx - h.vx) * Math.min(1, dt * 5.2);
+            }
           } else {
-            const targetVx = seesPlayer
-              ? Math.sign(dxP || h.facing) * h.speed * 0.95
-              : h.facing * h.speed * 0.55;
+            const targetVx = h.facing * h.speed * 0.55;
             h.vx += (targetVx - h.vx) * Math.min(1, dt * 5.2);
           }
           h.curX += h.vx * dt;
@@ -956,27 +1028,59 @@
             h.curX = maxX;
             h.vx = -Math.abs(h.speed * 0.55);
             h.facing = -1;
-          } else if (Math.abs(h.vx) > 8 && h.alertTimer <= 0) {
+          } else if (Math.abs(h.vx) > 8 && h.alertTimer <= 0 && h.attackWindup <= 0) {
             h.facing = h.vx >= 0 ? 1 : -1;
           }
           h.curY = groundY - h.radius - Math.abs(Math.sin(h.enemyTime * 5.5)) * (seesPlayer ? 5 : 2);
         } else {
-          // Glaze Beetle: steady armored march with predictable edge turn pauses
-          if (h.turnPause > 0) {
-            h.turnPause = Math.max(0, h.turnPause - dt);
-          } else {
-            h.curX += h.vx * dt;
+          // Heavy Armored Juggernaut: steady march + telegraphed shielded ramming surge
+          h.chargeCooldown = Math.max(0, (h.chargeCooldown || 0) - dt);
+          if (h.chargeTimer > 0) {
+            h.chargeTimer = Math.max(0, h.chargeTimer - dt);
+            h.curX += h.facing * h.speed * 1.85 * dt;
             if (h.curX <= minX) {
               h.curX = minX;
+              h.chargeTimer = 0;
+              h.turnPause = 0.42;
               h.vx = Math.abs(h.speed * 0.78);
-              h.turnPause = 0.26;
             } else if (h.curX >= maxX) {
               h.curX = maxX;
+              h.chargeTimer = 0;
+              h.turnPause = 0.42;
               h.vx = -Math.abs(h.speed * 0.78);
-              h.turnPause = 0.26;
+            }
+          } else if (h.chargeWindup > 0) {
+            h.chargeWindup = Math.max(0, h.chargeWindup - dt);
+            h.attackWindup = 1 - h.chargeWindup / 0.42;
+            if (h.chargeWindup <= 0) {
+              h.attackWindup = 0;
+              h.chargeTimer = 0.65;
+              h.chargeCooldown = 2.6;
+              spawnFx(world, h.curX, groundY - 4, 6, shotColor, 0.4, 'sparkle');
+            }
+          } else if (h.turnPause > 0) {
+            h.attackWindup = 0;
+            h.turnPause = Math.max(0, h.turnPause - dt);
+          } else {
+            h.attackWindup = 0;
+            if (!world.activeApertureId && h.chargeCooldown <= 0 && Math.abs(dxP) < 215 && dyP < 55) {
+              h.facing = dxP >= 0 ? 1 : -1;
+              h.vx = h.facing * h.speed * 0.78;
+              h.chargeWindup = 0.42;
+            } else {
+              h.curX += h.vx * dt;
+              if (h.curX <= minX) {
+                h.curX = minX;
+                h.vx = Math.abs(h.speed * 0.78);
+                h.turnPause = 0.26;
+              } else if (h.curX >= maxX) {
+                h.curX = maxX;
+                h.vx = -Math.abs(h.speed * 0.78);
+                h.turnPause = 0.26;
+              }
+              h.facing = h.vx >= 0 ? 1 : -1;
             }
           }
-          h.facing = h.vx >= 0 ? 1 : -1;
           h.curY = groundY - h.radius;
         }
       }
@@ -985,62 +1089,180 @@
     // Update Level Boss AI when player enters Boss Sanctuary
     const boss = world.boss;
     if (boss && !boss.defeated) {
+      if (boss.displayHp !== undefined) {
+        boss.displayHp += (boss.hp - boss.displayHp) * Math.min(1, dt * 7.5);
+      }
       if (boss.hitFlash > 0) {
         boss.hitFlash = Math.max(0, boss.hitFlash - dt);
       }
-      if (boss.frozenTimer > 0) {
-        boss.frozenTimer = Math.max(0, boss.frozenTimer - dt);
-      }
-      const speedMult = boss.frozenTimer > 0 ? 0.38 : 1;
+      if (boss.dyingTimer > 0) {
+        boss.dyingTimer = Math.max(0, boss.dyingTimer - dt);
+        boss.y -= 18 * dt;
+        if (Math.random() < 0.45) {
+          spawnFx(
+            world,
+            boss.x + (Math.random() - 0.5) * boss.radius * 1.4,
+            boss.y + (Math.random() - 0.5) * boss.radius * 1.4,
+            2,
+            '#ffe49e',
+            0.85,
+            'sparkle'
+          );
+        }
+        if (boss.dyingTimer <= 0) {
+          boss.defeated = true;
+          world.exit.open = true;
+          spawnFx(world, boss.x, boss.y, 44, '#ffe49e', 1.65, 'sparkle');
+          spawnFx(world, world.exit.x, world.exit.y, 24, '#7cc9bb', 1.25, 'sparkle');
+        }
+      } else {
+        if (boss.frozenTimer > 0) {
+          boss.frozenTimer = Math.max(0, boss.frozenTimer - dt);
+        }
+        const phaseTwo = boss.hp <= boss.maxHp * 0.5;
+        const phaseMult = phaseTwo ? 1.18 : 1;
+        const speedMult = (boss.frozenTimer > 0 ? 0.38 : 1) * phaseMult;
 
-      if (!boss.engaged && world.player.x >= world.arenaStartX - 110) {
-        boss.engaged = true;
-      }
-
-      if (boss.engaged) {
-        const dxToPlayer = world.player.x - boss.x;
-        const desiredDir = dxToPlayer >= 0 ? 1 : -1;
-        boss.facing = desiredDir;
-        const targetVx = desiredDir * boss.speed * 0.85 * speedMult;
-        boss.vx += (targetVx - boss.vx) * Math.min(1, dt * 3.5);
-        boss.x += boss.vx * dt;
-        if (boss.x < boss.minX) {
-          boss.x = boss.minX;
-          boss.vx = Math.abs(boss.speed * 0.6);
-        } else if (boss.x > boss.maxX) {
-          boss.x = boss.maxX;
-          boss.vx = -Math.abs(boss.speed * 0.6);
+        if (!boss.engaged && world.player.x >= world.arenaStartX - 110) {
+          boss.engaged = true;
         }
 
-        boss.jumpTimer -= dt * speedMult;
-        if (boss.jumpTimer <= 0 && boss.y >= boss.groundY - boss.radius - 1) {
-          boss.vy = -440;
-          boss.jumpTimer = boss.jumpInterval;
-        }
-        boss.vy += GRAVITY * 0.78 * dt;
-        boss.y += boss.vy * dt;
-        if (boss.y >= boss.groundY - boss.radius) {
-          boss.y = boss.groundY - boss.radius;
-          boss.vy = 0;
-        }
+        if (boss.engaged) {
+          const dxToPlayer = world.player.x - boss.x;
+          const desiredDir = dxToPlayer >= 0 ? 1 : -1;
 
-        boss.shotTimer -= dt * speedMult;
-        boss.telegraphTimer = boss.shotTimer > 0 && boss.shotTimer <= 0.35 ? 1 - boss.shotTimer / 0.35 : 0;
-        if (boss.shotTimer <= 0) {
-          boss.shotTimer = boss.shotInterval;
-          boss.telegraphTimer = 0;
-          const aimAngle = Math.atan2(world.player.y - boss.y, world.player.x - boss.x);
-          const shotSpd = 215 + world.levelId * 9;
-          world.bossShots.push({
-            x: boss.x + boss.facing * (boss.radius * 0.65),
-            y: boss.y - 6,
-            vx: Math.cos(aimAngle) * shotSpd,
-            vy: Math.sin(aimAngle) * shotSpd,
-            radius: 10,
-            color: boss.colors.accent,
-            life: 0,
-            maxLife: 2.6,
-          });
+          if (boss.dashWindup > 0) {
+            boss.dashWindup = Math.max(0, boss.dashWindup - dt);
+            boss.vx *= Math.exp(-10 * dt);
+            boss.telegraphTimer = 1 - boss.dashWindup / 0.44;
+            boss.telegraphType = 'dash';
+            if (boss.dashWindup <= 0) {
+              boss.dashTimer = 0.38;
+              boss.telegraphTimer = 0;
+              boss.vx = boss.dashDir * (295 + world.levelId * 8);
+              spawnFx(world, boss.x, boss.y, 12, boss.colors.accent, 1.0, 'sparkle');
+            }
+          } else if (boss.dashTimer > 0) {
+            boss.dashTimer = Math.max(0, boss.dashTimer - dt);
+            boss.x += boss.vx * dt;
+          } else {
+            boss.facing = desiredDir;
+            const targetVx = desiredDir * boss.speed * 0.85 * speedMult;
+            boss.vx += (targetVx - boss.vx) * Math.min(1, dt * 3.5);
+            boss.x += boss.vx * dt;
+          }
+
+          if (boss.x < boss.minX) {
+            boss.x = boss.minX;
+            boss.vx = Math.abs(boss.speed * 0.6);
+            boss.dashTimer = 0;
+          } else if (boss.x > boss.maxX) {
+            boss.x = boss.maxX;
+            boss.vx = -Math.abs(boss.speed * 0.6);
+            boss.dashTimer = 0;
+          }
+
+          boss.jumpTimer -= dt * speedMult;
+          if (boss.jumpTimer <= 0 && boss.y >= boss.groundY - boss.radius - 1 && boss.dashWindup <= 0) {
+            boss.vy = -440;
+            boss.jumpTimer = boss.jumpInterval;
+          }
+          boss.vy += GRAVITY * 0.78 * dt;
+          boss.y += boss.vy * dt;
+          if (boss.y >= boss.groundY - boss.radius) {
+            if (boss.wasAirborne && (boss.style === 'warden' || boss.style === 'colossus')) {
+              // Ground-slam twin shockwave orbs
+              const waveSpd = 185 + world.levelId * 10;
+              for (let dirW = -1; dirW <= 1; dirW += 2) {
+                world.bossShots.push({
+                  x: boss.x + dirW * boss.radius * 0.5,
+                  y: boss.groundY - 12,
+                  vx: dirW * waveSpd,
+                  vy: 0,
+                  radius: 9,
+                  color: boss.colors.accent,
+                  life: 0,
+                  maxLife: 1.85,
+                });
+              }
+              spawnFx(world, boss.x, boss.groundY - 4, 14, boss.colors.accent, 0.9, 'dust');
+            }
+            boss.y = boss.groundY - boss.radius;
+            boss.vy = 0;
+            boss.wasAirborne = false;
+          } else {
+            boss.wasAirborne = true;
+          }
+
+          if (boss.dashWindup <= 0 && boss.dashTimer <= 0) {
+            boss.shotTimer -= dt * speedMult;
+            if (boss.shotTimer > 0 && boss.shotTimer <= 0.42) {
+              boss.telegraphTimer = 1 - boss.shotTimer / 0.42;
+              boss.telegraphType = 'shot';
+            } else {
+              boss.telegraphTimer = 0;
+            }
+
+            if (boss.shotTimer <= 0) {
+              boss.shotTimer = boss.shotInterval * (phaseTwo ? 0.84 : 1);
+              boss.telegraphTimer = 0;
+              boss.shotCount = (boss.shotCount || 0) + 1;
+              const aimAngle = Math.atan2(world.player.y - boss.y, world.player.x - boss.x);
+              const shotSpd = 215 + world.levelId * 9;
+              const spawnShot = (vx, vy, rad, grav) => {
+                world.bossShots.push({
+                  x: boss.x + boss.facing * (boss.radius * 0.65),
+                  y: boss.y - 6,
+                  vx,
+                  vy,
+                  gravity: grav || 0,
+                  radius: rad || 10,
+                  color: boss.colors.accent,
+                  life: 0,
+                  maxLife: 2.6,
+                });
+              };
+
+              if (boss.style === 'censer' || boss.style === 'warlord') {
+                // Arcing molten ember lob + occasional 2-way fan
+                spawnShot(desiredDir * (195 + world.levelId * 8), -330, 11, 520);
+                if (boss.shotCount % 2 === 0 || phaseTwo) {
+                  spawnShot(Math.cos(aimAngle) * shotSpd, Math.sin(aimAngle) * shotSpd, 9, 0);
+                }
+              } else if (boss.style === 'chimera' || boss.style === 'leviathan') {
+                // Twin-stream spread volley
+                const spread = 0.16;
+                spawnShot(Math.cos(aimAngle - spread) * shotSpd, Math.sin(aimAngle - spread) * shotSpd, 9, 0);
+                spawnShot(Math.cos(aimAngle + spread) * shotSpd, Math.sin(aimAngle + spread) * shotSpd, 9, 0);
+              } else if (boss.style === 'specter' || boss.style === 'forgemaster') {
+                // 3-way fan alternating with telegraphed arena dash
+                if (boss.shotCount % 3 === 0) {
+                  boss.dashWindup = 0.44;
+                  boss.dashDir = desiredDir;
+                } else {
+                  for (let k = -1; k <= 1; k += 1) {
+                    const a = aimAngle + k * 0.26;
+                    spawnShot(Math.cos(a) * shotSpd, Math.sin(a) * shotSpd, 9, 0);
+                  }
+                }
+              } else if (boss.style === 'seraph' || boss.style === 'sovereign') {
+                // Rotating 4-way astral cross alternating with twin aimed bolts
+                if (boss.shotCount % 2 === 0) {
+                  const baseA = (boss.shotCount * 0.35) % (Math.PI * 2);
+                  for (let k = 0; k < 4; k += 1) {
+                    const a = baseA + (k * Math.PI) / 2;
+                    spawnShot(Math.cos(a) * (shotSpd * 0.9), Math.sin(a) * (shotSpd * 0.9), 10, 0);
+                  }
+                } else {
+                  spawnShot(Math.cos(aimAngle - 0.12) * shotSpd, Math.sin(aimAngle - 0.12) * shotSpd, 10, 0);
+                  spawnShot(Math.cos(aimAngle + 0.12) * shotSpd, Math.sin(aimAngle + 0.12) * shotSpd, 10, 0);
+                }
+              } else {
+                // Warden / Colossus aimed ceramic bolt (paired with ground shockwaves on jump-land)
+                spawnShot(Math.cos(aimAngle) * shotSpd, Math.sin(aimAngle) * shotSpd, 10, 0);
+              }
+            }
+          }
         }
       }
     }
@@ -1049,9 +1271,13 @@
     for (let i = world.bossShots.length - 1; i >= 0; i -= 1) {
       const bs = world.bossShots[i];
       bs.life += dt;
+      if (bs.gravity) {
+        bs.vy += bs.gravity * dt;
+      }
       bs.x += bs.vx * dt;
       bs.y += bs.vy * dt;
-      if (bs.life >= bs.maxLife || bs.x < world.arenaStartX - 180 || bs.x > world.worldWidth || bs.y > world.worldHeight) {
+      const outLeft = bs.fromMonster ? bs.x < 0 : bs.x < world.arenaStartX - 180;
+      if (bs.life >= bs.maxLife || outLeft || bs.x > world.worldWidth || bs.y > world.worldHeight) {
         world.bossShots.splice(i, 1);
       }
     }
@@ -1094,7 +1320,7 @@
         }
       }
 
-      if (!removeProj && boss && !boss.defeated) {
+      if (!removeProj && boss && !boss.defeated && !(boss.dyingTimer > 0)) {
         if (Math.hypot(proj.x - boss.x, proj.y - boss.y) <= proj.radius + boss.radius + 6) {
           damageBoss(world, proj.damage || 1, proj.kind);
           removeProj = true;
@@ -1789,19 +2015,19 @@
       }
     }
 
-    // Boss & Boss Projectile collisions
-    if (world.boss && !world.boss.defeated) {
+    // Boss & Enemy Projectile collisions
+    if (world.boss && !world.boss.defeated && !(world.boss.dyingTimer > 0)) {
       if (Math.hypot(p.x - world.boss.x, p.y - world.boss.y) < p.radius + world.boss.radius - 5) {
         hurtPlayer(world, 25, world.boss.x);
         return;
       }
-      for (let i = world.bossShots.length - 1; i >= 0; i -= 1) {
-        const bs = world.bossShots[i];
-        if (Math.hypot(p.x - bs.x, p.y - bs.y) < p.radius + bs.radius - 2) {
-          world.bossShots.splice(i, 1);
-          hurtPlayer(world, 20, bs.x);
-          return;
-        }
+    }
+    for (let i = world.bossShots.length - 1; i >= 0; i -= 1) {
+      const bs = world.bossShots[i];
+      if (Math.hypot(p.x - bs.x, p.y - bs.y) < p.radius + bs.radius - 2) {
+        world.bossShots.splice(i, 1);
+        hurtPlayer(world, bs.fromMonster ? 15 : 20, bs.x);
+        return;
       }
     }
 
@@ -1923,7 +2149,7 @@
         }
       }
 
-      if (world.boss && !world.boss.defeated) {
+      if (world.boss && !world.boss.defeated && !(world.boss.dyingTimer > 0)) {
         const b = world.boss;
         if (b.x >= minX - b.radius && b.x <= maxX + b.radius && Math.abs(b.y - p.y) < 110) {
           damageBoss(world, baseDamage, 'thunder');
