@@ -1340,6 +1340,7 @@
       const bestSymbols = state.progression.bestSymbolsByLevel[lvl.id] || 0;
       const ctrlId = `level_${lvl.id}`;
       const isHovered = state.ui.hoveredId === ctrlId;
+      const drawY = unlocked && isHovered ? cyCard - 2 : cyCard;
 
       controls[ctrlId] = {
         type: 'rect',
@@ -1350,9 +1351,9 @@
       };
 
       ctx.save();
-      drawRoundedRectPath(ctx, cxCard, cyCard, cardW, cardH, 12);
+      drawRoundedRectPath(ctx, cxCard, drawY, cardW, cardH, 12);
       if (unlocked) {
-        const cardGrad = ctx.createLinearGradient(cxCard, cyCard, cxCard, cyCard + cardH);
+        const cardGrad = ctx.createLinearGradient(cxCard, drawY, cxCard, drawY + cardH);
         cardGrad.addColorStop(0, isHovered ? '#8f5032' : '#5f3422');
         cardGrad.addColorStop(1, isHovered ? '#3d2015' : '#26140e');
         ctx.fillStyle = cardGrad;
@@ -1372,7 +1373,7 @@
       ctx.stroke();
 
       // Inner trim
-      drawRoundedRectPath(ctx, cxCard + 5, cyCard + 5, cardW - 10, cardH - 10, 8);
+      drawRoundedRectPath(ctx, cxCard + 5, drawY + 5, cardW - 10, cardH - 10, 8);
       ctx.lineWidth = 1;
       ctx.strokeStyle = unlocked ? 'rgba(255, 224, 158, 0.22)' : 'rgba(55, 111, 116, 0.14)';
       ctx.stroke();
@@ -5153,20 +5154,27 @@
     // Level Complete Overlay OR Non-Blocking Floating Iris Tuner + World HUD
     if (world.levelComplete) {
       const completeControls = {};
+      const openProg = clamp((world.completeTimer || 0) / 0.25, 0, 1);
       ctx.save();
-      ctx.fillStyle = 'rgba(4, 11, 14, 0.62)';
+      ctx.fillStyle = `rgba(4, 11, 14, ${(0.62 * openProg).toFixed(3)})`;
       ctx.fillRect(0, 0, width, height);
+      ctx.globalAlpha = openProg;
 
       const cardW = clamp(440 * scale, 268, width - 32);
       const cardH = clamp(185 * scale, 152, 210);
       const cardX = width * 0.5 - cardW * 0.5;
-      const cardY = height * 0.5 - cardH * 0.5;
+      const cardY = height * 0.5 - cardH * 0.5 + (1 - openProg) * 14;
 
       drawRoundedRectPath(ctx, cardX, cardY, cardW, cardH, 16);
       ctx.fillStyle = 'rgba(7, 22, 26, 0.95)';
       ctx.fill();
       ctx.lineWidth = 2.4;
       ctx.strokeStyle = PALETTE.amberBright;
+      ctx.stroke();
+
+      drawRoundedRectPath(ctx, cardX + 7, cardY + 7, cardW - 14, cardH - 14, 11);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(255, 224, 158, 0.22)';
       ctx.stroke();
 
       ctx.textAlign = 'center';
@@ -5334,7 +5342,7 @@
       });
       drawCeramicButton(ctx, musicMuteRect, state.progression.musicMuted ? 'MUSIC: OFF' : 'MUSIC: ON', {
         hoverProgress: state.ui.hoveredId === 'musicMute' ? 1 : 0,
-        pressProgress: 0,
+        pressProgress: state.ui.pressedId === 'musicMute' ? 1 : 0,
         fontSize: Math.round(clamp(11 * scale, 9.5, 13)),
         subtle: true,
         time: state.time,
@@ -5342,7 +5350,7 @@
       });
       drawCeramicButton(ctx, musicVolDownRect, '-', {
         hoverProgress: state.ui.hoveredId === 'musicVolDown' ? 1 : 0,
-        pressProgress: 0,
+        pressProgress: state.ui.pressedId === 'musicVolDown' ? 1 : 0,
         fontSize: Math.round(clamp(15 * scale, 12, 17)),
         subtle: true,
         time: state.time,
@@ -5350,12 +5358,20 @@
       });
       drawCeramicButton(ctx, musicVolUpRect, '+', {
         hoverProgress: state.ui.hoveredId === 'musicVolUp' ? 1 : 0,
-        pressProgress: 0,
+        pressProgress: state.ui.pressedId === 'musicVolUp' ? 1 : 0,
         fontSize: Math.round(clamp(15 * scale, 12, 17)),
         subtle: true,
         time: state.time,
         letterSpacing: 0,
       });
+      const volPillX = volGroupX + volBtnW + 4;
+      const volPillW = Math.max(24, volGroupW - volBtnW * 2 - 8);
+      drawRoundedRectPath(ctx, volPillX, musicRowY + 2, volPillW, pBtnH - 4, 8);
+      ctx.fillStyle = 'rgba(11, 32, 38, 0.88)';
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(242, 164, 68, 0.35)';
+      ctx.stroke();
       const volPct = Math.round((Number.isFinite(state.progression.musicVolume) ? state.progression.musicVolume : 0.75) * 100);
       ctx.fillStyle = state.progression.musicMuted ? PALETTE.mutedText : PALETTE.pastelGold;
       ctx.font = `700 ${Math.round(clamp(11.5 * scale, 9.5, 13))}px "Segoe UI", system-ui, sans-serif`;
