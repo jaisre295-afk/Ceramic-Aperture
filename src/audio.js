@@ -205,54 +205,59 @@
 
   function playTone(freq, duration, type, gainPeak, delaySec, targetBus, endFreq) {
     const ctx = ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
 
-    const waveType = type || 'sine';
-    const waveScale =
-      waveType === 'square'
-        ? 0.44
-        : waveType === 'sawtooth'
-          ? 0.54
-          : waveType === 'triangle'
-            ? 0.86
-            : 1.0;
+    try {
+      const safeFreq = Math.max(20, Number(freq) || 440);
+      const waveType = type || 'sine';
+      const waveScale =
+        waveType === 'square'
+          ? 0.44
+          : waveType === 'sawtooth'
+            ? 0.54
+            : waveType === 'triangle'
+              ? 0.86
+              : 1.0;
 
-    const now = ctx.currentTime + (delaySec || 0);
-    const dur = Math.max(0.035, duration || 0.08);
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+      const now = ctx.currentTime + Math.max(0, delaySec || 0);
+      const dur = Math.max(0.035, duration || 0.08);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
 
-    osc.type = waveType;
-    osc.frequency.setValueAtTime(freq, now);
-    if (endFreq && endFreq > 20) {
-      osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur * 0.92);
-    }
-
-    const peak = Math.max(0.0002, (gainPeak || 0.04) * waveScale);
-    const attackEnd = now + Math.min(0.015, dur * 0.32);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(peak, attackEnd);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-
-    osc.connect(gain);
-    gain.connect(targetBus || sfxGain || ctx.destination);
-
-    osc.onended = () => {
-      try {
-        osc.disconnect();
-        gain.disconnect();
-      } catch {
-        // Ignore cleanup errors
+      osc.type = waveType;
+      osc.frequency.setValueAtTime(safeFreq, now);
+      if (endFreq && endFreq > 20) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur * 0.92);
       }
-    };
 
-    osc.start(now);
-    osc.stop(now + dur + 0.025);
+      const peak = Math.max(0.0002, (gainPeak || 0.04) * waveScale);
+      const attackEnd = now + Math.min(0.015, dur * 0.32);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(peak, attackEnd);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      osc.connect(gain);
+      gain.connect(targetBus || sfxGain || ctx.destination);
+
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch {
+          // Ignore cleanup errors
+        }
+      };
+
+      osc.start(now);
+      osc.stop(now + dur + 0.025);
+    } catch {
+      // Ignore Web Audio scheduling errors
+    }
   }
 
   function playNoiseBurst(duration, filterFreq, q, filterType, gainPeak, delaySec, targetBus) {
     const ctx = ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     try {
       const now = ctx.currentTime + (delaySec || 0);
       const dur = Math.max(0.03, duration || 0.1);
@@ -588,6 +593,9 @@
 
   function setMuted(isMuted) {
     muted = !!isMuted;
+    if (!muted) {
+      ensureContext();
+    }
     if (masterGain && audioCtx) {
       masterGain.gain.setTargetAtTime(muted ? 0 : 0.9, audioCtx.currentTime, 0.04);
     }

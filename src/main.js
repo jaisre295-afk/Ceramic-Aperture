@@ -7,7 +7,7 @@
   const CeramicAperture = (window.CeramicAperture = window.CeramicAperture || {});
 
   function createGame(canvas) {
-    const ctx = canvas.getContext('2d', { alpha: false });
+    const ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
     if (!ctx) {
       throw new Error('Unable to initialize 2D Canvas rendering context.');
     }
@@ -42,22 +42,38 @@
     function frame(timestamp) {
       if (!isRunning) return;
 
-      if (lastTimestamp === 0) {
+      try {
+        if (lastTimestamp === 0) {
+          lastTimestamp = timestamp;
+        }
+        const rawDt = (timestamp - lastTimestamp) / 1000;
+        const dt = Number.isFinite(rawDt) && rawDt >= 0 ? Math.min(rawDt, 0.1) : 0;
         lastTimestamp = timestamp;
+
+        GameState.updateGameState(state, dt);
+
+        const dpr = state.viewport.dpr || 1;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        Renderer.render(ctx, state);
+      } finally {
+        if (isRunning) {
+          rafId = window.requestAnimationFrame(frame);
+        }
       }
-      const dt = (timestamp - lastTimestamp) / 1000;
-      lastTimestamp = timestamp;
-
-      GameState.updateGameState(state, dt);
-
-      const dpr = state.viewport.dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      Renderer.render(ctx, state);
-
-      rafId = window.requestAnimationFrame(frame);
     }
 
     const detachInput = Input.attachInput(canvas, state);
+
+    function onVisibilityChange() {
+      if (document.hidden) {
+        state.controls.left = false;
+        state.controls.right = false;
+        state.controls.attack = false;
+      } else {
+        lastTimestamp = 0;
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     let resizeObserver = null;
     if (typeof ResizeObserver !== 'undefined') {
@@ -86,6 +102,7 @@
     function destroy() {
       stop();
       detachInput();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', resizeCanvas);
       if (resizeObserver) {
         resizeObserver.disconnect();
@@ -104,6 +121,9 @@
   function bootstrap() {
     const canvas = document.getElementById('game-canvas');
     if (!canvas) return;
+    if (!CeramicAperture.GameState || !CeramicAperture.Input || !CeramicAperture.Renderer || !CeramicAperture.Levels) {
+      return;
+    }
 
     const game = createGame(canvas);
     CeramicAperture.instance = game;
