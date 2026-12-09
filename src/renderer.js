@@ -5266,8 +5266,8 @@
       ctx.fillStyle = 'rgba(4, 11, 14, 0.72)';
       ctx.fillRect(0, 0, width, height);
 
-      const cardW = clamp(400 * scale, 270, width - 32);
-      const cardH = clamp(374 * scale, 310, height - 24);
+      const cardW = clamp(404 * scale, 276, width - 32);
+      const cardH = clamp(414 * scale, 342, height - 20);
       const cardX = width * 0.5 - cardW * 0.5;
       const cardY = height * 0.5 - cardH * 0.5;
 
@@ -5294,24 +5294,30 @@
       ctx.fillText(`CHAMBER ${lvl.roman}  \u00b7  ${lvl.title.toUpperCase()}`, width * 0.5, cardY + 58 * scale);
 
       const pBtnW = Math.round(cardW - 56 * scale);
-      const pBtnH = Math.round(clamp(38 * scale, 32, 44));
-      const pGap = Math.round(clamp(9 * scale, 7, 12));
+      const pBtnH = Math.round(clamp(35 * scale, 30, 42));
+      const pGap = Math.round(clamp(8 * scale, 6, 11));
       const pBtnX = width * 0.5 - pBtnW * 0.5;
-      const startY = cardY + 82 * scale;
+      const startY = cardY + 78 * scale;
 
       const resumeRect = { type: 'rect', x: pBtnX, y: startY, width: pBtnW, height: pBtnH };
       const muteRect = { type: 'rect', x: pBtnX, y: startY + (pBtnH + pGap), width: pBtnW, height: pBtnH };
       const musicRowY = startY + (pBtnH + pGap) * 2;
-      const musicMuteW = Math.round(pBtnW * 0.46);
-      const musicMuteRect = { type: 'rect', x: pBtnX, y: musicRowY, width: musicMuteW, height: pBtnH };
-      const volGroupX = pBtnX + musicMuteW + pGap;
-      const volGroupW = pBtnW - musicMuteW - pGap;
+      const sfxRowY = startY + (pBtnH + pGap) * 3;
+      const audioMuteW = Math.round(pBtnW * 0.46);
+      const volGroupX = pBtnX + audioMuteW + pGap;
+      const volGroupW = pBtnW - audioMuteW - pGap;
       const volBtnW = Math.round(clamp(34 * scale, 28, 40));
+
+      const musicMuteRect = { type: 'rect', x: pBtnX, y: musicRowY, width: audioMuteW, height: pBtnH };
       const musicVolDownRect = { type: 'rect', x: volGroupX, y: musicRowY, width: volBtnW, height: pBtnH };
       const musicVolUpRect = { type: 'rect', x: volGroupX + volGroupW - volBtnW, y: musicRowY, width: volBtnW, height: pBtnH };
 
-      const pRetryRect = { type: 'rect', x: pBtnX, y: startY + (pBtnH + pGap) * 3, width: pBtnW, height: pBtnH };
-      const pLevelsRect = { type: 'rect', x: pBtnX, y: startY + (pBtnH + pGap) * 4, width: (pBtnW - pGap) * 0.5, height: pBtnH };
+      const sfxMuteRect = { type: 'rect', x: pBtnX, y: sfxRowY, width: audioMuteW, height: pBtnH };
+      const sfxVolDownRect = { type: 'rect', x: volGroupX, y: sfxRowY, width: volBtnW, height: pBtnH };
+      const sfxVolUpRect = { type: 'rect', x: volGroupX + volGroupW - volBtnW, y: sfxRowY, width: volBtnW, height: pBtnH };
+
+      const pRetryRect = { type: 'rect', x: pBtnX, y: startY + (pBtnH + pGap) * 4, width: pBtnW, height: pBtnH };
+      const pLevelsRect = { type: 'rect', x: pBtnX, y: startY + (pBtnH + pGap) * 5, width: (pBtnW - pGap) * 0.5, height: pBtnH };
       const pMenuRect = { type: 'rect', x: pLevelsRect.x + pLevelsRect.width + pGap, y: pLevelsRect.y, width: pLevelsRect.width, height: pBtnH };
 
       pauseControls.resume = resumeRect;
@@ -5319,6 +5325,9 @@
       pauseControls.musicMute = musicMuteRect;
       pauseControls.musicVolDown = musicVolDownRect;
       pauseControls.musicVolUp = musicVolUpRect;
+      pauseControls.sfxMute = sfxMuteRect;
+      pauseControls.sfxVolDown = sfxVolDownRect;
+      pauseControls.sfxVolUp = sfxVolUpRect;
       pauseControls.retry = pRetryRect;
       pauseControls.levels = pLevelsRect;
       pauseControls.menu = pMenuRect;
@@ -5340,42 +5349,72 @@
         time: state.time,
         letterSpacing: 1.1,
       });
-      drawCeramicButton(ctx, musicMuteRect, state.progression.musicMuted ? 'MUSIC: OFF' : 'MUSIC: ON', {
-        hoverProgress: state.ui.hoveredId === 'musicMute' ? 1 : 0,
-        pressProgress: state.ui.pressedId === 'musicMute' ? 1 : 0,
-        fontSize: Math.round(clamp(11 * scale, 9.5, 13)),
-        subtle: true,
-        time: state.time,
-        letterSpacing: 0.9,
-      });
-      drawCeramicButton(ctx, musicVolDownRect, '-', {
-        hoverProgress: state.ui.hoveredId === 'musicVolDown' ? 1 : 0,
-        pressProgress: state.ui.pressedId === 'musicVolDown' ? 1 : 0,
-        fontSize: Math.round(clamp(15 * scale, 12, 17)),
-        subtle: true,
-        time: state.time,
-        letterSpacing: 0,
-      });
-      drawCeramicButton(ctx, musicVolUpRect, '+', {
-        hoverProgress: state.ui.hoveredId === 'musicVolUp' ? 1 : 0,
-        pressProgress: state.ui.pressedId === 'musicVolUp' ? 1 : 0,
-        fontSize: Math.round(clamp(15 * scale, 12, 17)),
-        subtle: true,
-        time: state.time,
-        letterSpacing: 0,
-      });
-      const volPillX = volGroupX + volBtnW + 4;
-      const volPillW = Math.max(24, volGroupW - volBtnW * 2 - 8);
-      drawRoundedRectPath(ctx, volPillX, musicRowY + 2, volPillW, pBtnH - 4, 8);
-      ctx.fillStyle = 'rgba(11, 32, 38, 0.88)';
-      ctx.fill();
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = 'rgba(242, 164, 68, 0.35)';
-      ctx.stroke();
-      const volPct = Math.round((Number.isFinite(state.progression.musicVolume) ? state.progression.musicVolume : 0.75) * 100);
-      ctx.fillStyle = state.progression.musicMuted ? PALETTE.mutedText : PALETTE.pastelGold;
-      ctx.font = `700 ${Math.round(clamp(11.5 * scale, 9.5, 13))}px "Segoe UI", system-ui, sans-serif`;
-      ctx.fillText(`VOL ${volPct}%`, volGroupX + volGroupW * 0.5, musicRowY + pBtnH * 0.5);
+
+      const audioRows = [
+        {
+          y: musicRowY,
+          muteId: 'musicMute',
+          downId: 'musicVolDown',
+          upId: 'musicVolUp',
+          muteRect: musicMuteRect,
+          downRect: musicVolDownRect,
+          upRect: musicVolUpRect,
+          label: state.progression.musicMuted ? 'MUSIC: OFF' : 'MUSIC: ON',
+          isMuted: state.progression.musicMuted,
+          vol: Number.isFinite(state.progression.musicVolume) ? state.progression.musicVolume : 0.75,
+        },
+        {
+          y: sfxRowY,
+          muteId: 'sfxMute',
+          downId: 'sfxVolDown',
+          upId: 'sfxVolUp',
+          muteRect: sfxMuteRect,
+          downRect: sfxVolDownRect,
+          upRect: sfxVolUpRect,
+          label: state.progression.sfxMuted ? 'SFX: OFF' : 'SFX: ON',
+          isMuted: state.progression.sfxMuted,
+          vol: Number.isFinite(state.progression.sfxVolume) ? state.progression.sfxVolume : 0.85,
+        },
+      ];
+      for (let rIdx = 0; rIdx < audioRows.length; rIdx += 1) {
+        const row = audioRows[rIdx];
+        drawCeramicButton(ctx, row.muteRect, row.label, {
+          hoverProgress: state.ui.hoveredId === row.muteId ? 1 : 0,
+          pressProgress: state.ui.pressedId === row.muteId ? 1 : 0,
+          fontSize: Math.round(clamp(11 * scale, 9.5, 13)),
+          subtle: true,
+          time: state.time,
+          letterSpacing: 0.9,
+        });
+        drawCeramicButton(ctx, row.downRect, '-', {
+          hoverProgress: state.ui.hoveredId === row.downId ? 1 : 0,
+          pressProgress: state.ui.pressedId === row.downId ? 1 : 0,
+          fontSize: Math.round(clamp(15 * scale, 12, 17)),
+          subtle: true,
+          time: state.time,
+          letterSpacing: 0,
+        });
+        drawCeramicButton(ctx, row.upRect, '+', {
+          hoverProgress: state.ui.hoveredId === row.upId ? 1 : 0,
+          pressProgress: state.ui.pressedId === row.upId ? 1 : 0,
+          fontSize: Math.round(clamp(15 * scale, 12, 17)),
+          subtle: true,
+          time: state.time,
+          letterSpacing: 0,
+        });
+        const volPillX = volGroupX + volBtnW + 4;
+        const volPillW = Math.max(24, volGroupW - volBtnW * 2 - 8);
+        drawRoundedRectPath(ctx, volPillX, row.y + 2, volPillW, pBtnH - 4, 8);
+        ctx.fillStyle = 'rgba(11, 32, 38, 0.88)';
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(242, 164, 68, 0.35)';
+        ctx.stroke();
+        const volPct = Math.round(row.vol * 100);
+        ctx.fillStyle = row.isMuted ? PALETTE.mutedText : PALETTE.pastelGold;
+        ctx.font = `700 ${Math.round(clamp(11.5 * scale, 9.5, 13))}px "Segoe UI", system-ui, sans-serif`;
+        ctx.fillText(`VOL ${volPct}%`, volGroupX + volGroupW * 0.5, row.y + pBtnH * 0.5);
+      }
       drawCeramicButton(ctx, pRetryRect, 'RETRY CHAMBER', {
         hoverProgress: state.ui.retryHover,
         pressProgress: state.ui.retryPress,

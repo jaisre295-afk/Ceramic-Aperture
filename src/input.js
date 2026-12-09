@@ -144,6 +144,15 @@
         } else if (controlId === 'musicVolUp') {
           GameState.adjustMusicVolume(state, 0.15);
           if (Audio) Audio.playClick();
+        } else if (controlId === 'sfxMute') {
+          GameState.toggleSfxMute(state);
+          if (Audio) Audio.playClick();
+        } else if (controlId === 'sfxVolDown') {
+          GameState.adjustSfxVolume(state, -0.15);
+          if (Audio) Audio.playClick();
+        } else if (controlId === 'sfxVolUp') {
+          GameState.adjustSfxVolume(state, 0.15);
+          if (Audio) Audio.playClick();
         }
         return;
       }
@@ -214,6 +223,15 @@
           if (Audio) Audio.playClick();
         } else if (controlId === 'musicVolUp') {
           GameState.adjustMusicVolume(state, 0.15);
+          if (Audio) Audio.playClick();
+        } else if (controlId === 'sfxMute') {
+          GameState.toggleSfxMute(state);
+          if (Audio) Audio.playClick();
+        } else if (controlId === 'sfxVolDown') {
+          GameState.adjustSfxVolume(state, -0.15);
+          if (Audio) Audio.playClick();
+        } else if (controlId === 'sfxVolUp') {
+          GameState.adjustSfxVolume(state, 0.15);
           if (Audio) Audio.playClick();
         } else if (controlId === 'levels') {
           if (Audio) Audio.playClick();
@@ -368,7 +386,7 @@
       const world = state.platformer;
       const activeAp = getActiveAperture();
 
-      if (event.key === 'Escape' || event.key === 'p' || event.key === 'P') {
+      if ((event.key === 'Escape' || event.key === 'p' || event.key === 'P') && !event.repeat) {
         event.preventDefault();
         if (Audio) Audio.playClick();
         if (activeAp && event.key === 'Escape') {
@@ -379,10 +397,17 @@
         return;
       }
 
-      if (event.key === 'r' || event.key === 'R') {
+      if ((event.key === 'r' || event.key === 'R') && !event.repeat) {
         event.preventDefault();
         if (Audio) Audio.playClick();
         GameState.retryCurrentLevel(state);
+        return;
+      }
+
+      if ((event.key === 'm' || event.key === 'M') && !event.repeat) {
+        event.preventDefault();
+        GameState.toggleMusicMute(state);
+        if (Audio) Audio.playClick();
         return;
       }
 

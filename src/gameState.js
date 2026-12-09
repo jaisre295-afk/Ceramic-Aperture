@@ -39,6 +39,8 @@
       muted: false,
       musicMuted: false,
       musicVolume: 0.75,
+      sfxMuted: false,
+      sfxVolume: 0.85,
     };
     try {
       const raw = window.localStorage && window.localStorage.getItem(SAVE_KEY);
@@ -71,6 +73,9 @@
       const musicVol = Number.isFinite(parsed.musicVolume)
         ? Math.max(0, Math.min(1, parsed.musicVolume))
         : 0.75;
+      const sfxVol = Number.isFinite(parsed.sfxVolume)
+        ? Math.max(0, Math.min(1, parsed.sfxVolume))
+        : 0.85;
 
       return {
         totalLevels,
@@ -84,6 +89,8 @@
         muted: !!parsed.muted,
         musicMuted: !!parsed.musicMuted,
         musicVolume: musicVol,
+        sfxMuted: !!parsed.sfxMuted,
+        sfxVolume: sfxVol,
       };
     } catch {
       return fallback;
@@ -106,6 +113,8 @@
           muted: !!prog.muted,
           musicMuted: !!prog.musicMuted,
           musicVolume: Number.isFinite(prog.musicVolume) ? prog.musicVolume : 0.75,
+          sfxMuted: !!prog.sfxMuted,
+          sfxVolume: Number.isFinite(prog.sfxVolume) ? prog.sfxVolume : 0.85,
         })
       );
     } catch {
@@ -166,6 +175,12 @@
     }
     if (CeramicAperture.Audio && CeramicAperture.Audio.setMusicVolume) {
       CeramicAperture.Audio.setMusicVolume(progression.musicVolume);
+    }
+    if (CeramicAperture.Audio && CeramicAperture.Audio.setSfxMuted) {
+      CeramicAperture.Audio.setSfxMuted(!!progression.sfxMuted);
+    }
+    if (CeramicAperture.Audio && CeramicAperture.Audio.setSfxVolume) {
+      CeramicAperture.Audio.setSfxVolume(progression.sfxVolume);
     }
 
     return {
@@ -355,6 +370,32 @@
     }
     if (CeramicAperture.Audio && CeramicAperture.Audio.setMusicVolume) {
       CeramicAperture.Audio.setMusicVolume(next);
+    }
+    saveProgression(state.progression);
+    return next;
+  }
+
+  function toggleSfxMute(state) {
+    state.progression.sfxMuted = !state.progression.sfxMuted;
+    if (CeramicAperture.Audio && CeramicAperture.Audio.setSfxMuted) {
+      CeramicAperture.Audio.setSfxMuted(state.progression.sfxMuted);
+    }
+    saveProgression(state.progression);
+    return state.progression.sfxMuted;
+  }
+
+  function adjustSfxVolume(state, delta) {
+    const cur = Number.isFinite(state.progression.sfxVolume) ? state.progression.sfxVolume : 0.85;
+    const next = Math.round(Math.max(0, Math.min(1, cur + delta)) * 20) / 20;
+    state.progression.sfxVolume = next;
+    if (next > 0 && state.progression.sfxMuted) {
+      state.progression.sfxMuted = false;
+      if (CeramicAperture.Audio && CeramicAperture.Audio.setSfxMuted) {
+        CeramicAperture.Audio.setSfxMuted(false);
+      }
+    }
+    if (CeramicAperture.Audio && CeramicAperture.Audio.setSfxVolume) {
+      CeramicAperture.Audio.setSfxVolume(next);
     }
     saveProgression(state.progression);
     return next;
@@ -607,6 +648,8 @@
     toggleMute,
     toggleMusicMute,
     adjustMusicVolume,
+    toggleSfxMute,
+    adjustSfxVolume,
     selectAndStartLevel,
     retryCurrentLevel,
     goToNextLevel,

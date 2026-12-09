@@ -16,6 +16,8 @@
   let muted = false;
   let musicMuted = false;
   let musicVolume = 0.75;
+  let sfxMuted = false;
+  let sfxVolume = 0.85;
   let lastDetentTime = 0;
   let musicStep = 0;
   let musicStepTimer = 0;
@@ -168,7 +170,7 @@
     musicGain.connect(masterGain);
 
     sfxGain = ctx.createGain();
-    sfxGain.gain.setValueAtTime(0.85, ctx.currentTime);
+    sfxGain.gain.setValueAtTime(sfxMuted ? 0 : 0.85 * sfxVolume, ctx.currentTime);
     sfxGain.connect(masterGain);
   }
 
@@ -608,6 +610,21 @@
     }
   }
 
+  function setSfxMuted(isSfxMuted) {
+    sfxMuted = !!isSfxMuted;
+    if (sfxGain && audioCtx) {
+      sfxGain.gain.setTargetAtTime(sfxMuted ? 0 : 0.85 * sfxVolume, audioCtx.currentTime, 0.04);
+    }
+  }
+
+  function setSfxVolume(vol) {
+    const num = Number(vol);
+    sfxVolume = Number.isFinite(num) ? Math.max(0, Math.min(1, num)) : 0.85;
+    if (sfxGain && audioCtx) {
+      sfxGain.gain.setTargetAtTime(sfxMuted ? 0 : 0.85 * sfxVolume, audioCtx.currentTime, 0.04);
+    }
+  }
+
   CeramicAperture.Audio = {
     unlock,
     update,
@@ -638,5 +655,7 @@
     setMuted,
     setMusicMuted,
     setMusicVolume,
+    setSfxMuted,
+    setSfxVolume,
   };
 })();
