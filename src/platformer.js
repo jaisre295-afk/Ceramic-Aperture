@@ -534,6 +534,9 @@
         spin: (Math.random() - 0.5) * 4,
       });
     }
+    if (world.fxParticles.length > 160) {
+      world.fxParticles.splice(0, world.fxParticles.length - 160);
+    }
   }
 
   function isApertureSolved(world, apertureId) {
@@ -2186,6 +2189,7 @@
   function updateCamera(world, viewportWidth, viewportHeight, dt) {
     const scale = getWorldScale(world, viewportHeight);
     const visibleWorldW = viewportWidth / scale;
+    world.camera.viewW = visibleWorldW;
     const maxCamX = Math.max(0, world.worldWidth - visibleWorldW);
 
     const desiredLook = world.player.facing * 68 + world.player.vx * 0.14;

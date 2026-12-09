@@ -3540,10 +3540,13 @@
   function drawWorldEntities(ctx, world, worldScale, camX, offsetY, hoveredId, skinDef) {
     const time = world.time;
     const theme = getChamberTheme(world.levelId);
+    const viewLeft = camX - 180;
+    const viewRight = camX + (world.camera.viewW || 1600) + 180;
 
     // Secret Zones (render alcoves + fading shadow veil)
     for (let i = 0; i < world.secretZones.length; i += 1) {
       const sec = world.secretZones[i];
+      if (sec.x + sec.w < viewLeft || sec.x > viewRight) continue;
       ctx.save();
       drawRoundedRectPath(ctx, sec.x, sec.y, sec.w, sec.h, 16);
       ctx.fillStyle = 'rgba(12, 34, 38, 0.55)';
@@ -3575,12 +3578,15 @@
 
     // Platforms
     for (let i = 0; i < world.platforms.length; i += 1) {
-      drawWorldPlatform(ctx, world.platforms[i], time, theme);
+      const plat = world.platforms[i];
+      if (plat.x + plat.w < viewLeft || plat.x > viewRight) continue;
+      drawWorldPlatform(ctx, plat, time, theme);
     }
 
     // Moving Platforms
     for (let i = 0; i < world.movingPlatforms.length; i += 1) {
       const mp = world.movingPlatforms[i];
+      if (mp.x + mp.w < viewLeft || mp.x > viewRight) continue;
       ctx.save();
       // Amber hovering glow beneath raft
       const thruster = ctx.createRadialGradient(
@@ -3614,6 +3620,7 @@
     // Gates
     for (let i = 0; i < world.gates.length; i += 1) {
       const g = world.gates[i];
+      if (g.x + g.w < viewLeft || g.x > viewRight) continue;
       const curH = g.h * (1 - g.openProgress);
       if (curH <= 2) continue;
       ctx.save();
@@ -3656,6 +3663,7 @@
     // Checkpoints
     for (let i = 0; i < world.checkpoints.length; i += 1) {
       const cp = world.checkpoints[i];
+      if (cp.x + 40 < viewLeft || cp.x - 40 > viewRight) continue;
       ctx.save();
       drawRoundedRectPath(ctx, cp.x - 10, cp.y, 20, 48, 6);
       ctx.fillStyle = '#1f4950';
@@ -3687,7 +3695,7 @@
     // Collectible Ancient Symbols
     for (let i = 0; i < world.symbols.length; i += 1) {
       const sym = world.symbols[i];
-      if (sym.collected) continue;
+      if (sym.collected || sym.x + 35 < viewLeft || sym.x - 35 > viewRight) continue;
       const bobY = sym.y + Math.sin(time * 2.8 + i) * 5;
       ctx.save();
       ctx.translate(sym.x, bobY);
@@ -3724,7 +3732,7 @@
     if (world.coins && world.coins.length > 0) {
       for (let i = 0; i < world.coins.length; i += 1) {
         const coin = world.coins[i];
-        if (coin.collected) continue;
+        if (coin.collected || coin.x + 25 < viewLeft || coin.x - 25 > viewRight) continue;
         const bobY = coin.y + Math.sin(time * 3.4 + i * 1.1) * 3.5;
         ctx.save();
         ctx.translate(coin.x, bobY);
@@ -3764,6 +3772,11 @@
     for (let i = 0; i < world.hazards.length; i += 1) {
       const h = world.hazards[i];
       if (h.defeated) continue;
+      if (h.type === 'emberSpike') {
+        if (h.x + h.w < viewLeft || h.x > viewRight) continue;
+      } else if (Math.max(h.curX, h.baseX || h.curX) + 150 < viewLeft || Math.min(h.curX, h.baseX || h.curX) - 150 > viewRight) {
+        continue;
+      }
       if (h.type === 'monster') {
         drawCeramicMonster(ctx, h, time, theme);
         continue;
@@ -4524,11 +4537,9 @@
         const arc = world.lightningArcs[i];
         const alpha = clamp(arc.life / Math.max(0.01, arc.maxLife), 0, 1);
         ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 5;
-        ctx.shadowColor = '#fef08a';
-        ctx.shadowBlur = 12;
+        ctx.globalAlpha = alpha * 0.35;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 10;
         ctx.beginPath();
         const segs = 7;
         for (let s = 0; s <= segs; s += 1) {
@@ -4539,6 +4550,11 @@
           if (s === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
         }
+        ctx.stroke();
+
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 4.5;
         ctx.stroke();
 
         ctx.strokeStyle = '#ffffff';
@@ -4581,6 +4597,7 @@
     // FX particles (soft dust puffs + twinkling 4-point sparkles)
     for (let i = 0; i < world.fxParticles.length; i += 1) {
       const fx = world.fxParticles[i];
+      if (fx.x + 30 < viewLeft || fx.x - 30 > viewRight) continue;
       const alpha = clamp(1 - fx.life / fx.maxLife, 0, 1);
       if (fx.kind === 'dust') {
         ctx.save();
