@@ -446,6 +446,8 @@
         holdFireTimer: 0,
         attackAnimTimer: 0,
         attackSkinId: null,
+        attackCombo: 0,
+        comboResetTimer: 0,
         hp: 100,
         maxHp: 100,
         displayHp: 100,
@@ -460,7 +462,11 @@
         x: 0,
         y: 0,
         lookAhead: 68,
+        shake: 0,
+        shakeX: 0,
+        shakeY: 0,
       },
+      hitBursts: [],
       platforms,
       movingPlatforms,
       hazards,
@@ -717,10 +723,64 @@
     }
   }
 
+  function addCameraShake(world, amount) {
+    if (!world || !world.camera) return;
+    world.camera.shake = Math.min(12, Math.max(world.camera.shake || 0, amount));
+  }
+
+  function addHitBurst(world, x, y, text, color, maxRadius) {
+    if (!world || !world.hitBursts) return;
+    world.hitBursts.push({
+      x,
+      y,
+      text: text || '',
+      color: color || '#ffe49e',
+      maxRadius: maxRadius || 34,
+      life: 0,
+      maxLife: 0.45,
+    });
+  }
+
   function damageMonster(world, h, dmg, kind) {
     const Audio = CeramicAperture.Audio;
     const hpVal = h.hp !== undefined ? h.hp : 1;
-    const nextHp = hpVal - Math.max(1, dmg);
+    let actualDmg = Math.max(1, dmg);
+    let hitLabel = `-${actualDmg}`;
+
+    // Unique archetype hit reactions & counter-play
+    if (!h.isMiniBoss && h.type === 'monster') {
+      const pushDir = Math.sign(h.curX - world.player.x) || world.player.facing || 1;
+      const minB = h.minX !== undefined ? h.minX : h.baseX - h.range;
+      const maxB = h.maxX !== undefined ? h.maxX : h.baseX + h.range;
+      h.curX = clamp(h.curX + pushDir * 6, minB, maxB);
+
+      if (h.monsterType === 'glazeBeetle' && (h.frozenTimer || 0) <= 0) {
+        const isBehind = (world.player.x - h.curX) * (h.facing || 1) < 0;
+        if (isBehind || (h.turnPause || 0) > 0) {
+          actualDmg += 1;
+          hitLabel = `CRIT -${actualDmg}`;
+        } else if (kind !== 'thunder' && kind !== 'shadow' && actualDmg <= 2) {
+          actualDmg = Math.max(1, actualDmg - 1);
+          hitLabel = `GUARD -${actualDmg}`;
+        }
+      } else if (h.monsterType === 'cinderImp') {
+        h.vx = pushDir * Math.max(Math.abs(h.vx || 0), 125);
+        if ((h.attackWindup || 0) > 0) {
+          h.attackWindup = 0;
+          h.shotCooldown = 1.25;
+          hitLabel = `BREAK -${actualDmg}`;
+        }
+      } else if (h.monsterType === 'kilnHopper') {
+        h.vx = pushDir * Math.max(Math.abs(h.vx || 0), 105);
+        const gY = h.groundY !== undefined ? h.groundY : h.baseY + h.radius;
+        if (h.curY < gY - h.radius - 2) {
+          h.vy = Math.max(h.vy || 0, 60);
+          h.hopTimer = 0.9;
+        }
+      }
+    }
+
+    const nextHp = hpVal - actualDmg;
     h.hp = nextHp;
     h.hitFlash = 0.16;
 
@@ -729,9 +789,12 @@
       if (nextHp <= 0) {
         h.defeated = true;
         spawnFx(world, h.curX, h.curY, 20, '#b3f4ff', 1.15, 'sparkle');
+        addHitBurst(world, h.curX, h.curY - h.radius, hitLabel, '#b3f4ff', 38);
       } else {
         spawnFx(world, h.curX, h.curY, 16, '#b3f4ff', 0.9, 'sparkle');
+        addHitBurst(world, h.curX, h.curY - h.radius, 'FROZEN', '#b3f4ff', 32);
       }
+      addCameraShake(world, 3.2);
       if (Audio) Audio.playMonsterHit();
       return;
     }
@@ -749,6 +812,8 @@
     if (nextHp <= 0) {
       h.defeated = true;
       spawnFx(world, h.curX, h.curY, h.isMiniBoss ? 30 : 20, burstColor, h.isMiniBoss ? 1.4 : 1.15, 'sparkle');
+      addHitBurst(world, h.curX, h.curY - h.radius, hitLabel, burstColor, h.isMiniBoss ? 58 : 40);
+      addCameraShake(world, h.isMiniBoss ? 8.5 : 4.2);
       if (h.isMiniBoss) {
         unlockPuzzleTrigger(world, h.id, h.revealsIds, h.unlocksGateIds);
         world.pendingBonusCoins = (world.pendingBonusCoins || 0) + (h.bonusCoins || 6);
@@ -757,6 +822,8 @@
       }
     } else {
       spawnFx(world, h.curX, h.curY, 9, burstColor, 0.75, 'sparkle');
+      addHitBurst(world, h.curX, h.curY - h.radius, hitLabel, burstColor, 30);
+      addCameraShake(world, h.isMiniBoss ? 4.0 : 2.8);
     }
     if (Audio) Audio.playMonsterHit();
   }
@@ -770,12 +837,14 @@
     b.hp = Math.max(0, b.hp - effectiveDmg);
     b.hitFlash = 0.16;
 
+    const fxColor = kind === 'ice' ? '#b3f4ff' : b.colors.accent;
     if (kind === 'ice') {
       b.frozenTimer = 1.8;
       spawnFx(world, b.x, b.y, 14, '#b3f4ff', 0.9, 'sparkle');
     } else {
       spawnFx(world, b.x, b.y, 12, b.colors.accent, 0.95, 'sparkle');
     }
+    addHitBurst(world, b.x, b.y - b.radius, `-${effectiveDmg}`, fxColor, 48);
 
     if (b.hp <= 0) {
       b.dyingTimer = 1.15;
@@ -784,9 +853,11 @@
       b.dashWindup = 0;
       world.bossShots.length = 0;
       spawnFx(world, b.x, b.y, 24, '#ffe49e', 1.25, 'sparkle');
+      addCameraShake(world, 10);
       if (Audio) Audio.playBossDefeat();
-    } else if (Audio) {
-      Audio.playMonsterHit();
+    } else {
+      addCameraShake(world, 4.2);
+      if (Audio) Audio.playMonsterHit();
     }
   }
 
@@ -1120,6 +1191,13 @@
           boss.frozenTimer = Math.max(0, boss.frozenTimer - dt);
         }
         const phaseTwo = boss.hp <= boss.maxHp * 0.5;
+        if (phaseTwo && !boss.phaseTwoTriggered) {
+          boss.phaseTwoTriggered = true;
+          addHitBurst(world, boss.x, boss.y - boss.radius - 16, 'PHASE II', '#ff7b3b', 68);
+          addCameraShake(world, 8.5);
+          spawnFx(world, boss.x, boss.y, 26, boss.colors.accent, 1.35, 'sparkle');
+          if (Audio && Audio.playBossAttack) Audio.playBossAttack('slam');
+        }
         const phaseMult = phaseTwo ? 1.18 : 1;
         const speedMult = (boss.frozenTimer > 0 ? 0.38 : 1) * phaseMult;
 
@@ -1141,6 +1219,7 @@
               boss.telegraphTimer = 0;
               boss.vx = boss.dashDir * (295 + world.levelId * 8);
               spawnFx(world, boss.x, boss.y, 12, boss.colors.accent, 1.0, 'sparkle');
+              if (Audio && Audio.playBossAttack) Audio.playBossAttack('dash');
             }
           } else if (boss.dashTimer > 0) {
             boss.dashTimer = Math.max(0, boss.dashTimer - dt);
@@ -1186,6 +1265,7 @@
                 });
               }
               spawnFx(world, boss.x, boss.groundY - 4, 14, boss.colors.accent, 0.9, 'dust');
+              if (Audio && Audio.playBossAttack) Audio.playBossAttack('slam');
             }
             boss.y = boss.groundY - boss.radius;
             boss.vy = 0;
@@ -1224,16 +1304,22 @@
               };
 
               if (boss.style === 'censer' || boss.style === 'warlord') {
-                // Arcing molten ember lob + occasional 2-way fan
+                // Arcing molten ember lob + occasional 2-way fan (twin lobs in Phase II)
                 spawnShot(desiredDir * (195 + world.levelId * 8), -330, 11, 520);
+                if (phaseTwo) {
+                  spawnShot(-desiredDir * (135 + world.levelId * 5), -350, 10, 520);
+                }
                 if (boss.shotCount % 2 === 0 || phaseTwo) {
                   spawnShot(Math.cos(aimAngle) * shotSpd, Math.sin(aimAngle) * shotSpd, 9, 0);
                 }
               } else if (boss.style === 'chimera' || boss.style === 'leviathan') {
-                // Twin-stream spread volley
+                // Twin-stream spread volley (3-way spread in Phase II)
                 const spread = 0.16;
                 spawnShot(Math.cos(aimAngle - spread) * shotSpd, Math.sin(aimAngle - spread) * shotSpd, 9, 0);
                 spawnShot(Math.cos(aimAngle + spread) * shotSpd, Math.sin(aimAngle + spread) * shotSpd, 9, 0);
+                if (phaseTwo) {
+                  spawnShot(Math.cos(aimAngle) * shotSpd * 1.08, Math.sin(aimAngle) * shotSpd * 1.08, 9, 0);
+                }
               } else if (boss.style === 'specter' || boss.style === 'forgemaster') {
                 // 3-way fan alternating with telegraphed arena dash
                 if (boss.shotCount % 3 === 0) {
@@ -1260,6 +1346,9 @@
               } else {
                 // Warden / Colossus aimed ceramic bolt (paired with ground shockwaves on jump-land)
                 spawnShot(Math.cos(aimAngle) * shotSpd, Math.sin(aimAngle) * shotSpd, 10, 0);
+              }
+              if (boss.dashWindup <= 0 && Audio && Audio.playBossAttack) {
+                Audio.playBossAttack('shot');
               }
             }
           }
@@ -1309,13 +1398,46 @@
       let removeProj = proj.life >= proj.maxLife || proj.x < 0 || proj.x > world.worldWidth;
 
       if (!removeProj) {
+        if (proj.kind === 'nature') {
+          let targetY = null;
+          let bestDist = 230;
+          for (let j = 0; j < world.hazards.length; j += 1) {
+            const h = world.hazards[j];
+            if (h.defeated || h.type === 'emberSpike') continue;
+            const d = Math.hypot(h.curX - proj.x, h.curY - proj.y);
+            if (d < bestDist && Math.sign(h.curX - proj.x) === Math.sign(proj.vx)) {
+              bestDist = d;
+              targetY = h.curY;
+            }
+          }
+          if (targetY !== null) {
+            proj.baseY += clamp(targetY - proj.baseY, -140 * dt, 140 * dt);
+          }
+        }
+
         for (let j = 0; j < world.hazards.length; j += 1) {
           const h = world.hazards[j];
           if (h.defeated || h.type === 'emberSpike') continue;
+          if (proj.piercedIds && proj.piercedIds.indexOf(h.id) !== -1) continue;
           if (Math.hypot(proj.x - h.curX, proj.y - h.curY) <= proj.radius + h.radius + 6) {
             damageMonster(world, h, proj.damage || 1, proj.kind);
-            removeProj = true;
-            break;
+            if (proj.kind === 'fire') {
+              addHitBurst(world, proj.x, proj.y, '', '#ff9d47', 66);
+              for (let k = 0; k < world.hazards.length; k += 1) {
+                const near = world.hazards[k];
+                if (near === h || near.defeated || near.type === 'emberSpike') continue;
+                if (Math.hypot(near.curX - proj.x, near.curY - proj.y) <= 68 + near.radius) {
+                  damageMonster(world, near, 1, 'fire');
+                }
+              }
+            }
+            if (proj.kind === 'shadow') {
+              proj.piercedIds = proj.piercedIds || [];
+              proj.piercedIds.push(h.id);
+            } else {
+              removeProj = true;
+              break;
+            }
           }
         }
       }
@@ -2044,7 +2166,8 @@
       p.vx = 0;
       spawnFx(world, world.exit.x, world.exit.y, 28, '#ffe49e', 1.35);
       CeramicAperture.GameState.completeCurrentLevel(state, world.collectedCount);
-      if (Audio) Audio.playSolveFanfare();
+      if (Audio && Audio.playLevelComplete) Audio.playLevelComplete();
+      else if (Audio) Audio.playSolveFanfare();
     }
   }
 
@@ -2068,6 +2191,17 @@
     const dampY = 1 - Math.exp(-4.5 * dt);
     world.camera.x += (targetCamX - world.camera.x) * dampX;
     world.camera.y += (targetCamY - world.camera.y) * dampY;
+
+    if ((world.camera.shake || 0) > 0.05) {
+      const mag = world.camera.shake;
+      world.camera.shakeX = (Math.random() - 0.5) * 2 * mag;
+      world.camera.shakeY = (Math.random() - 0.5) * 2 * mag;
+      world.camera.shake = Math.max(0, mag - dt * 28);
+    } else {
+      world.camera.shake = 0;
+      world.camera.shakeX = 0;
+      world.camera.shakeY = 0;
+    }
   }
 
   function openApertureTuner(world, apertureId) {
@@ -2116,14 +2250,23 @@
     p.powerCooldown = 0;
     p.powerMaxCooldown = 0;
     p.holdFireTimer = 0.18;
-    p.attackAnimTimer = 0.24;
+    p.attackAnimTimer = 0.28;
     p.attackSkinId = skin.id;
+    p.attackCombo = ((p.attackCombo || 0) + 1) % 3;
+    p.comboResetTimer = 0.65;
+    const isFinisher = p.attackCombo === 0;
+    if (!p.onGround) {
+      p.vx -= p.facing * (isFinisher ? 38 : 28);
+    }
 
     if (CeramicAperture.Audio) {
       CeramicAperture.Audio.playPowerAttack(skin.id);
     }
 
-    const baseDamage = skin.damage || 1;
+    const baseDamage = (skin.damage || 1) + (isFinisher ? 1 : 0);
+    if (isFinisher) {
+      addHitBurst(world, p.x + p.facing * (p.radius + 8), p.y, '', '#ffe49e', 28);
+    }
 
     if (skin.id === 'thunder') {
       const x0 = p.x + p.facing * (p.radius + 4);
@@ -2204,17 +2347,18 @@
       return true;
     }
 
-    const speeds = { ceramic: 460, fire: 540, ice: 500, shadow: 485, nature: 465 };
-    const spd = speeds[skin.id] || 480;
+    const speeds = { ceramic: 480, fire: 540, ice: 500, shadow: 485, nature: 465 };
+    const spd = (speeds[skin.id] || 480) + (isFinisher ? 45 : 0);
     world.projectiles.push({
       kind: skin.id,
       damage: baseDamage,
-      empowered: p.hasRelic,
+      empowered: p.hasRelic || isFinisher,
+      comboFinisher: isFinisher,
       x: p.x + p.facing * (p.radius + 6),
       y: p.y,
       baseY: p.y,
       vx: p.facing * spd,
-      radius: p.hasRelic ? 16 : 13,
+      radius: (p.hasRelic ? 16 : 13) + (isFinisher ? 3 : 0),
       angle: 0,
       life: 0,
       maxLife: 1.05,
@@ -2229,6 +2373,18 @@
 
     world.time += dt;
     updateWorldEntities(world, dt);
+
+    // Update hit bursts (impact shockwave rings + floating damage numbers)
+    if (world.hitBursts) {
+      for (let i = world.hitBursts.length - 1; i >= 0; i -= 1) {
+        const hb = world.hitBursts[i];
+        hb.life += dt;
+        hb.y -= 28 * dt;
+        if (hb.life >= hb.maxLife) {
+          world.hitBursts.splice(i, 1);
+        }
+      }
+    }
 
     // Update active Iris Aperture tuner non-blockingly so player can walk away to auto-close
     if (world.activeApertureId) {
@@ -2317,6 +2473,12 @@
     }
     if (p.attackAnimTimer > 0) {
       p.attackAnimTimer = Math.max(0, p.attackAnimTimer - dt);
+    }
+    if (p.comboResetTimer > 0) {
+      p.comboResetTimer = Math.max(0, p.comboResetTimer - dt);
+      if (p.comboResetTimer <= 0) {
+        p.attackCombo = 0;
+      }
     }
     if (ctrl.attack) {
       p.holdFireTimer -= dt;

@@ -522,12 +522,20 @@
       CeramicAperture.Platformer.updatePlatformer(state, clampedDt);
     }
     if (CeramicAperture.Audio && CeramicAperture.Audio.update) {
+      const inBossFight = Boolean(
+        state.scene === SCENES.PLAYING &&
+          state.world &&
+          state.world.boss &&
+          !state.world.boss.defeated &&
+          state.world.boss.engaged
+      );
       CeramicAperture.Audio.update(
         state.scene,
         state.progression.currentLevelId,
         clampedDt,
         state.transitionPhase,
-        state.transitionAlpha
+        state.transitionAlpha,
+        inBossFight
       );
     }
   }

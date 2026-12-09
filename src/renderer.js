@@ -1778,11 +1778,11 @@
     const idlePulse = isIdle ? Math.sin(time * 3.2) * 0.018 : 0;
     const runBounce = player.grounded ? Math.abs(Math.sin(player.stridePhase || 0)) * 2.4 * runBlend : 0;
     const landWave = player.landTimer > 0 ? Math.sin((player.landTimer / 0.26) * Math.PI * 2) * 0.045 * (player.landTimer / 0.26) : 0;
-    const castKick = player.attackAnimTimer > 0 ? Math.sin((player.attackAnimTimer / 0.28) * Math.PI) * 0.14 : 0;
+    const castKick = player.attackAnimTimer > 0 ? Math.sin((player.attackAnimTimer / 0.28) * Math.PI) * 0.18 : 0;
 
-    // Distinct Jump (tall stretch) vs Fall (wide brace) + natural landing rebound
-    const stateScaleX = 1 - idlePulse * 0.6 - jumpBlend * 0.11 + fallBlend * 0.08 + landWave + castKick * 0.7;
-    const stateScaleY = 1 + idlePulse + jumpBlend * 0.14 - fallBlend * 0.07 - landWave + runBlend * 0.025 - castKick * 0.4;
+    // Distinct Jump (tall stretch) vs Fall (wide brace) + natural landing rebound + crisp attack lunge
+    const stateScaleX = 1 - idlePulse * 0.6 - jumpBlend * 0.11 + fallBlend * 0.08 + landWave + castKick * 0.85;
+    const stateScaleY = 1 + idlePulse + jumpBlend * 0.14 - fallBlend * 0.07 - landWave + runBlend * 0.025 - castKick * 0.45;
     const renderScaleX = player.squashX * stateScaleX;
     const renderScaleY = player.squashY * stateScaleY;
 
@@ -1918,15 +1918,25 @@
       ctx.restore();
     }
 
-    // Attack cast flare wave on cast
+    // Attack cast flare wave & directional energy crescent on cast
     if (player.attackAnimTimer > 0) {
-      const castProgress = 1 - player.attackAnimTimer / 0.28;
+      const rawFrac = clamp(player.attackAnimTimer / 0.28, 0, 1);
+      const castProgress = 1 - Math.pow(rawFrac, 2.1);
+      const isFinisher = player.attackCombo === 0;
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - castProgress);
-      ctx.strokeStyle = colors.light;
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = isFinisher ? '#ffe49e' : colors.light;
+      ctx.lineWidth = isFinisher ? 4 : 3.2;
       ctx.beginPath();
-      ctx.arc(player.facing * r * 0.4, 0, r * (1.1 + castProgress * 1.15), 0, Math.PI * 2);
+      ctx.arc(player.facing * r * 0.45, 0, r * (1.05 + castProgress * (isFinisher ? 1.55 : 1.25)), 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = colors.accent || colors.light;
+      ctx.lineWidth = (isFinisher ? 5.2 : 4.2) * (1 - castProgress * 0.55);
+      ctx.beginPath();
+      const arcStart = player.facing > 0 ? -0.9 : Math.PI - 0.9;
+      const arcEnd = player.facing > 0 ? 0.9 : Math.PI + 0.9;
+      ctx.arc(player.facing * (r * (0.4 + castProgress * 0.7)), 0, r * (1.15 + castProgress * 0.85), arcStart, arcEnd);
       ctx.stroke();
       ctx.restore();
     }
@@ -2576,9 +2586,14 @@
     const biome = activeTheme.biome || 'forest';
     const pal = getBiomeMonsterPalette(biome);
     const windup = h.attackWindup || 0;
+    const hitPop = h.hitFlash > 0 ? 1 + (h.hitFlash / 0.16) * 0.1 : 1;
+    const hitJitter = h.hitFlash > 0 ? Math.sin(time * 90) * 2.5 : 0;
 
     ctx.save();
-    ctx.translate(h.curX, h.curY);
+    ctx.translate(h.curX + hitJitter, h.curY);
+    if (hitPop !== 1) {
+      ctx.scale(hitPop, hitPop);
+    }
 
     if (h.monsterType === 'kilnHopper') {
       // Ancient Leaping Sentinel: angular stoneware monolith with articulated piston legs & biome crest
@@ -2973,7 +2988,7 @@
     const colors = boss.colors;
 
     ctx.save();
-    const shakeX = isDying ? Math.sin(time * 65) * 4.5 : 0;
+    const shakeX = isDying ? Math.sin(time * 65) * 4.5 : boss.hitFlash > 0 ? Math.sin(time * 90) * 2.8 : 0;
     const shakeY = isDying ? Math.cos(time * 55) * 3.5 : 0;
     ctx.translate(boss.x + shakeX, boss.y + shakeY);
 
@@ -2999,6 +3014,17 @@
     ctx.beginPath();
     ctx.arc(0, 0, r * (isPhaseTwo ? 2.15 : 1.9), 0, Math.PI * 2);
     ctx.fill();
+    if (isPhaseTwo && !isChilled) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 123, 59, 0.72)';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 10, time * 2.2, time * 2.2 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
 
     // Clear shot or dash wind-up telegraph ring before boss attacks
     if ((boss.telegraphTimer || 0) > 0 && !isDying) {
@@ -4522,6 +4548,33 @@
       }
     }
 
+    // Combat hit bursts (expanding shockwave rings & floating damage numbers)
+    if (world.hitBursts && world.hitBursts.length > 0) {
+      for (let i = 0; i < world.hitBursts.length; i += 1) {
+        const hb = world.hitBursts[i];
+        const prog = clamp(hb.life / Math.max(0.01, hb.maxLife), 0, 1);
+        const alpha = 1 - prog;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = hb.color;
+        ctx.lineWidth = 2.8 * (1 - prog * 0.6);
+        ctx.beginPath();
+        ctx.arc(hb.x, hb.y + prog * 12, 8 + prog * hb.maxRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        if (hb.text) {
+          ctx.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = PALETTE.inkStroke;
+          ctx.strokeText(hb.text, hb.x, hb.y - 6);
+          ctx.fillStyle = hb.color;
+          ctx.fillText(hb.text, hb.x, hb.y - 6);
+        }
+        ctx.restore();
+      }
+    }
+
     // Playable Ceramic Adventurer
     drawCeramicAdventurer(ctx, world.player, time, skinDef);
 
@@ -4827,7 +4880,10 @@
 
     // Draw world entities in camera transform (including smooth vertical camera tracking)
     ctx.save();
-    ctx.translate(-camX * worldScale, offsetY - world.camera.y * worldScale);
+    ctx.translate(
+      (-camX + (world.camera.shakeX || 0)) * worldScale,
+      offsetY - (world.camera.y - (world.camera.shakeY || 0)) * worldScale
+    );
     ctx.scale(worldScale, worldScale);
     const apertureZones = drawWorldEntities(ctx, world, worldScale, camX, offsetY - world.camera.y * worldScale, state.ui.hoveredId, activeSkin);
     ctx.restore();
