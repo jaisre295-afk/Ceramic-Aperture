@@ -4956,16 +4956,18 @@
     ctx.strokeStyle = 'rgba(124, 201, 187, 0.28)';
     ctx.stroke();
 
+    const hudMaxTextW = Math.max(120, hudPanelW - 18);
     ctx.fillStyle = chamberTheme.irisAccent;
     ctx.font = `700 ${headerSize}px "Palatino Linotype", Georgia, serif`;
-    ctx.fillText(`CHAMBER ${lvl.roman}  \u00b7  ${chamberTheme.biomeName.toUpperCase()}  \u2014  ${lvl.title.toUpperCase()}`, padX, padY);
+    ctx.fillText(`CHAMBER ${lvl.roman}  \u00b7  ${chamberTheme.biomeName.toUpperCase()}  \u2014  ${lvl.title.toUpperCase()}`, padX, padY, hudMaxTextW);
 
     ctx.fillStyle = PALETTE.pastelMint;
     ctx.font = `600 ${subSize}px "Segoe UI", system-ui, sans-serif`;
     ctx.fillText(
       `SYMBOLS ${world.collectedCount} / ${world.totalSymbols}  \u00b7  IRIS ${world.apertures.filter((a) => a.solved).length} / ${world.apertures.length}  \u00b7  COINS ${state.progression.coins}`,
       padX,
-      padY + headerSize + 6
+      padY + headerSize + 6,
+      hudMaxTextW
     );
 
     ctx.fillStyle = activeSkin.id === 'ceramic' ? PALETTE.pastelMint : activeSkin.colors.light;
@@ -4973,13 +4975,14 @@
     ctx.fillText(
       `SKIN: ${activeSkin.name.toUpperCase()}  \u00b7  POWER: ${activeSkin.powerName.toUpperCase()} (CONTINUOUS [F])`,
       padX,
-      padY + headerSize + subSize + 11
+      padY + headerSize + subSize + 11,
+      hudMaxTextW
     );
 
     if (hasObjective) {
       ctx.fillStyle = '#ffe59c';
       ctx.font = `600 ${objSize}px "Segoe UI", system-ui, sans-serif`;
-      ctx.fillText(`GOAL: ${lvl.objective.toUpperCase()}`, padX, padY + headerSize + subSize + powerSubSize + 16);
+      ctx.fillText(`GOAL: ${lvl.objective.toUpperCase()}`, padX, padY + headerSize + subSize + powerSubSize + 16, hudMaxTextW);
     }
 
     // Subtle coral screen-edge damage vignette on hit
@@ -5031,7 +5034,7 @@
 
       if (world.boss && !world.boss.defeated) {
         const b = world.boss;
-        const bossBaseY = width < 960 ? padY + headerSize + subSize + powerSubSize + 40 : padY;
+        const bossBaseY = width < 960 ? padY + hudPanelH + 6 : padY;
         const bBarW = Math.round(clamp(320 * scale, 190, width * 0.44));
         const bBarH = Math.round(clamp(14 * scale, 11, 16));
         const bX = width * 0.5 - bBarW * 0.5;
