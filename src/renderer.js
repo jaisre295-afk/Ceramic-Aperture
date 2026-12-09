@@ -3689,6 +3689,13 @@
       ctx.strokeStyle = PALETTE.inkStroke;
       ctx.lineWidth = 1.8;
       ctx.stroke();
+      if (cp.activated) {
+        ctx.strokeStyle = 'rgba(255, 228, 158, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cp.x, cp.y - 6, 12 + Math.sin(time * 3.6) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -4392,6 +4399,13 @@
     ctx.stroke();
 
     if (world.exit.open) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 232, 166, 0.78)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(ex, ey + 14, 21 + Math.sin(time * 2.8) * 2, time * 2.1, time * 2.1 + Math.PI * 1.35);
+      ctx.stroke();
+      ctx.restore();
       drawStarSparkle(ctx, ex, ey + 12, 14 + Math.sin(time * 3) * 3, 0.9, '#fff9e2');
     } else {
       ctx.strokeStyle = 'rgba(242, 164, 68, 0.85)';
@@ -4600,18 +4614,26 @@
       if (fx.x + 30 < viewLeft || fx.x - 30 > viewRight) continue;
       const alpha = clamp(1 - fx.life / fx.maxLife, 0, 1);
       if (fx.kind === 'dust') {
+        const rDust = fx.radius * (0.45 + alpha * 0.65);
         ctx.save();
-        ctx.globalAlpha = alpha * 0.68;
+        ctx.globalAlpha = alpha * alpha * 0.62;
         ctx.fillStyle = fx.color;
         ctx.beginPath();
-        ctx.arc(fx.x, fx.y, fx.radius, 0, Math.PI * 2);
+        ctx.arc(fx.x, fx.y, rDust, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       } else {
         ctx.save();
         ctx.translate(fx.x, fx.y);
         ctx.rotate((fx.spin || 0) * fx.life);
-        drawStarSparkle(ctx, 0, 0, fx.radius * (0.7 + alpha * 0.45), alpha, fx.color);
+        drawStarSparkle(ctx, 0, 0, fx.radius * (0.65 + alpha * 0.5), alpha, fx.color);
+        if (alpha > 0.35) {
+          ctx.globalAlpha = alpha * 0.85;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.max(1, fx.radius * 0.25), 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
     }
