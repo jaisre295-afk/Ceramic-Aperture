@@ -10,18 +10,15 @@
   let audioCtx = null;
   let masterGain = null;
   let musicGain = null;
-  let ambientGain = null;
   let sfxGain = null;
-  let ambientFilter = null;
-  let ambientLfo = null;
-  let ambientStarted = false;
   let sharedNoiseBuffer = null;
 
   let muted = false;
+  let musicMuted = false;
+  let musicVolume = 0.75;
   let lastDetentTime = 0;
   let musicStep = 0;
   let musicStepTimer = 0;
-  let ambientAccentTimer = 1.6;
   let currentThemeKey = '';
   let currentBossMode = false;
   const lastSfxMs = {};
@@ -35,67 +32,94 @@
     return true;
   }
 
-  // 16-step adventure phrases (null = musical rest for natural phrasing)
+  // Original 32-step cheerful, energetic adventure-platformer themes (null = rest)
   const BIOME_MUSIC = {
     menu: {
-      tempo: 0.36,
+      tempo: 0.175,
       wave: 'triangle',
-      bassWave: 'sine',
-      notes: [261.63, null, 329.63, 392.0, 523.25, null, 493.88, 392.0, 440.0, null, 392.0, 329.63, 293.66, null, 329.63, null],
-      bass: [130.81, 130.81, 110.0, 110.0, 87.31, 87.31, 98.0, 98.0],
+      bassWave: 'triangle',
+      notes: [
+        392.0, null, 523.25, 587.33, 659.25, null, 587.33, 523.25,
+        440.0, null, 523.25, 659.25, 587.33, null, null, null,
+        392.0, null, 523.25, 659.25, 783.99, null, 659.25, 587.33,
+        523.25, 493.88, 440.0, 493.88, 523.25, null, null, null,
+      ],
+      bass: [130.81, 196.0, 146.83, 196.0, 110.0, 164.81, 130.81, 196.0],
       ambientFreq: 420,
       ambientQ: 1.2,
-      ambientVol: 0.13,
+      ambientVol: 0.11,
     },
     forest: {
-      tempo: 0.32,
-      wave: 'sine',
+      tempo: 0.16,
+      wave: 'triangle',
       bassWave: 'triangle',
-      notes: [392.0, 440.0, 493.88, null, 587.33, 659.25, 587.33, null, 493.88, 587.33, 440.0, null, 392.0, 329.63, 392.0, null],
-      bass: [196.0, 196.0, 146.83, 146.83, 164.81, 164.81, 130.81, 146.83],
+      notes: [
+        392.0, 493.88, 587.33, null, 783.99, null, 659.25, 587.33,
+        659.25, 587.33, 493.88, null, 587.33, null, 440.0, null,
+        392.0, 493.88, 587.33, null, 783.99, 880.0, 783.99, 659.25,
+        587.33, 659.25, 783.99, null, 587.33, null, 392.0, null,
+      ],
+      bass: [196.0, 293.66, 164.81, 246.94, 146.83, 220.0, 196.0, 146.83],
       ambientFreq: 680,
       ambientQ: 1.4,
-      ambientVol: 0.15,
+      ambientVol: 0.12,
     },
     crystal: {
-      tempo: 0.3,
-      wave: 'triangle',
-      bassWave: 'sine',
-      notes: [659.25, null, 830.61, 987.77, 1244.51, null, 987.77, 830.61, 739.99, null, 830.61, 659.25, 587.33, null, 659.25, null],
-      bass: [164.81, 164.81, 123.47, 123.47, 146.83, 146.83, 123.47, 164.81],
+      tempo: 0.155,
+      wave: 'sine',
+      bassWave: 'triangle',
+      notes: [
+        659.25, null, 830.61, 987.77, 1318.51, null, 1174.66, 987.77,
+        830.61, 987.77, 830.61, null, 739.99, null, 659.25, null,
+        659.25, 830.61, 987.77, null, 1318.51, 1479.98, 1318.51, 987.77,
+        880.0, 987.77, 1174.66, null, 987.77, null, 659.25, null,
+      ],
+      bass: [164.81, 246.94, 146.83, 220.0, 123.47, 185.0, 164.81, 246.94],
       ambientFreq: 1400,
       ambientQ: 2.6,
-      ambientVol: 0.13,
+      ambientVol: 0.1,
     },
     ruins: {
-      tempo: 0.34,
+      tempo: 0.165,
       wave: 'triangle',
       bassWave: 'triangle',
-      notes: [293.66, 349.23, 440.0, null, 466.16, 440.0, 349.23, null, 329.63, 349.23, 293.66, null, 261.63, 293.66, 329.63, null],
-      bass: [146.83, 146.83, 116.54, 116.54, 130.81, 130.81, 110.0, 110.0],
+      notes: [
+        440.0, 523.25, 587.33, null, 659.25, 587.33, 523.25, 440.0,
+        392.0, 440.0, 523.25, null, 440.0, null, 329.63, null,
+        440.0, 523.25, 587.33, 659.25, 783.99, null, 659.25, 587.33,
+        523.25, 587.33, 493.88, null, 440.0, null, null, null,
+      ],
+      bass: [146.83, 220.0, 130.81, 196.0, 116.54, 174.61, 146.83, 220.0],
       ambientFreq: 340,
       ambientQ: 2.0,
-      ambientVol: 0.14,
+      ambientVol: 0.11,
     },
     foundry: {
-      tempo: 0.28,
-      wave: 'sawtooth',
+      tempo: 0.155,
+      wave: 'triangle',
       bassWave: 'triangle',
-      notes: [220.0, null, 261.63, 246.94, 220.0, null, 329.63, 293.66, 220.0, 261.63, 293.66, null, 196.0, 220.0, 164.81, null],
-      bass: [110.0, 110.0, 87.31, 87.31, 98.0, 98.0, 82.41, 98.0],
-      ambientFreq: 185,
-      ambientQ: 1.7,
-      ambientVol: 0.17,
+      notes: [
+        293.66, 392.0, 440.0, null, 523.25, 493.88, 440.0, 392.0,
+        329.63, 392.0, 440.0, null, 349.23, null, 293.66, null,
+        293.66, 392.0, 440.0, 523.25, 587.33, null, 523.25, 440.0,
+        392.0, 440.0, 329.63, null, 293.66, null, null, null,
+      ],
+      bass: [146.83, 220.0, 130.81, 196.0, 110.0, 164.81, 146.83, 220.0],
     },
     celestial: {
-      tempo: 0.33,
-      wave: 'sine',
+      tempo: 0.16,
+      wave: 'triangle',
       bassWave: 'sine',
-      notes: [523.25, 659.25, 783.99, null, 987.77, 880.0, 783.99, null, 659.25, 783.99, 698.46, null, 587.33, 659.25, 523.25, null],
-      bass: [174.61, 174.61, 130.81, 130.81, 146.83, 146.83, 196.0, 130.81],
+      notes: [
+        523.25, 659.25, 783.99, null, 1046.5, null, 987.77, 783.99,
+        880.0, 783.99, 659.25, null, 783.99, null, 587.33, null,
+        523.25, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1046.5, 880.0,
+        783.99, 880.0, 987.77, null, 1046.5, null, null, null,
+      ],
+      bass: [174.61, 261.63, 196.0, 293.66, 146.83, 220.0, 174.61, 196.0],
       ambientFreq: 980,
       ambientQ: 2.2,
-      ambientVol: 0.14,
+      ambientVol: 0.11,
     },
   };
 
@@ -140,46 +164,12 @@
     masterGain.connect(compressor);
 
     musicGain = ctx.createGain();
-    musicGain.gain.setValueAtTime(0.26, ctx.currentTime);
+    musicGain.gain.setValueAtTime(musicMuted ? 0 : 0.36 * musicVolume, ctx.currentTime);
     musicGain.connect(masterGain);
 
-    ambientGain = ctx.createGain();
-    ambientGain.gain.setValueAtTime(0.15, ctx.currentTime);
-    ambientGain.connect(masterGain);
-
     sfxGain = ctx.createGain();
-    sfxGain.gain.setValueAtTime(0.88, ctx.currentTime);
+    sfxGain.gain.setValueAtTime(0.85, ctx.currentTime);
     sfxGain.connect(masterGain);
-  }
-
-  function startAmbientBed(ctx) {
-    if (ambientStarted || !ambientGain) return;
-    ambientStarted = true;
-    try {
-      const noise = ctx.createBufferSource();
-      noise.buffer = getNoiseBuffer(ctx);
-      noise.loop = true;
-
-      ambientFilter = ctx.createBiquadFilter();
-      ambientFilter.type = 'bandpass';
-      ambientFilter.frequency.setValueAtTime(480, ctx.currentTime);
-      ambientFilter.Q.setValueAtTime(1.5, ctx.currentTime);
-
-      ambientLfo = ctx.createOscillator();
-      ambientLfo.type = 'sine';
-      ambientLfo.frequency.setValueAtTime(0.15, ctx.currentTime);
-      const lfoGain = ctx.createGain();
-      lfoGain.gain.setValueAtTime(95, ctx.currentTime);
-      ambientLfo.connect(lfoGain);
-      lfoGain.connect(ambientFilter.frequency);
-
-      noise.connect(ambientFilter);
-      ambientFilter.connect(ambientGain);
-      noise.start();
-      ambientLfo.start();
-    } catch {
-      // Ignore if audio buffer setup fails
-    }
   }
 
   function ensureContext() {
@@ -197,9 +187,6 @@
     }
     if (audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
-    }
-    if (!ambientStarted && audioCtx.state === 'running') {
-      startAmbientBed(audioCtx);
     }
     return audioCtx;
   }
@@ -303,7 +290,6 @@
 
   function update(scene, levelId, dt, transitionPhase, transitionAlpha, inBossFight) {
     if (muted || !audioCtx || audioCtx.state !== 'running') return;
-    if (!ambientStarted) startAmbientBed(audioCtx);
 
     const themeKey = getThemeKeyForScene(scene, levelId);
     const bossMode = scene === 'PLAYING' && !!inBossFight;
@@ -314,14 +300,9 @@
       currentThemeKey = themeKey;
       currentBossMode = bossMode;
       musicStep = 0;
-      musicStepTimer = 0.22;
+      musicStepTimer = 0.16;
       if (musicGain) {
-        musicGain.gain.setTargetAtTime(0.02, now, 0.08);
-      }
-      if (ambientFilter && ambientGain) {
-        ambientFilter.frequency.setTargetAtTime(cfg.ambientFreq, now, 0.45);
-        ambientFilter.Q.setTargetAtTime(cfg.ambientQ, now, 0.45);
-        ambientGain.gain.setTargetAtTime(cfg.ambientVol, now, 0.45);
+        musicGain.gain.setTargetAtTime(0.01, now, 0.07);
       }
     } else {
       if (bossMode !== currentBossMode) {
@@ -329,64 +310,53 @@
       }
       if (musicGain) {
         const duck = transitionPhase === 'out' ? 1 - (transitionAlpha || 0) * 0.72 : 1;
-        const targetMusicGain = (bossMode ? 0.31 : 0.26) * duck;
-        musicGain.gain.setTargetAtTime(targetMusicGain, now, 0.14);
+        const targetMusicGain = musicMuted ? 0 : (bossMode ? 0.4 : 0.36) * musicVolume * duck;
+        musicGain.gain.setTargetAtTime(targetMusicGain, now, 0.1);
       }
     }
 
     musicStepTimer -= dt;
     if (musicStepTimer <= 0) {
-      const stepDur = bossMode ? cfg.tempo * 0.78 : cfg.tempo;
+      const stepDur = bossMode ? cfg.tempo * 0.84 : cfg.tempo;
       musicStepTimer = stepDur;
-      const stepIdx = musicStep % 16;
+      const stepIdx = musicStep % 32;
       const noteFreq = cfg.notes[stepIdx];
 
-      if (noteFreq) {
-        const notePeak = themeKey === 'foundry' ? 0.038 : 0.048;
-        playTone(noteFreq, stepDur * 1.45, cfg.wave, notePeak, 0, musicGain);
-        if (bossMode && stepIdx % 2 === 0) {
-          playTone(noteFreq * 0.5, stepDur * 0.9, 'triangle', 0.03, 0, musicGain);
+      if (!musicMuted && musicVolume > 0.01) {
+        if (noteFreq) {
+          const nextIsRest = cfg.notes[(stepIdx + 1) % 32] === null;
+          const noteDur = nextIsRest ? stepDur * 1.45 : stepDur * 0.88;
+          // Bright marimba/flute lead melody + clean octave sparkle
+          playTone(noteFreq, noteDur, cfg.wave, 0.24, 0, musicGain);
+          playTone(noteFreq * 2, noteDur * 0.72, 'sine', 0.065, 0, musicGain);
+          if (stepIdx % 8 === 4 && (themeKey === 'crystal' || themeKey === 'celestial' || themeKey === 'forest')) {
+            playTone(noteFreq * 1.5, stepDur * 0.8, 'sine', 0.08, 0.02, musicGain);
+          }
+        }
+
+        // Bouncy alternating root / fifth platformer bassline
+        if (stepIdx % 2 === 0) {
+          const bassFreq = cfg.bass[Math.floor(stepIdx / 4) % cfg.bass.length];
+          const isFifth = stepIdx % 4 === 2;
+          const bFreq = isFifth ? bassFreq * 1.5 : bassFreq;
+          playTone(bFreq, stepDur * (bossMode ? 0.82 : 1.05), cfg.bassWave, bossMode ? 0.22 : 0.19, 0, musicGain);
+        } else if (bossMode) {
+          const bassFreq = cfg.bass[Math.floor(stepIdx / 4) % cfg.bass.length];
+          playTone(bassFreq * 2, stepDur * 0.5, 'triangle', 0.08, 0, musicGain);
+        }
+
+        // Crisp, clean adventure-platformer percussion (punchy kick + light shaker tick)
+        const beatMod = stepIdx % 8;
+        if (beatMod === 0 || beatMod === 4) {
+          playTone(bossMode ? 115 : 128, 0.075, 'sine', bossMode ? 0.2 : 0.16, 0, musicGain, 52);
+        } else if (beatMod === 2 || beatMod === 6) {
+          playNoiseBurst(0.036, 2200, 1.5, 'bandpass', bossMode ? 0.065 : 0.05, 0, musicGain);
+        } else if (stepIdx % 2 === 1) {
+          playNoiseBurst(0.018, 4200, 2.2, 'highpass', 0.028, 0, musicGain);
         }
       }
 
-      // Warm bass progression every 2 steps (or driving octave pulse in boss fights)
-      if (stepIdx % 2 === 0) {
-        const bassFreq = cfg.bass[Math.floor(stepIdx / 2) % cfg.bass.length];
-        playTone(bassFreq, stepDur * (bossMode ? 1.1 : 1.9), cfg.bassWave, bossMode ? 0.052 : 0.042, 0, musicGain);
-      } else if (bossMode) {
-        const bassFreq = cfg.bass[Math.floor(stepIdx / 2) % cfg.bass.length];
-        playTone(bassFreq * 1.5, stepDur * 0.65, 'triangle', 0.022, 0, musicGain);
-      }
-
-      // Subtle rhythmic percussion / biome texture
-      if (stepIdx % 4 === 0 && (themeKey === 'ruins' || themeKey === 'foundry' || bossMode)) {
-        playTone(bossMode ? 78 : 92, 0.11, 'sine', bossMode ? 0.045 : 0.03, 0, musicGain, 48);
-      } else if (stepIdx % 8 === 4 && (themeKey === 'crystal' || themeKey === 'celestial')) {
-        if (noteFreq) playTone(noteFreq * 2, 0.36, 'sine', 0.016, 0.05, musicGain);
-      }
-
-      musicStep = (musicStep + 1) % 16;
-    }
-
-    // Biome ambient accents (forest chimes, crystal glints, ruins echoes, foundry embers, celestial swells)
-    ambientAccentTimer -= dt;
-    if (ambientAccentTimer <= 0) {
-      ambientAccentTimer = 2.8 + Math.random() * 2.4;
-      if (canPlaySfx('ambient_accent', 1200)) {
-        if (themeKey === 'forest') {
-          const base = 987.77 + Math.random() * 240;
-          playTone(base, 0.24, 'sine', 0.014, 0, ambientGain);
-          playTone(base * 1.25, 0.28, 'sine', 0.011, 0.11, ambientGain);
-        } else if (themeKey === 'crystal') {
-          playTone(1480 + Math.random() * 340, 0.42, 'sine', 0.016, 0, ambientGain);
-        } else if (themeKey === 'ruins') {
-          playTone(220, 0.55, 'triangle', 0.018, 0, ambientGain, 196);
-        } else if (themeKey === 'foundry') {
-          playNoiseBurst(0.12, 420 + Math.random() * 220, 2.2, 'bandpass', 0.018, 0, ambientGain);
-        } else if (themeKey === 'celestial') {
-          playTone(1174.66, 0.65, 'sine', 0.015, 0, ambientGain);
-        }
-      }
+      musicStep = (musicStep + 1) % 32;
     }
   }
 
@@ -516,34 +486,52 @@
   function playPowerAttack(skinId) {
     if (!canPlaySfx('attack', 60)) return;
     emitCue('power_attack', { skinId });
-    playNoiseBurst(0.09, 1100, 1.2, 'bandpass', 0.02, 0);
+    playNoiseBurst(0.085, 1350, 1.3, 'bandpass', 0.045, 0);
     if (skinId === 'ceramic') {
-      playTone(480, 0.12, 'triangle', 0.028, 0, sfxGain, 680);
-      playTone(660, 0.11, 'sine', 0.02, 0.03);
+      playTone(520, 0.11, 'triangle', 0.065, 0, sfxGain, 760);
+      playTone(780, 0.1, 'sine', 0.035, 0.025, sfxGain);
     } else if (skinId === 'fire') {
-      playTone(340, 0.16, 'sawtooth', 0.028, 0, sfxGain, 540);
-      playTone(220, 0.14, 'triangle', 0.022, 0.03);
+      playTone(340, 0.15, 'sawtooth', 0.058, 0, sfxGain, 560);
+      playTone(220, 0.14, 'triangle', 0.045, 0.025, sfxGain);
     } else if (skinId === 'ice') {
-      playTone(920, 0.14, 'sine', 0.028, 0, sfxGain, 1320);
-      playTone(1240, 0.18, 'triangle', 0.02, 0.035);
+      playTone(940, 0.13, 'sine', 0.06, 0, sfxGain, 1380);
+      playTone(1320, 0.16, 'triangle', 0.038, 0.03, sfxGain);
     } else if (skinId === 'thunder') {
-      playTone(980, 0.08, 'square', 0.02, 0, sfxGain, 520);
-      playTone(620, 0.12, 'sawtooth', 0.022, 0.025, sfxGain, 340);
+      playTone(980, 0.08, 'square', 0.042, 0, sfxGain, 520);
+      playTone(620, 0.12, 'sawtooth', 0.045, 0.025, sfxGain, 340);
     } else if (skinId === 'shadow') {
-      playTone(220, 0.2, 'triangle', 0.03, 0, sfxGain, 135);
-      playTone(150, 0.22, 'sine', 0.026, 0.045);
+      playTone(230, 0.19, 'triangle', 0.065, 0, sfxGain, 135);
+      playTone(155, 0.21, 'sine', 0.05, 0.04, sfxGain);
     } else if (skinId === 'nature') {
-      playTone(540, 0.14, 'sine', 0.028, 0, sfxGain, 760);
-      playTone(720, 0.16, 'triangle', 0.022, 0.045);
+      playTone(560, 0.13, 'sine', 0.06, 0, sfxGain, 800);
+      playTone(740, 0.15, 'triangle', 0.042, 0.04, sfxGain);
     }
   }
 
   function playMonsterHit() {
     if (!canPlaySfx('monster_hit', 45)) return;
     emitCue('monster_hit');
-    playNoiseBurst(0.07, 1650, 2.0, 'bandpass', 0.034, 0);
-    playTone(280, 0.1, 'triangle', 0.03, 0, sfxGain, 125);
-    playTone(185, 0.12, 'sine', 0.024, 0.025, sfxGain, 95);
+    playNoiseBurst(0.065, 1950, 2.2, 'bandpass', 0.065, 0);
+    playTone(310, 0.09, 'triangle', 0.07, 0, sfxGain, 130);
+    playTone(920, 0.055, 'sine', 0.028, 0.01, sfxGain, 680);
+  }
+
+  function playMonsterDefeat() {
+    if (!canPlaySfx('monster_defeat', 55)) return;
+    emitCue('monster_defeat');
+    playNoiseBurst(0.11, 2400, 1.8, 'bandpass', 0.075, 0);
+    playNoiseBurst(0.13, 1450, 1.4, 'bandpass', 0.055, 0.04);
+    playTone(195, 0.14, 'triangle', 0.075, 0, sfxGain, 76);
+    playTone(659.25, 0.15, 'sine', 0.055, 0.04, sfxGain);
+    playTone(987.77, 0.22, 'sine', 0.05, 0.1, sfxGain);
+  }
+
+  function playBossHit() {
+    if (!canPlaySfx('boss_hit', 55)) return;
+    emitCue('boss_hit');
+    playNoiseBurst(0.09, 1250, 1.6, 'bandpass', 0.07, 0);
+    playTone(175, 0.16, 'triangle', 0.09, 0, sfxGain, 72);
+    playTone(392.0, 0.13, 'sine', 0.045, 0.015, sfxGain, 293.66);
   }
 
   function playBossAttack(kind) {
@@ -564,12 +552,14 @@
   function playBossDefeat() {
     if (!canPlaySfx('boss_defeat', 400)) return;
     emitCue('boss_defeat');
-    playNoiseBurst(0.28, 820, 1.2, 'bandpass', 0.045, 0);
-    playTone(150, 0.34, 'sawtooth', 0.036, 0, sfxGain, 62);
-    playTone(392.0, 0.24, 'triangle', 0.038, 0.1);
-    playTone(523.25, 0.28, 'triangle', 0.038, 0.18);
-    playTone(659.25, 0.34, 'sine', 0.036, 0.26);
-    playTone(783.99, 0.48, 'sine', 0.034, 0.34);
+    playNoiseBurst(0.28, 1650, 1.3, 'bandpass', 0.085, 0);
+    playNoiseBurst(0.24, 920, 1.1, 'bandpass', 0.065, 0.08);
+    playTone(155, 0.36, 'triangle', 0.095, 0, sfxGain, 48);
+    const fanfare = [392.0, 523.25, 659.25, 783.99, 1046.5];
+    for (let i = 0; i < fanfare.length; i += 1) {
+      playTone(fanfare[i], 0.34 + i * 0.05, 'triangle', 0.07, 0.12 + i * 0.085, sfxGain);
+      playTone(fanfare[i] * 1.5, 0.24, 'sine', 0.03, 0.13 + i * 0.085, sfxGain);
+    }
   }
 
   function playEquipmentUnlock() {
@@ -601,6 +591,23 @@
     }
   }
 
+  function setMusicMuted(isMusicMuted) {
+    musicMuted = !!isMusicMuted;
+    if (musicGain && audioCtx) {
+      const target = musicMuted ? 0 : (currentBossMode ? 0.4 : 0.36) * musicVolume;
+      musicGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.05);
+    }
+  }
+
+  function setMusicVolume(vol) {
+    const num = Number(vol);
+    musicVolume = Number.isFinite(num) ? Math.max(0, Math.min(1, num)) : 0.75;
+    if (musicGain && audioCtx) {
+      const target = musicMuted ? 0 : (currentBossMode ? 0.4 : 0.36) * musicVolume;
+      musicGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.05);
+    }
+  }
+
   CeramicAperture.Audio = {
     unlock,
     update,
@@ -621,11 +628,15 @@
     playLocked,
     playPowerAttack,
     playMonsterHit,
+    playMonsterDefeat,
+    playBossHit,
     playBossAttack,
     playBossDefeat,
     playEquipmentUnlock,
     playUnlockSkin,
     onCue,
     setMuted,
+    setMusicMuted,
+    setMusicVolume,
   };
 })();

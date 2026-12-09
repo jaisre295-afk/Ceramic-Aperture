@@ -135,6 +135,15 @@
         } else if (controlId === 'mute') {
           GameState.toggleMute(state);
           if (Audio) Audio.playClick();
+        } else if (controlId === 'musicMute') {
+          GameState.toggleMusicMute(state);
+          if (Audio) Audio.playClick();
+        } else if (controlId === 'musicVolDown') {
+          GameState.adjustMusicVolume(state, -0.15);
+          if (Audio) Audio.playClick();
+        } else if (controlId === 'musicVolUp') {
+          GameState.adjustMusicVolume(state, 0.15);
+          if (Audio) Audio.playClick();
         }
         return;
       }
@@ -196,6 +205,15 @@
           GameState.setPaused(state, false);
         } else if (controlId === 'mute') {
           GameState.toggleMute(state);
+          if (Audio) Audio.playClick();
+        } else if (controlId === 'musicMute') {
+          GameState.toggleMusicMute(state);
+          if (Audio) Audio.playClick();
+        } else if (controlId === 'musicVolDown') {
+          GameState.adjustMusicVolume(state, -0.15);
+          if (Audio) Audio.playClick();
+        } else if (controlId === 'musicVolUp') {
+          GameState.adjustMusicVolume(state, 0.15);
           if (Audio) Audio.playClick();
         } else if (controlId === 'levels') {
           if (Audio) Audio.playClick();
@@ -410,6 +428,13 @@
           if (Audio) Audio.playDetent(activeAp.resonance);
           return;
         }
+      }
+
+      if ((event.key === 'm' || event.key === 'M') && !event.repeat) {
+        event.preventDefault();
+        GameState.toggleMusicMute(state);
+        if (Audio) Audio.playClick();
+        return;
       }
 
       // Platformer movement, jump & special power controls

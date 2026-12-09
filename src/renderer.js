@@ -5219,8 +5219,8 @@
       ctx.fillStyle = 'rgba(4, 11, 14, 0.72)';
       ctx.fillRect(0, 0, width, height);
 
-      const cardW = clamp(390 * scale, 260, width - 32);
-      const cardH = clamp(326 * scale, 270, height - 32);
+      const cardW = clamp(400 * scale, 270, width - 32);
+      const cardH = clamp(374 * scale, 310, height - 24);
       const cardX = width * 0.5 - cardW * 0.5;
       const cardY = height * 0.5 - cardH * 0.5;
 
@@ -5254,12 +5254,24 @@
 
       const resumeRect = { type: 'rect', x: pBtnX, y: startY, width: pBtnW, height: pBtnH };
       const muteRect = { type: 'rect', x: pBtnX, y: startY + (pBtnH + pGap), width: pBtnW, height: pBtnH };
-      const pRetryRect = { type: 'rect', x: pBtnX, y: startY + (pBtnH + pGap) * 2, width: pBtnW, height: pBtnH };
-      const pLevelsRect = { type: 'rect', x: pBtnX, y: startY + (pBtnH + pGap) * 3, width: (pBtnW - pGap) * 0.5, height: pBtnH };
+      const musicRowY = startY + (pBtnH + pGap) * 2;
+      const musicMuteW = Math.round(pBtnW * 0.46);
+      const musicMuteRect = { type: 'rect', x: pBtnX, y: musicRowY, width: musicMuteW, height: pBtnH };
+      const volGroupX = pBtnX + musicMuteW + pGap;
+      const volGroupW = pBtnW - musicMuteW - pGap;
+      const volBtnW = Math.round(clamp(34 * scale, 28, 40));
+      const musicVolDownRect = { type: 'rect', x: volGroupX, y: musicRowY, width: volBtnW, height: pBtnH };
+      const musicVolUpRect = { type: 'rect', x: volGroupX + volGroupW - volBtnW, y: musicRowY, width: volBtnW, height: pBtnH };
+
+      const pRetryRect = { type: 'rect', x: pBtnX, y: startY + (pBtnH + pGap) * 3, width: pBtnW, height: pBtnH };
+      const pLevelsRect = { type: 'rect', x: pBtnX, y: startY + (pBtnH + pGap) * 4, width: (pBtnW - pGap) * 0.5, height: pBtnH };
       const pMenuRect = { type: 'rect', x: pLevelsRect.x + pLevelsRect.width + pGap, y: pLevelsRect.y, width: pLevelsRect.width, height: pBtnH };
 
       pauseControls.resume = resumeRect;
       pauseControls.mute = muteRect;
+      pauseControls.musicMute = musicMuteRect;
+      pauseControls.musicVolDown = musicVolDownRect;
+      pauseControls.musicVolUp = musicVolUpRect;
       pauseControls.retry = pRetryRect;
       pauseControls.levels = pLevelsRect;
       pauseControls.menu = pMenuRect;
@@ -5273,7 +5285,7 @@
         time: state.time,
         letterSpacing: 1.4,
       });
-      drawCeramicButton(ctx, muteRect, state.progression.muted ? 'SOUND & MUSIC: MUTED' : 'SOUND & MUSIC: ON', {
+      drawCeramicButton(ctx, muteRect, state.progression.muted ? 'ALL AUDIO: MUTED' : 'ALL AUDIO: ON', {
         hoverProgress: state.ui.muteHover,
         pressProgress: state.ui.mutePress,
         fontSize: pFont,
@@ -5281,6 +5293,34 @@
         time: state.time,
         letterSpacing: 1.1,
       });
+      drawCeramicButton(ctx, musicMuteRect, state.progression.musicMuted ? 'MUSIC: OFF' : 'MUSIC: ON', {
+        hoverProgress: state.ui.hoveredId === 'musicMute' ? 1 : 0,
+        pressProgress: 0,
+        fontSize: Math.round(clamp(11 * scale, 9.5, 13)),
+        subtle: true,
+        time: state.time,
+        letterSpacing: 0.9,
+      });
+      drawCeramicButton(ctx, musicVolDownRect, '-', {
+        hoverProgress: state.ui.hoveredId === 'musicVolDown' ? 1 : 0,
+        pressProgress: 0,
+        fontSize: Math.round(clamp(15 * scale, 12, 17)),
+        subtle: true,
+        time: state.time,
+        letterSpacing: 0,
+      });
+      drawCeramicButton(ctx, musicVolUpRect, '+', {
+        hoverProgress: state.ui.hoveredId === 'musicVolUp' ? 1 : 0,
+        pressProgress: 0,
+        fontSize: Math.round(clamp(15 * scale, 12, 17)),
+        subtle: true,
+        time: state.time,
+        letterSpacing: 0,
+      });
+      const volPct = Math.round((Number.isFinite(state.progression.musicVolume) ? state.progression.musicVolume : 0.75) * 100);
+      ctx.fillStyle = state.progression.musicMuted ? PALETTE.mutedText : PALETTE.pastelGold;
+      ctx.font = `700 ${Math.round(clamp(11.5 * scale, 9.5, 13))}px "Segoe UI", system-ui, sans-serif`;
+      ctx.fillText(`VOL ${volPct}%`, volGroupX + volGroupW * 0.5, musicRowY + pBtnH * 0.5);
       drawCeramicButton(ctx, pRetryRect, 'RETRY CHAMBER', {
         hoverProgress: state.ui.retryHover,
         pressProgress: state.ui.retryPress,

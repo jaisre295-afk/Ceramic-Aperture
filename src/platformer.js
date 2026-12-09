@@ -790,12 +790,17 @@
         h.defeated = true;
         spawnFx(world, h.curX, h.curY, 20, '#b3f4ff', 1.15, 'sparkle');
         addHitBurst(world, h.curX, h.curY - h.radius, hitLabel, '#b3f4ff', 38);
+        addCameraShake(world, 3.2);
+        if (Audio) {
+          if (Audio.playMonsterDefeat) Audio.playMonsterDefeat();
+          else Audio.playMonsterHit();
+        }
       } else {
         spawnFx(world, h.curX, h.curY, 16, '#b3f4ff', 0.9, 'sparkle');
         addHitBurst(world, h.curX, h.curY - h.radius, 'FROZEN', '#b3f4ff', 32);
+        addCameraShake(world, 3.2);
+        if (Audio) Audio.playMonsterHit();
       }
-      addCameraShake(world, 3.2);
-      if (Audio) Audio.playMonsterHit();
       return;
     }
     const burstColor =
@@ -820,12 +825,16 @@
         if (Audio) Audio.playBossDefeat();
         return;
       }
+      if (Audio) {
+        if (Audio.playMonsterDefeat) Audio.playMonsterDefeat();
+        else Audio.playMonsterHit();
+      }
     } else {
       spawnFx(world, h.curX, h.curY, 9, burstColor, 0.75, 'sparkle');
       addHitBurst(world, h.curX, h.curY - h.radius, hitLabel, burstColor, 30);
       addCameraShake(world, h.isMiniBoss ? 4.0 : 2.8);
+      if (Audio) Audio.playMonsterHit();
     }
-    if (Audio) Audio.playMonsterHit();
   }
 
   function damageBoss(world, dmg, kind) {
@@ -857,7 +866,10 @@
       if (Audio) Audio.playBossDefeat();
     } else {
       addCameraShake(world, 4.2);
-      if (Audio) Audio.playMonsterHit();
+      if (Audio) {
+        if (Audio.playBossHit) Audio.playBossHit();
+        else Audio.playMonsterHit();
+      }
     }
   }
 

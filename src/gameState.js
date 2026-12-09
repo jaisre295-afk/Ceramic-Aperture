@@ -37,18 +37,25 @@
       unlockedSkins: ['ceramic'],
       selectedSkin: 'ceramic',
       muted: false,
+      musicMuted: false,
+      musicVolume: 0.75,
     };
     try {
       const raw = window.localStorage && window.localStorage.getItem(SAVE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
+      const completed = Array.isArray(parsed.completedLevelIds)
+        ? Array.from(new Set(parsed.completedLevelIds.filter((id) => Number.isInteger(id) && id >= 1 && id <= totalLevels)))
+        : [];
+      const highestCompletedNext = completed.length > 0 ? Math.min(totalLevels, Math.max(...completed) + 1) : 1;
       const highest = Math.min(
-        Math.max(1, Number.isInteger(parsed.highestUnlockedLevel) ? parsed.highestUnlockedLevel : 1),
+        Math.max(1, highestCompletedNext, Number.isInteger(parsed.highestUnlockedLevel) ? parsed.highestUnlockedLevel : 1),
         totalLevels
       );
-      const completed = Array.isArray(parsed.completedLevelIds)
-        ? parsed.completedLevelIds.filter((id) => Number.isInteger(id) && id >= 1 && id <= totalLevels)
-        : [];
+      const currentLevelId =
+        Number.isInteger(parsed.currentLevelId) && parsed.currentLevelId >= 1 && parsed.currentLevelId <= highest
+          ? parsed.currentLevelId
+          : highest;
       const bestSymbols =
         parsed.bestSymbolsByLevel && typeof parsed.bestSymbolsByLevel === 'object'
           ? parsed.bestSymbolsByLevel
@@ -61,9 +68,13 @@
           ? parsed.selectedSkin
           : 'ceramic';
 
+      const musicVol = Number.isFinite(parsed.musicVolume)
+        ? Math.max(0, Math.min(1, parsed.musicVolume))
+        : 0.75;
+
       return {
         totalLevels,
-        currentLevelId: 1,
+        currentLevelId,
         highestUnlockedLevel: highest,
         completedLevelIds: completed,
         bestSymbolsByLevel: bestSymbols,
@@ -71,6 +82,8 @@
         unlockedSkins,
         selectedSkin,
         muted: !!parsed.muted,
+        musicMuted: !!parsed.musicMuted,
+        musicVolume: musicVol,
       };
     } catch {
       return fallback;
@@ -83,6 +96,7 @@
       window.localStorage.setItem(
         SAVE_KEY,
         JSON.stringify({
+          currentLevelId: prog.currentLevelId,
           highestUnlockedLevel: prog.highestUnlockedLevel,
           completedLevelIds: prog.completedLevelIds,
           bestSymbolsByLevel: prog.bestSymbolsByLevel,
@@ -90,6 +104,8 @@
           unlockedSkins: prog.unlockedSkins,
           selectedSkin: prog.selectedSkin,
           muted: !!prog.muted,
+          musicMuted: !!prog.musicMuted,
+          musicVolume: Number.isFinite(prog.musicVolume) ? prog.musicVolume : 0.75,
         })
       );
     } catch {
@@ -144,6 +160,12 @@
     const progression = loadProgression(Levels.getTotalChambers());
     if (CeramicAperture.Audio && CeramicAperture.Audio.setMuted) {
       CeramicAperture.Audio.setMuted(!!progression.muted);
+    }
+    if (CeramicAperture.Audio && CeramicAperture.Audio.setMusicMuted) {
+      CeramicAperture.Audio.setMusicMuted(!!progression.musicMuted);
+    }
+    if (CeramicAperture.Audio && CeramicAperture.Audio.setMusicVolume) {
+      CeramicAperture.Audio.setMusicVolume(progression.musicVolume);
     }
 
     return {
@@ -229,7 +251,12 @@
     const Levels = CeramicAperture.Levels;
     const Platformer = CeramicAperture.Platformer;
     const levelDef = Levels.getLevelById(levelId) || Levels.getLevelById(1);
-    state.progression.currentLevelId = levelDef.id;
+    if (state.progression.currentLevelId !== levelDef.id) {
+      state.progression.currentLevelId = levelDef.id;
+      saveProgression(state.progression);
+    } else {
+      state.progression.currentLevelId = levelDef.id;
+    }
     state.paused = false;
     state.controls.left = false;
     state.controls.right = false;
@@ -305,6 +332,32 @@
     }
     saveProgression(state.progression);
     return state.progression.muted;
+  }
+
+  function toggleMusicMute(state) {
+    state.progression.musicMuted = !state.progression.musicMuted;
+    if (CeramicAperture.Audio && CeramicAperture.Audio.setMusicMuted) {
+      CeramicAperture.Audio.setMusicMuted(state.progression.musicMuted);
+    }
+    saveProgression(state.progression);
+    return state.progression.musicMuted;
+  }
+
+  function adjustMusicVolume(state, delta) {
+    const cur = Number.isFinite(state.progression.musicVolume) ? state.progression.musicVolume : 0.75;
+    const next = Math.round(Math.max(0, Math.min(1, cur + delta)) * 20) / 20;
+    state.progression.musicVolume = next;
+    if (next > 0 && state.progression.musicMuted) {
+      state.progression.musicMuted = false;
+      if (CeramicAperture.Audio && CeramicAperture.Audio.setMusicMuted) {
+        CeramicAperture.Audio.setMusicMuted(false);
+      }
+    }
+    if (CeramicAperture.Audio && CeramicAperture.Audio.setMusicVolume) {
+      CeramicAperture.Audio.setMusicVolume(next);
+    }
+    saveProgression(state.progression);
+    return next;
   }
 
   function addCoins(state, amount) {
@@ -552,6 +605,8 @@
     setPaused,
     togglePause,
     toggleMute,
+    toggleMusicMute,
+    adjustMusicVolume,
     selectAndStartLevel,
     retryCurrentLevel,
     goToNextLevel,
