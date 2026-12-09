@@ -339,6 +339,65 @@
       active: v.alwaysOn !== false,
     }));
 
+    const bouncePads = (levelDef.bouncePads || []).map((bp) => ({
+      ...bp,
+      w: bp.w || 46,
+      power: bp.power || 790,
+      bounceAnim: 0,
+    }));
+
+    const heatGeysers = (levelDef.heatGeysers || []).map((g) => ({
+      ...g,
+      w: g.w || 44,
+      h: g.h || 155,
+      period: g.period || 3.4,
+      phase: g.phase || 0,
+      state: 'idle',
+      activeFrac: 0,
+    }));
+
+    if (levelDef.miniBoss) {
+      const mb = levelDef.miniBoss;
+      const mbRadius = mb.radius || 25;
+      hazards.push({
+        id: mb.id || `miniboss_${levelDef.id}`,
+        type: 'monster',
+        monsterType: mb.monsterType || 'cinderImp',
+        isMiniBoss: true,
+        name: mb.name || 'Chamber Guardian',
+        x: mb.x,
+        y: mb.groundY - mbRadius,
+        baseX: mb.x,
+        baseY: mb.groundY - mbRadius,
+        curX: mb.x,
+        curY: mb.groundY - mbRadius,
+        groundY: mb.groundY,
+        minX: mb.minX,
+        maxX: mb.maxX,
+        range: (mb.maxX - mb.minX) * 0.5,
+        speed: mb.speed || 95,
+        vx: -(mb.speed || 95) * 0.65,
+        vy: 0,
+        facing: -1,
+        hopTimer: 1.0,
+        hopCharge: 0,
+        alertTimer: 0,
+        wasChasing: false,
+        turnPause: 0,
+        radius: mbRadius,
+        hp: mb.hp || 8,
+        maxHp: mb.hp || 8,
+        bonusCoins: mb.bonusCoins || 6,
+        revealsIds: mb.revealsIds || [],
+        unlocksGateIds: mb.unlocksGateIds || [],
+        angle: 0,
+        enemyTime: 0,
+        frozenTimer: 0,
+        hitFlash: 0,
+        defeated: false,
+      });
+    }
+
     return {
       levelId: levelDef.id,
       levelDef,
@@ -411,6 +470,8 @@
       pushUrns,
       pressurePlates,
       updraftVents,
+      bouncePads,
+      heatGeysers,
       solvedPuzzleTriggers: {},
       checkpoints,
       symbols,
@@ -427,6 +488,7 @@
       tunerAutoCloseTimer: 0,
       collectedCount: 0,
       coinsCollectedInRun: 0,
+      pendingBonusCoins: 0,
       totalSymbols: symbols.length,
       deaths: 0,
       damageVignette: 0,
@@ -496,6 +558,7 @@
   }
 
   function isPlatformRevealed(world, plat) {
+    if (plat.crumble && plat.crumbleState === 'gone') return false;
     if (!plat.hiddenUntilIris && !plat.hiddenUntilPuzzle) return true;
     if (plat.hiddenUntilIris && isApertureSolved(world, plat.hiddenUntilIris)) return true;
     if (plat.hiddenUntilPuzzle && world.solvedPuzzleTriggers && world.solvedPuzzleTriggers[plat.hiddenUntilPuzzle]) {
@@ -671,7 +734,13 @@
 
     if (nextHp <= 0) {
       h.defeated = true;
-      spawnFx(world, h.curX, h.curY, 20, burstColor, 1.15, 'sparkle');
+      spawnFx(world, h.curX, h.curY, h.isMiniBoss ? 30 : 20, burstColor, h.isMiniBoss ? 1.4 : 1.15, 'sparkle');
+      if (h.isMiniBoss) {
+        unlockPuzzleTrigger(world, h.id, h.revealsIds, h.unlocksGateIds);
+        world.pendingBonusCoins = (world.pendingBonusCoins || 0) + (h.bonusCoins || 6);
+        if (Audio) Audio.playBossDefeat();
+        return;
+      }
     } else {
       spawnFx(world, h.curX, h.curY, 9, burstColor, 0.75, 'sparkle');
     }
@@ -1485,6 +1554,71 @@
         v.active = v.alwaysOn !== false || !!(v.activatedBy && world.solvedPuzzleTriggers[v.activatedBy]);
       }
     }
+
+    // 7. Crumbling Ceramic Platforms
+    for (let i = 0; i < world.platforms.length; i += 1) {
+      const plat = world.platforms[i];
+      if (!plat.crumble) continue;
+      if (plat.crumbleState === 'shaking') {
+        plat.crumbleTimer -= dt;
+        if (Math.random() < 0.35) {
+          spawnFx(world, plat.x + Math.random() * plat.w, plat.y + plat.h, 1, '#e8b07a', 0.35, 'dust');
+        }
+        if (plat.crumbleTimer <= 0) {
+          plat.crumbleState = 'gone';
+          plat.crumbleTimer = 2.4;
+          spawnFx(world, plat.x + plat.w * 0.5, plat.y + plat.h * 0.5, 14, '#d98c5f', 0.9, 'sparkle');
+        }
+      } else if (plat.crumbleState === 'gone') {
+        plat.crumbleTimer -= dt;
+        if (plat.crumbleTimer <= 0) {
+          plat.crumbleState = 'idle';
+          plat.crumbleTimer = 0;
+          spawnFx(world, plat.x + plat.w * 0.5, plat.y + plat.h * 0.5, 10, '#ffe49e', 0.7, 'sparkle');
+        }
+      } else if (p.grounded && p.standingSolid && p.standingSolid.id === plat.id) {
+        plat.crumbleState = 'shaking';
+        plat.crumbleTimer = 0.65;
+      }
+    }
+
+    // 8. Ceramic Bounce Pads & Rhythmic Heat Geysers
+    if (world.bouncePads && world.bouncePads.length) {
+      for (let i = 0; i < world.bouncePads.length; i += 1) {
+        const bp = world.bouncePads[i];
+        if (bp.bounceAnim > 0) bp.bounceAnim = Math.max(0, bp.bounceAnim - dt * 3.5);
+        if (Math.abs(p.x - bp.x) <= bp.w * 0.5 + p.radius * 0.5 && Math.abs((p.y + p.radius) - bp.y) <= 18 && p.vy >= -40) {
+          p.vy = -(bp.power || 790);
+          p.grounded = false;
+          p.squashX = 0.72;
+          p.squashY = 1.32;
+          p.jumpFlashTimer = 0.24;
+          bp.bounceAnim = 1;
+          spawnFx(world, bp.x, bp.y - 6, 12, '#9af0b0', 0.95, 'sparkle');
+          if (Audio) Audio.playJump();
+        }
+      }
+    }
+
+    if (world.heatGeysers && world.heatGeysers.length) {
+      for (let i = 0; i < world.heatGeysers.length; i += 1) {
+        const g = world.heatGeysers[i];
+        const cycle = (world.time + g.phase) % g.period;
+        if (cycle < g.period - 1.7) {
+          g.state = 'idle';
+          g.activeFrac = 0;
+        } else if (cycle < g.period - 0.9) {
+          g.state = 'warn';
+          g.activeFrac = (cycle - (g.period - 1.7)) / 0.8;
+        } else {
+          g.state = 'erupt';
+          g.activeFrac = 1;
+          if (Math.abs(p.x - g.x) <= g.w * 0.42 + p.radius * 0.6 && p.y <= g.y && p.y >= g.y - g.h) {
+            hurtPlayer(world, 20, g.x);
+          }
+        }
+      }
+    }
   }
 
   function updateInteractions(state, world) {
@@ -1533,7 +1667,11 @@
       }
     }
 
-    // Collectible Kiln Coins
+    // Collectible Kiln Coins & Mini-Boss coin caches
+    if (world.pendingBonusCoins > 0) {
+      CeramicAperture.GameState.addCoins(state, world.pendingBonusCoins);
+      world.pendingBonusCoins = 0;
+    }
     for (let i = 0; i < world.coins.length; i += 1) {
       const c = world.coins[i];
       if (!c.collected && Math.hypot(p.x - c.x, p.y - c.y) < 30) {
@@ -1972,18 +2110,20 @@
       p.y += p.standingSolid.dy;
     }
 
+    const onIce = !!(p.grounded && p.standingSolid && p.standingSolid.icy);
     const dir = (ctrl.right ? 1 : 0) - (ctrl.left ? 1 : 0);
     if (dir !== 0) {
       p.facing = dir;
       const isReversing = p.vx * dir < 0;
-      const baseAccel = p.grounded ? MOVE_ACCEL : AIR_ACCEL;
+      const baseAccel = p.grounded ? MOVE_ACCEL * (onIce ? 0.62 : 1) : AIR_ACCEL;
       const accel = isReversing ? baseAccel * (p.grounded ? 2.05 : 1.75) : baseAccel;
       p.vx = clamp(p.vx + dir * accel * dt, -MAX_SPEED, MAX_SPEED);
     } else if (p.grounded) {
-      if (Math.abs(p.vx) <= GROUND_FRICTION * dt) {
+      const fric = GROUND_FRICTION * (onIce ? 0.28 : 1);
+      if (Math.abs(p.vx) <= fric * dt) {
         p.vx = 0;
       } else {
-        p.vx -= Math.sign(p.vx) * GROUND_FRICTION * dt;
+        p.vx -= Math.sign(p.vx) * fric * dt;
       }
     } else {
       // Gentle air drag

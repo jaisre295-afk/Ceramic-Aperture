@@ -112,6 +112,7 @@
       roman: 'I',
       title: 'Sunlit Threshold',
       subtitle: 'Outer Firing Vault',
+      objective: 'Awaken the Forest Iris & Ring Trio',
       worldWidth: 2150,
       worldHeight: 640,
       spawn: { x: 110, y: 460 },
@@ -165,6 +166,9 @@
         { id: 'r1_2', groupId: 'ring_l1', x: 515, y: 365, revealsIds: ['hb_ring1'] },
         { id: 'r1_3', groupId: 'ring_l1', x: 590, y: 395, revealsIds: ['hb_ring1'] },
       ],
+      updraftVents: [
+        { id: 'v1_1', x: 470, y: 500, w: 58, h: 200, alwaysOn: true },
+      ],
     },
 
     // LEVEL 2: Terracotta Steps — Ascending Iris staircase + under-overhang secret shelf
@@ -173,6 +177,7 @@
       roman: 'II',
       title: 'Terracotta Steps',
       subtitle: 'Kiln Stairway',
+      objective: 'Ring Both Canopy Bells to Ride the Updraft',
       worldWidth: 2350,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
@@ -229,6 +234,9 @@
       updraftVents: [
         { id: 'v2_1', x: 1005, y: 525, w: 68, h: 210, alwaysOn: false, activatedBy: 'bell_l2' },
       ],
+      bouncePads: [
+        { id: 'bp2_1', x: 650, y: 430, power: 780 },
+      ],
     },
 
     // LEVEL 3: Ember Pendulums — Out-of-phase twin pendulums + Iris-revealed backward secret loft
@@ -237,6 +245,7 @@
       roman: 'III',
       title: 'Ember Pendulums',
       subtitle: 'Censer Corridor',
+      objective: 'Restore the Frost Relic & Defeat the Frost Sentinel',
       worldWidth: 2450,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
@@ -250,7 +259,7 @@
         { id: 'p_sec', x: 920, y: 250, w: 185, h: 24, style: 'clay' },
         { id: 'p4', x: 1540, y: 470, w: 340, h: 190, style: 'clay' },
         { id: 'p5', x: 1995, y: 500, w: 455, h: 160, style: 'stone' },
-        { id: 'p_mid', x: 920, y: 375, w: 95, h: 22, style: 'clay' },
+        { id: 'p_mid', x: 920, y: 375, w: 95, h: 22, style: 'clay', icy: true },
       ],
       movingPlatforms: [],
       hazards: [
@@ -296,6 +305,19 @@
       relicPedestals: [
         { id: 'relic_l3', x: 1185, y: 440, label: 'Frost Relic', revealsIds: ['hb_relic3'], unlocksGateIds: [] },
       ],
+      miniBoss: {
+        id: 'mb_3',
+        name: 'Frost Urn Sentinel',
+        monsterType: 'kilnHopper',
+        x: 1710,
+        groundY: 470,
+        minX: 1580,
+        maxX: 1840,
+        speed: 78,
+        hp: 6,
+        radius: 24,
+        bonusCoins: 6,
+      },
     },
 
     // LEVEL 4: Twin Kiln Chambers — Dual Iris seals (first opens secret gate + early bridge) & vertical lift
@@ -304,6 +326,7 @@
       roman: 'IV',
       title: 'Twin Kiln Chambers',
       subtitle: 'Harmonic Flues',
+      objective: 'Align the Crystal Mirror & Master Dual Flue Seals',
       worldWidth: 2900,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
@@ -317,7 +340,7 @@
         { id: 'p3', x: 1410, y: 480, w: 420, h: 180, style: 'stone' },
         { id: 'hb2', x: 1885, y: 445, w: 225, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap2' },
         { id: 'p4', x: 2160, y: 440, w: 440, h: 220, style: 'stone' },
-        { id: 'p_high1', x: 1525, y: 365, w: 150, h: 22, style: 'clay' },
+        { id: 'p_high1', x: 1525, y: 365, w: 150, h: 22, style: 'clay', icy: true },
         { id: 'hb_ch4', x: 1700, y: 350, w: 110, h: 22, style: 'goldenBridge', hiddenUntilPuzzle: 'ch_l4' },
         { id: 'hb_ring4', x: 2610, y: 430, w: 80, h: 20, style: 'goldenBridge', hiddenUntilPuzzle: 'ring_l4' },
         { id: 'p5', x: 2730, y: 440, w: 170, h: 220, style: 'stone' },
@@ -398,6 +421,7 @@
       roman: 'V',
       title: 'Glazed Aqueduct',
       subtitle: 'Celadon Arches',
+      objective: 'Chime Bells I-II-III & Defeat the Sandstone Colossus',
       worldWidth: 3250,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
@@ -410,7 +434,7 @@
         { id: 'hb1', x: 1965, y: 425, w: 215, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap1' },
         { id: 'p5', x: 2230, y: 420, w: 470, h: 240, style: 'stone' },
         { id: 'p_sec', x: 1190, y: 265, w: 210, h: 24, style: 'clay' },
-        { id: 'p_arch', x: 1680, y: 345, w: 120, h: 22, style: 'clay' },
+        { id: 'p_arch', x: 1680, y: 345, w: 120, h: 22, style: 'clay', crumble: true },
         { id: 'hb_ring5', x: 2705, y: 405, w: 80, h: 20, style: 'goldenBridge', hiddenUntilPuzzle: 'ring_l5' },
         { id: 'p6', x: 2790, y: 390, w: 220, h: 270, style: 'clay' },
         { id: 'p7', x: 3090, y: 420, w: 160, h: 240, style: 'stone' },
@@ -469,6 +493,19 @@
         { id: 'r5_2', groupId: 'ring_l5', x: 2800, y: 305, revealsIds: ['hb_ring5'] },
         { id: 'r5_3', groupId: 'ring_l5', x: 2880, y: 335, revealsIds: ['hb_ring5'] },
       ],
+      miniBoss: {
+        id: 'mb_5',
+        name: 'Sandstone Colossus',
+        monsterType: 'glazeBeetle',
+        x: 2920,
+        groundY: 390,
+        minX: 2860,
+        maxX: 2990,
+        speed: 84,
+        hp: 8,
+        radius: 25,
+        bonusCoins: 6,
+      },
     },
 
     // LEVEL 6: Brazier Gauntlet — Mid-level Iris bridge, high-risk Brazier Alcove, final vertical lift exit
@@ -477,6 +514,7 @@
       roman: 'VI',
       title: 'Brazier Gauntlet',
       subtitle: 'Cinder Walk',
+      objective: 'Weigh the Urn Plate, Race Rings & Ring Bastion Bells',
       worldWidth: 3550,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
@@ -564,6 +602,7 @@
       roman: 'VII',
       title: 'Whispering Alcoves',
       subtitle: 'Echoing Galleries',
+      objective: 'Route Dual Mirrors & Defeat the Magma Stalker',
       worldWidth: 3850,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
@@ -640,11 +679,28 @@
       updraftVents: [
         { id: 'v7_1', x: 1720, y: 480, w: 66, h: 210, alwaysOn: false, activatedBy: 'ch_l7' },
       ],
+      heatGeysers: [
+        { id: 'hg7_1', x: 1410, y: 385, h: 155, period: 3.4, phase: 0 },
+        { id: 'hg7_2', x: 2995, y: 390, h: 155, period: 3.4, phase: 1.7 },
+      ],
       irisRings: [
         { id: 'r7_1', groupId: 'ring_l7', x: 2945, y: 315, timeLimit: 7.5, revealsIds: ['hb_ring7'] },
         { id: 'r7_2', groupId: 'ring_l7', x: 3035, y: 285, timeLimit: 7.5, revealsIds: ['hb_ring7'] },
         { id: 'r7_3', groupId: 'ring_l7', x: 3125, y: 315, timeLimit: 7.5, revealsIds: ['hb_ring7'] },
       ],
+      miniBoss: {
+        id: 'mb_7',
+        name: 'Magma Kiln Stalker',
+        monsterType: 'cinderImp',
+        x: 3040,
+        groundY: 390,
+        minX: 2925,
+        maxX: 3150,
+        speed: 94,
+        hp: 10,
+        radius: 25,
+        bonusCoins: 6,
+      },
     },
 
     // LEVEL 8: Obsidian Foundry — Alternating out-of-phase twin rafts + dual-lock vault exit
@@ -653,6 +709,7 @@
       roman: 'VIII',
       title: 'Obsidian Foundry',
       subtitle: 'Molten Heart',
+      objective: 'Restore Obsidian Core & Power the Forge Channel',
       worldWidth: 4150,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
@@ -666,7 +723,7 @@
         { id: 'p4', x: 2180, y: 480, w: 720, h: 180, style: 'stone' },
         { id: 'p_sec', x: 1560, y: 290, w: 190, h: 24, style: 'clay' },
         { id: 'p_step', x: 1775, y: 365, w: 95, h: 22, style: 'clay' },
-        { id: 'p_high1', x: 2330, y: 370, w: 125, h: 22, style: 'clay' },
+        { id: 'p_high1', x: 2330, y: 370, w: 125, h: 22, style: 'clay', crumble: true },
         { id: 'p5', x: 2990, y: 460, w: 380, h: 200, style: 'clay' },
         { id: 'hb_ch8', x: 3415, y: 450, w: 130, h: 22, style: 'goldenBridge', hiddenUntilPuzzle: 'ch_l8' },
         { id: 'p6', x: 3590, y: 460, w: 260, h: 200, style: 'stone' },
@@ -744,6 +801,9 @@
           revealsIds: ['hb_ch8'],
         },
       ],
+      heatGeysers: [
+        { id: 'hg8_1', x: 3290, y: 460, h: 155, period: 3.2, phase: 0.6 },
+      ],
     },
 
     // LEVEL 9: Celestial Dome — Skyward stepping-stone ascent, rhythmic upper rafts, starlit secret
@@ -752,6 +812,7 @@
       roman: 'IX',
       title: 'Celestial Dome',
       subtitle: 'Starlit Kiln',
+      objective: 'Chime Celestial Bells, Restore Relic & Defeat Guardian',
       worldWidth: 4500,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
@@ -849,6 +910,22 @@
       relicPedestals: [
         { id: 'relic_l9', x: 3910, y: 320, label: 'Starlight Relic', revealsIds: ['hb_relic9'] },
       ],
+      bouncePads: [
+        { id: 'bp9_1', x: 3115, y: 350, power: 810 },
+      ],
+      miniBoss: {
+        id: 'mb_9',
+        name: 'Astral Choir Guardian',
+        monsterType: 'kilnHopper',
+        x: 3810,
+        groundY: 320,
+        minX: 3720,
+        maxX: 3890,
+        speed: 98,
+        hp: 12,
+        radius: 26,
+        bonusCoins: 6,
+      },
     },
 
     // LEVEL 10: Heart of the Ancient Kiln — Grand finale combining all mechanics
@@ -857,6 +934,7 @@
       roman: 'X',
       title: 'Heart of the Kiln',
       subtitle: 'Grand Master Chamber',
+      objective: 'Master Mirrors, Relic, Bells & Vanguard Before Sovereign',
       worldWidth: 4900,
       worldHeight: 640,
       spawn: { x: 100, y: 460 },
@@ -870,7 +948,7 @@
         { id: 'p4', x: 1840, y: 455, w: 390, h: 205, style: 'clay' },
         { id: 'hb2', x: 2285, y: 435, w: 225, h: 24, style: 'goldenBridge', hiddenUntilIris: 'ap2' },
         { id: 'p5', x: 2560, y: 440, w: 590, h: 220, style: 'stone' },
-        { id: 'p_high1', x: 1960, y: 340, w: 135, h: 22, style: 'clay' },
+        { id: 'p_high1', x: 1960, y: 340, w: 135, h: 22, style: 'clay', crumble: true },
         { id: 'p6', x: 3240, y: 420, w: 340, h: 240, style: 'clay' },
         { id: 'p7', x: 3905, y: 420, w: 380, h: 240, style: 'stone' },
         { id: 'hb_ring10', x: 4330, y: 425, w: 135, h: 24, style: 'goldenBridge', hiddenUntilPuzzle: 'ring_l10' },
@@ -971,6 +1049,22 @@
         { id: 'r10_3', groupId: 'ring_l10', x: 4110, y: 300, timeLimit: 8.5, revealsIds: ['hb_ring10'] },
         { id: 'r10_4', groupId: 'ring_l10', x: 4185, y: 340, timeLimit: 8.5, revealsIds: ['hb_ring10'] },
       ],
+      bouncePads: [
+        { id: 'bp10_1', x: 3530, y: 420, power: 800 },
+      ],
+      miniBoss: {
+        id: 'mb_10',
+        name: 'Kiln Vanguard',
+        monsterType: 'cinderImp',
+        x: 4095,
+        groundY: 420,
+        minX: 3985,
+        maxX: 4210,
+        speed: 104,
+        hp: 14,
+        radius: 27,
+        bonusCoins: 6,
+      },
     },
   ];
 

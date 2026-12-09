@@ -2366,6 +2366,17 @@
   }
 
   function drawWorldPlatform(ctx, plat, time, theme) {
+    if (plat.crumble && plat.crumbleState === 'gone') {
+      ctx.save();
+      ctx.globalAlpha = 0.24;
+      ctx.setLineDash([6, 5]);
+      drawRoundedRectPath(ctx, plat.x, plat.y, plat.w, plat.h, 8);
+      ctx.strokeStyle = '#f2c15a';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
     if (plat.hiddenUntilIris || plat.hiddenUntilPuzzle) {
       const rev = clamp(plat.revealedAlpha, 0, 1);
 
@@ -2432,6 +2443,9 @@
     }
 
     ctx.save();
+    if (plat.crumble && plat.crumbleState === 'shaking') {
+      ctx.translate(Math.sin(time * 55) * 2.5, 0);
+    }
     drawRoundedRectPath(ctx, plat.x, plat.y, plat.w, plat.h, 10);
     ctx.fillStyle = bodyGrad;
     ctx.fill();
@@ -2441,8 +2455,20 @@
 
     // Glazed top lip cap & biome-specific platform accents
     drawRoundedRectPath(ctx, plat.x + 2, plat.y + 2, plat.w - 4, Math.min(12, plat.h * 0.45), 6);
-    ctx.fillStyle = activeTheme.glazeTint;
+    ctx.fillStyle = plat.icy ? 'rgba(186, 244, 255, 0.58)' : activeTheme.glazeTint;
     ctx.fill();
+
+    if (plat.crumble) {
+      ctx.strokeStyle = plat.crumbleState === 'shaking' ? '#ffe49e' : 'rgba(255, 224, 158, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(plat.x + plat.w * 0.28, plat.y + 2);
+      ctx.lineTo(plat.x + plat.w * 0.42, plat.y + plat.h * 0.55);
+      ctx.lineTo(plat.x + plat.w * 0.35, plat.y + plat.h - 2);
+      ctx.moveTo(plat.x + plat.w * 0.68, plat.y + 2);
+      ctx.lineTo(plat.x + plat.w * 0.6, plat.y + plat.h * 0.6);
+      ctx.stroke();
+    }
 
     if (activeTheme.biome === 'forest' && plat.w >= 110) {
       // Soft mossy ceramic rim tufts along forest ledges
@@ -2724,6 +2750,23 @@
     }
 
     ctx.restore();
+
+    if (h.isMiniBoss) {
+      ctx.save();
+      ctx.translate(h.curX, h.curY);
+      ctx.strokeStyle = 'rgba(255, 224, 130, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 6, time * 1.4, time * 1.4 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ffe58c';
+      ctx.font = 'bold 10px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(h.name.toUpperCase(), 0, -r - 22);
+      ctx.restore();
+    }
 
     // Porcelain crackle lines when damaged (cracked ceramic guardian effect)
     if (h.hp < h.maxHp && !isFrozen) {
@@ -3238,6 +3281,54 @@
           ctx.beginPath();
           ctx.arc(0, 0, r + 6, -Math.PI * 0.5, -Math.PI * 0.5 + frac * Math.PI * 2);
           ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 7. Ceramic Bounce Pads
+    if (world.bouncePads) {
+      for (let i = 0; i < world.bouncePads.length; i += 1) {
+        const bp = world.bouncePads[i];
+        const lift = (bp.bounceAnim || 0) * 6;
+        ctx.save();
+        drawRoundedRectPath(ctx, bp.x - bp.w * 0.5, bp.y - 10 - lift, bp.w, 10, 5);
+        ctx.fillStyle = theme.biome === 'forest' ? '#6ee7a0' : '#ffe58f';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        drawRoundedRectPath(ctx, bp.x - bp.w * 0.35, bp.y - 8 - lift, bp.w * 0.7, 3, 1.5);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 8. Rhythmic Molten Heat Geysers
+    if (world.heatGeysers) {
+      for (let i = 0; i < world.heatGeysers.length; i += 1) {
+        const g = world.heatGeysers[i];
+        ctx.save();
+        drawRoundedRectPath(ctx, g.x - g.w * 0.48, g.y - 8, g.w * 0.96, 10, 4);
+        ctx.fillStyle = '#3d211a';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = PALETTE.inkStroke;
+        ctx.stroke();
+
+        if (g.state === 'warn') {
+          ctx.fillStyle = `rgba(255, 130, 50, ${(0.3 + g.activeFrac * 0.55).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(g.x, g.y - 12, 8 + g.activeFrac * 8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (g.state === 'erupt') {
+          const grad = ctx.createLinearGradient(g.x, g.y, g.x, g.y - g.h);
+          grad.addColorStop(0, 'rgba(255, 110, 45, 0.88)');
+          grad.addColorStop(0.6, 'rgba(255, 190, 90, 0.65)');
+          grad.addColorStop(1, 'rgba(255, 230, 150, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(g.x - g.w * 0.38, g.y - g.h, g.w * 0.76, g.h);
         }
         ctx.restore();
       }
@@ -4577,12 +4668,14 @@
     const headerSize = Math.round(clamp(17 * scale, 13, 21));
     const subSize = Math.round(clamp(12 * scale, 10, 14));
     const powerSubSize = Math.round(clamp(11 * scale, 9.5, 13));
-    const hpBarY = padY + headerSize + subSize + powerSubSize + 18;
+    const objSize = Math.round(clamp(10.5 * scale, 9, 12));
+    const hasObjective = !!lvl.objective;
+    const hpBarY = padY + headerSize + subSize + powerSubSize + (hasObjective ? objSize + 24 : 18);
     const hpBarW = Math.round(clamp(172 * scale, 130, 210));
     const hpBarH = Math.round(clamp(12 * scale, 10, 15));
 
     // Translucent ceramic HUD backing panel for crisp readability across all biomes
-    const hudPanelW = Math.min(width * 0.56, Math.round(clamp(430 * scale, 270, 480)));
+    const hudPanelW = Math.min(width * 0.56, Math.round(clamp(440 * scale, 270, 490)));
     const hudPanelH = hpBarY - padY + hpBarH + 14;
     drawRoundedRectPath(ctx, padX - 10, padY - 8, hudPanelW, hudPanelH, 11);
     ctx.fillStyle = 'rgba(6, 17, 21, 0.72)';
@@ -4610,6 +4703,12 @@
       padX,
       padY + headerSize + subSize + 11
     );
+
+    if (hasObjective) {
+      ctx.fillStyle = '#ffe59c';
+      ctx.font = `600 ${objSize}px "Segoe UI", system-ui, sans-serif`;
+      ctx.fillText(`GOAL: ${lvl.objective.toUpperCase()}`, padX, padY + headerSize + subSize + powerSubSize + 16);
+    }
 
     // Subtle coral screen-edge damage vignette on hit
     if (world.damageVignette > 0) {
